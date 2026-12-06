@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دَفتر — رتّب يومك، افهم فلوسك</title>
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/svg+xml" href="public/brand/dafter-mark.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/theme/tokens.css">
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<header class="top" id="top" hidden>
+  <div class="brand"><img src="public/brand/dafter-mark.svg" width="36" height="36" alt=""><span class="brand-name">دَفتر</span></div>
+  <div class="top-actions">
+    <button class="btn quiet sm" id="themeBtn" type="button" aria-pressed="false">الوضع الداكن</button>
+    <button class="btn secondary sm" id="accountBtn" type="button" hidden>حسابي</button>
+  </div>
+</header>
+
+<div class="banner" id="previewBanner" role="status" hidden>
+  وضع المعاينة: ما تكتبه يبقى في هذه الصفحة فقط ولا يُحفظ ولا يُرسل لأي مكان. لتشغيل التطبيق فعلياً أضف مفاتيح Supabase في <code>app/config.js</code>.
+</div>
+
+<main id="app" class="wrap" aria-live="polite"></main>
+
+<dialog id="accountDlg" aria-labelledby="accTitle">
+  <form method="dialog" class="dlg">
+    <h2 id="accTitle" class="h2">حسابي</h2>
+    <p class="muted" id="accEmail"></p>
+    <div class="stack">
+      <button class="btn secondary" type="button" id="exportBtn">تصدير بياناتي (JSON)</button>
+      <button class="btn secondary" type="button" id="logoutBtn">تسجيل الخروج</button>
+      <hr>
+      <p class="muted small">حذف الحساب يزيل كل بياناتك نهائياً ولا يمكن التراجع عنه.</p>
+      <label class="check"><input type="checkbox" id="delOk"> أفهم أن الحذف نهائي</label>
+      <button class="btn danger" type="button" id="deleteBtn" disabled>حذف حسابي</button>
+    </div>
+    <div class="dlg-foot"><button class="btn quiet">إغلاق</button></div>
+  </form>
+</dialog>
+
+<script src="app/config.js"></script>
+<script src="app/parse-entry.global.js"></script>
+<script src="app/app.js"></script>
+</body>
+</html>
