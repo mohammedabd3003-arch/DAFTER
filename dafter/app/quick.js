@@ -1,0 +1,109 @@
+(function (W) {
+  "use strict";
+  var D = W.Dafter, el = D.el;
+  var PRIMARY = ["المواد الغذائية", "المطاعم", "التسوق", "المواصلات", "البنزين", "مصروف البيت", "العلاج والأدوية", "الشاي والقهوة", "الكهرباء", "الدراسة والجامعة", "الترفيه", "مصاريف أخرى"];
+  var PAY = [["cash", "نقد"], ["card", "بطاقة"], ["transfer", "تحويل"], ["wallet", "محفظة"]];
+  var REASONS = { no_amount: "ما لقيت مبلغ واضح.", amount_unit_ambiguous: "المبلغ غير واضح الوحدة، اختر الصحيح.", category_unknown: "ما عرفت التصنيف، اختره بنفسك.", date_missing: "ما لقيت تاريخ، تأكد منه.", intent_unclear: "ما فهمت إذا هذا صرف لو دخل." };
+
+  D.quick = function (opts) {
+    opts = (opts && !opts.type) ? opts : {};
+    var tab = opts.tab || "expense", dlg = el("dialog", { class: "sheet", "aria-label": "إضافة سريعة" }), body = el("div", { class: "qs" });
+    dlg.appendChild(body); document.body.appendChild(dlg); dlg.addEventListener("close", function () { dlg.remove(); });
+    function close() { dlg.close(); }
+    var state = { cat: "", pay: "", date: opts.date || D.now().ymd }, SRC = [];
+    Promise.all([D.db.categories(), D.db.all("income_sources")]).then(function (r) { SRC = r[1]; draw(r[0], r[1]); }).catch(function (x) { body.appendChild(D.errBox(x)); });
+
+    function draw(cats, sources) {
+      body.textContent = "";
+      body.appendChild(el("div", { class: "qs-h" }, [el("h2", { class: "h2", text: "إضافة سريعة" }), el("button", { class: "back", type: "button", "aria-label": "إغلاق", onclick: close }, [D.icon("close", 18)])]));
+      var tabs = el("div", { class: "tabs", role: "tablist" });
+      [["expense", "مصروف"], ["income", "دخل"], ["task", "مهمة"]].forEach(function (x) { tabs.appendChild(el("button", { class: "btn quiet sm", type: "button", role: "tab", "aria-selected": String(tab === x[0]), text: x[1], onclick: function () { tab = x[0]; draw(cats, sources); } })); });
+      body.appendChild(tabs);
+      var host = el("div", { class: "stack" }); body.appendChild(host);
+      if (tab === "expense") expense(host, cats); else if (tab === "income") income(host, sources); else task(host);
+    }
+
+    function amountBox(initial) {
+      var inp = el("input", { class: "amt-in num", type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "0", "aria-label": "المبلغ بالدينار العراقي", value: initial ? D.fmt(initial) : "" });
+      inp.addEventListener("input", function () { var d = inp.value.replace(/[^\d]/g, ""); inp.value = d ? D.fmt(+d) : ""; });
+      var box = el("div", { class: "amtbox" }, [inp, el("span", { class: "cur", text: "د.ع" })]);
+      box.get = function () { return Number((inp.value || "0").replace(/,/g, "")); }; box.set = function (n) { inp.value = n ? D.fmt(n) : ""; }; box.input = inp;
+      return box;
+    }
+    function dateRow() {
+      var di = el("input", { type: "date", class: "num", value: state.date, "aria-label": "التاريخ" });
+      var chips = el("div", { class: "chips" });
+      function paint() { chips.textContent = ""; [["اليوم", D.now().ymd], ["أمس", D.addDays(D.now().ymd, -1)]].forEach(function (x) { chips.appendChild(el("button", { class: "chip" + (state.date === x[1] ? " on" : ""), type: "button", "aria-pressed": String(state.date === x[1]), text: x[0], onclick: function () { state.date = x[1]; di.value = x[1]; paint(); } })); }); }
+      di.addEventListener("change", function () { state.date = di.value; paint(); }); paint();
+      return el("div", null, [el("label", { text: "التاريخ" }), chips, el("div", { style: "margin-top:8px" }, [di])]);
+    }
+    function success(text, amt) {
+      body.textContent = "";
+      body.appendChild(el("div", { class: "ok" }, [el("div", { class: "ok-mark" }, [D.icon("check", 34)]), el("h2", { class: "h2", text: text }), amt ? el("bdi", { dir: "ltr", class: "amt num", text: D.fmt(amt) + " د.ع" }) : null]));
+      setTimeout(function () { try { dlg.close(); } catch (e) {} D.render(); }, D.reduceMotion() ? 200 : 1000);
+    }
+
+    function expense(host, cats) {
+      var amt = amountBox(opts.amount), note = el("input", { type: "text", placeholder: "مثال: أجرة سيارة", "aria-label": "ملاحظة" }), time = el("input", { type: "time", class: "num", "aria-label": "الوقت" });
+      var smart = el("input", { type: "text", placeholder: "أو اكتب بلهجتك: صرفت 15 ألف غداء", autocomplete: "off", "aria-label": "إدخال سريع بالنص" });
+      var more = false, grid = el("div", { class: "catgrid", role: "radiogroup", "aria-label": "التصنيف" });
+      var byName = {}; cats.forEach(function (c) { byName[c.name] = c; });
+      var main = PRIMARY.map(function (n) { return byName[n]; }).filter(Boolean), rest = cats.filter(function (c) { return main.indexOf(c) < 0; });
+      function paintGrid() {
+        grid.textContent = "";
+        (more ? main.concat(rest) : main).forEach(function (c) {
+          grid.appendChild(el("button", { class: "catbtn k-" + D.catStyle(c.name).color + (state.cat === c.id ? " on" : ""), type: "button", role: "radio", "aria-checked": String(state.cat === c.id), onclick: function () { state.cat = state.cat === c.id ? "" : c.id; paintGrid(); } }, [D.catBadge(c.name, 22), el("span", { text: c.name })]));
+        });
+        if (rest.length) grid.appendChild(el("button", { class: "catbtn more", type: "button", onclick: function () { more = !more; paintGrid(); } }, [D.icon("more", 22), el("span", { text: more ? "أقل" : "المزيد" })]));
+      }
+      paintGrid();
+      var pays = el("div", { class: "chips" });
+      function paintPay() { pays.textContent = ""; PAY.forEach(function (x) { pays.appendChild(el("button", { class: "chip" + (state.pay === x[0] ? " on" : ""), type: "button", "aria-pressed": String(state.pay === x[0]), text: x[1], onclick: function () { state.pay = state.pay === x[0] ? "" : x[0]; paintPay(); } })); }); } paintPay();
+      var hint = el("div");
+      var sf = el("form", { class: "smart", onsubmit: function (e) {
+        e.preventDefault(); if (!smart.value.trim()) return;
+        var p = W.DafterParse.parseEntry(smart.value.trim(), D.now().ymd); hint.textContent = "";
+        if (p.intent === "income") { tab = "income"; opts.amount = p.amount; return draw(cats, SRC); }
+        if (p.intent === "saving_goal" || p.intent === "appointment") return D.msg(hint, "هذا النوع يُدعم بمرحلة لاحقة.", true);
+        if (p.amount) amt.set(p.amount); if (p.description) note.value = p.description; if (p.date) { state.date = p.date; }
+        var c = p.category && byName[p.category]; if (c) state.cat = c.id; paintGrid();
+        var rs = (p.reasons || []).map(function (x) { return REASONS[x]; }).filter(Boolean); if (rs.length) D.msg(hint, rs.join(" "), false); else D.msg(hint, "");
+        draw2();
+      } }, [smart, el("button", { class: "btn secondary sm", type: "submit", text: "فهِّم" })]);
+      var dr = dateRow(); function draw2() { var n = dateRow(); dr.replaceWith(n); dr = n; }
+      var save = el("button", { class: "btn primary block", type: "button", text: "حفظ المصروف", onclick: function () {
+        var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, "اكتب المبلغ أولاً.", true); } if (!state.date) return D.msg(host, "اختر التاريخ.", true);
+        save.disabled = true;
+        D.db.insert("expenses", { amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null })
+          .then(function () { success("تم حفظ المصروف", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });
+      } });
+      [sf, hint, el("div", { class: "amt-wrap" }, [el("label", { text: "المبلغ" }), amt]), el("div", null, [el("label", { text: "التصنيف" }), grid]), dr, el("div", { class: "row2" }, [el("div", null, [el("label", { text: "الوقت (اختياري)" }), time]), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note])]), el("div", null, [el("label", { text: "طريقة الدفع (اختياري)" }), pays]), save].forEach(function (n) { host.appendChild(n); });
+      setTimeout(function () { amt.input.focus(); }, 40);
+    }
+    function income(host, sources) {
+      sources = sources || [];
+      var amt = amountBox(opts.amount), note = el("input", { type: "text", placeholder: "مثال: راتب كانون الأول" });
+      var src = el("select", { "aria-label": "المصدر" }, [el("option", { value: "", text: "— بدون مصدر —" })].concat(sources.map(function (x) { return el("option", { value: x.id, text: x.name }); })));
+      src.addEventListener("change", function () { var x = sources.filter(function (y) { return y.id === src.value; })[0]; if (x && x.expected_amount && !amt.get()) amt.set(+x.expected_amount); });
+      var save = el("button", { class: "btn primary block", type: "button", text: "حفظ الدخل", onclick: function () {
+        var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, "اكتب المبلغ أولاً.", true); }
+        save.disabled = true;
+        D.db.insert("income_transactions", { source_id: src.value || null, amount: n, status: "received", received_date: state.date, note: note.value.trim() || null })
+          .then(function () { success("تم حفظ الدخل", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });
+      } });
+      [el("p", { class: "muted small", text: "سجّل فقط ما استلمته فعلاً." }), el("div", null, [el("label", { text: "المبلغ المستلَم" }), amt]), el("div", null, [el("label", { text: "المصدر" }), src]), dateRow(), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note]), save].forEach(function (n) { host.appendChild(n); });
+      setTimeout(function () { amt.input.focus(); }, 40);
+    }
+    function task(host) {
+      var t = el("input", { type: "text", placeholder: "شنو المهمة؟", "aria-label": "عنوان المهمة" });
+      var save = el("button", { class: "btn primary block", type: "button", text: "حفظ المهمة", onclick: function () {
+        if (!t.value.trim()) return D.msg(host, "اكتب عنوان المهمة.", true); save.disabled = true;
+        D.db.insert("tasks", { title: t.value.trim(), scheduled_date: state.date || null }).then(function () { success("تم حفظ المهمة"); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظت: " + x.message, true); });
+      } });
+      [el("div", null, [el("label", { text: "العنوان" }), t]), dateRow(), save].forEach(function (n) { host.appendChild(n); });
+      setTimeout(function () { t.focus(); }, 40);
+    }
+    dlg.showModal();
+  };
+  D.shell.quick = D.quick;
+})(window);

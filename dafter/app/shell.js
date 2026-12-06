@@ -1,0 +1,119 @@
+(function (W) {
+  "use strict";
+  var D = W.Dafter, el = D.el;
+  var NAV = [
+    { id: "home", label: "الرئيسية", icon: "home", href: "/" },
+    { id: "daily", label: "يومي", icon: "daily", href: "/daily" },
+    { id: "money", label: "ماليتي", icon: "money", href: "/money" },
+    { id: "account", label: "حسابي", icon: "user", href: "/account" }
+  ];
+  var S = D.shell = { active: false, navBtns: [], side: [] };
+
+  function theme(t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("dafter-theme", t); } catch (e) {} var b = D.$("themeBtn"); if (b) b.textContent = ""; b.appendChild(D.icon(t === "dark" ? "sun" : "moon", 18)); b.appendChild(document.createTextNode(t === "dark" ? " الوضع الفاتح" : " الوضع الداكن")); }
+  D.setTheme = theme;
+  (function () { var t = null; try { t = localStorage.getItem("dafter-theme"); } catch (e) {} if (!t) t = W.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.setAttribute("data-theme", t); })();
+
+  S.mount = function () {
+    var app = D.$("app"); app.textContent = ""; S.active = true;
+    var side = el("nav", { class: "side", "aria-label": "التنقل الرئيسي" }, [
+      el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "34", height: "34", alt: "" }), el("span", { text: "دَفتر" })])
+    ].concat(NAV.map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
+    side.appendChild(el("button", { class: "btn primary side-add", type: "button", onclick: S.quick }, [D.icon("plus", 18), document.createTextNode(" إضافة سريعة")]));
+    side.appendChild(el("button", { class: "btn quiet sm", type: "button", id: "themeBtn", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }));
+    var head = el("header", { class: "head" }, [
+      el("button", { class: "back", type: "button", id: "backBtn", "aria-label": "رجوع", onclick: function () { D.back(S.parent); } }, [D.icon("back", 20)]),
+      el("div", { class: "crumbs", id: "crumbs" })
+    ]);
+    var view = el("main", { id: "view", class: "view", tabindex: "-1" });
+    var bottom = el("nav", { class: "bottom", "aria-label": "التنقل السريع" }, [
+      navBtn(NAV[0]), navBtn(NAV[1]),
+      el("button", { class: "fab", type: "button", "aria-label": "إضافة سريعة", onclick: S.quick }, [D.icon("plus", 26)]),
+      navBtn(NAV[2]), navBtn(NAV[3])
+    ]);
+    function navBtn(n) { var a = el("a", { class: "nav-b", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; }
+    app.appendChild(el("div", { class: "shell" }, [side, el("div", { class: "col" }, [
+      D.LIVE ? null : el("div", { class: "banner", role: "status", text: "وضع المعاينة: ما تكتبه يبقى بهذه الصفحة فقط ولا يُحفظ. أضف مفاتيح Supabase بـ app/config.js للتشغيل الفعلي." }),
+      head, view]), bottom]));
+    theme(document.documentElement.getAttribute("data-theme"));
+  };
+  S.unmount = function () { S.active = false; };
+  S.setRoute = function (def, params) {
+    S.parent = typeof def.parent === "function" ? def.parent(params) : def.parent;
+    var back = D.$("backBtn"); if (back) back.hidden = !S.parent;
+    var c = D.$("crumbs"); if (c) { c.textContent = ""; if (!S.parent) { /* top-level: no crumb */ } else if (def.parentTitle) { c.appendChild(el("a", { href: "#" + S.parent, text: def.parentTitle })); c.appendChild(el("span", { text: " ‹ " })); } if (S.parent) c.appendChild(el("strong", { text: def.title || "" })); }
+    document.title = (def.title ? def.title + " — " : "") + "دَفتر";
+    var all = document.querySelectorAll("[data-nav]");
+    for (var i = 0; i < all.length; i++) { var on = all[i].dataset.nav === def.nav; all[i].classList.toggle("on", on); if (on) all[i].setAttribute("aria-current", "page"); else all[i].removeAttribute("aria-current"); }
+  };
+
+  /* ---------- quick add ---------- */
+  S.quick = function () {
+    var dlg = el("dialog", { class: "sheet", "aria-label": "إضافة سريعة" });
+    var body = el("div", { class: "stack" });
+    dlg.appendChild(body); document.body.appendChild(dlg);
+    dlg.addEventListener("close", function () { dlg.remove(); });
+    function close() { dlg.close(); }
+    function entry() {
+      body.textContent = "";
+      var tab = "tx";
+      var tabs = el("div", { class: "tabs", role: "tablist" });
+      var holder = el("div", { class: "stack" });
+      function setTab(t) { tab = t; draw(); }
+      function draw() {
+        tabs.textContent = "";
+        [["tx", "مصروف / دخل"], ["task", "مهمة"]].forEach(function (x) { tabs.appendChild(el("button", { class: "btn quiet sm", type: "button", role: "tab", "aria-selected": String(tab === x[0]), text: x[1], onclick: function () { setTab(x[0]); } })); });
+        holder.textContent = "";
+        if (tab === "tx") txForm(); else taskForm();
+      }
+      body.appendChild(el("h2", { class: "h2", text: "إضافة سريعة" })); body.appendChild(tabs); body.appendChild(holder);
+      body.appendChild(el("button", { class: "btn quiet", type: "button", text: "إغلاق", onclick: close }));
+      function txForm() {
+        var inp = el("input", { type: "text", placeholder: "مثال: صرفت 15 ألف غداء", autocomplete: "off", "aria-label": "اكتب الحركة بلهجتك" });
+        var f = el("form", { class: "stack", onsubmit: function (e) { e.preventDefault(); var t = inp.value.trim(); if (t) confirmTx(W.DafterParse.parseEntry(t, D.now().ymd)); } }, [inp, el("button", { class: "btn primary", type: "submit", text: "فهِّم" })]);
+        holder.appendChild(f); setTimeout(function () { inp.focus(); }, 30);
+      }
+      function taskForm() {
+        var t = el("input", { type: "text", placeholder: "شنو المهمة؟", "aria-label": "عنوان المهمة" });
+        var d = el("input", { type: "date", value: D.now().ymd, class: "num", "aria-label": "التاريخ" });
+        var f = el("form", { class: "stack", onsubmit: function (e) {
+          e.preventDefault(); if (!t.value.trim()) return D.msg(f, "اكتب عنوان المهمة.", true);
+          D.db.insert("tasks", { title: t.value.trim(), scheduled_date: d.value || null }).then(function () { D.toast("انحفظت المهمة"); close(); D.render(); }).catch(function (x) { D.msg(f, "ما انحفظت: " + x.message, true); });
+        } }, [t, el("div", null, [el("label", { text: "التاريخ" }), d]), el("button", { class: "btn primary", type: "submit", text: "حفظ المهمة" })]);
+        holder.appendChild(f); setTimeout(function () { t.focus(); }, 30);
+      }
+      draw();
+    }
+    function confirmTx(p) {
+      D.db.categories().then(function (cats) {
+        body.textContent = ""; body.appendChild(el("h2", { class: "h2", text: "راجع قبل الحفظ" }));
+        body.appendChild(el("div", { class: "muted small", text: "النص: " + p.raw }));
+        var REASONS = { no_amount: "ما لقيت مبلغ واضح.", amount_unit_ambiguous: "المبلغ غير واضح الوحدة، اختر الصحيح.", category_unknown: "ما عرفت التصنيف، اختره بنفسك.", date_missing: "ما لقيت تاريخ، تأكد منه.", intent_unclear: "ما فهمت إذا هذا صرف لو دخل." };
+        if (p.intent === "saving_goal" || p.intent === "appointment") {
+          body.appendChild(el("div", { class: "msg", text: "هذا النوع يُدعم بمرحلة لاحقة. ما انحفظ شي." }));
+          body.appendChild(el("button", { class: "btn secondary", type: "button", text: "رجوع", onclick: entry })); return;
+        }
+        (p.reasons || []).forEach(function (r) { if (REASONS[r]) body.appendChild(el("div", { class: "msg", text: REASONS[r] })); });
+        var kind = el("select", { id: "qk" }, [el("option", { value: "expense", text: "صرف" }), el("option", { value: "income", text: "دخل مستلَم" })]); kind.value = p.intent === "income" ? "income" : "expense";
+        var amt = el("input", { type: "number", min: "1", step: "1", inputmode: "numeric", class: "num", value: p.amount ? String(p.amount) : "", id: "qa" });
+        var cat = el("select", { id: "qc" }, [el("option", { value: "", text: "— بدون تصنيف —" })].concat(cats.map(function (c) { return el("option", { value: c.id, text: c.name }); })));
+        var want = p.category ? cats.filter(function (c) { return c.name === p.category; })[0] : null; cat.value = want ? want.id : "";
+        var desc = el("input", { type: "text", id: "qd", value: p.description || "" });
+        var date = el("input", { type: "date", id: "qt", class: "num", value: p.date || D.now().ymd });
+        body.appendChild(el("div", { class: "row2" }, [el("div", null, [el("label", { for: "qk", text: "النوع" }), kind]), el("div", null, [el("label", { for: "qa", text: "المبلغ (د.ع)" }), amt])]));
+        if (p.alternatives && p.alternatives.length > 1) body.appendChild(el("div", { class: "alt" }, p.alternatives.map(function (v) { return el("button", { class: "btn secondary sm", type: "button", text: D.fmt(v), onclick: function () { amt.value = String(v); } }); })));
+        var cw = el("div", null, [el("label", { for: "qc", text: "التصنيف" }), cat]); cw.hidden = kind.value === "income"; kind.addEventListener("change", function () { cw.hidden = kind.value === "income"; }); body.appendChild(cw);
+        body.appendChild(el("div", { class: "row2" }, [el("div", null, [el("label", { for: "qd", text: "الوصف" }), desc]), el("div", null, [el("label", { for: "qt", text: "التاريخ" }), date])]));
+        var sv = el("button", { class: "btn primary", type: "button", text: "حفظ", onclick: function () {
+          var n = Number(amt.value); if (!(n > 0)) return D.msg(body, "اكتب مبلغاً صحيحاً أكبر من صفر.", true); if (!date.value) return D.msg(body, "اختر تاريخاً.", true);
+          sv.disabled = true;
+          var pr = kind.value === "expense"
+            ? D.db.insert("expenses", { amount: n, category_id: cat.value || null, description: desc.value.trim() || null, spent_on: date.value })
+            : D.db.insert("income_transactions", { amount: n, status: "received", received_date: date.value, note: desc.value.trim() || null });
+          pr.then(function () { D.toast("تم الحفظ ✓"); close(); D.render(); }).catch(function (x) { sv.disabled = false; D.msg(body, "ما انحفظ: " + x.message, true); });
+        } });
+        body.appendChild(el("div", { class: "row2" }, [sv, el("button", { class: "btn secondary", type: "button", text: "رجوع", onclick: entry })]));
+      }).catch(function (x) { D.msg(body, x.message, true); });
+    }
+    entry(); dlg.showModal();
+  };
+})(window);
