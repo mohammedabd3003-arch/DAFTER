@@ -9,7 +9,10 @@
     a.appendChild(el("section", { class: "welcome" }, [
       el("div", { class: "w-bg", "aria-hidden": "true" }),
       el("div", { class: "w-in" }, [
-        el("img", { class: "w-logo r1", src: "public/brand/dafter-mark.svg", width: "84", height: "84", alt: "" }),
+        el("div", { class: "w-stage r1", "aria-hidden": "true" }, [
+          el("div", { class: "wc wc-a" }, [el("small", { text: "المتبقي" }), el("b", { class: "num", text: "1,485,000" }), el("i")]),
+          el("div", { class: "wc wc-b" }, [el("span", { class: "wtick" }), el("span", { text: "مراجعة المحاضرة" })]),
+          el("div", { class: "wc wc-c" }, [el("span", { text: "🍽️" }), el("b", { class: "num", text: "15,000" })])]),
         el("h1", { class: "w-title r2", text: "دفتر حياتك" }),
         el("p", { class: "w-sub r3", text: "كل يوم إله تفاصيله... خلّيها كلها بمكان واحد." }),
         el("div", { class: "stack r4" }, [

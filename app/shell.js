@@ -2,14 +2,14 @@
   "use strict";
   var D = W.Dafter, el = D.el;
   var NAV = [
-    { id: "home", label: "الرئيسية", icon: "🏠", href: "/" },
-    { id: "daily", label: "يومي", icon: "✅", href: "/daily" },
-    { id: "money", label: "ماليتي", icon: "💰", href: "/money" },
-    { id: "account", label: "حسابي", icon: "👤", href: "/account" }
+    { id: "home", label: "الرئيسية", icon: "home", href: "/" },
+    { id: "daily", label: "يومي", icon: "daily", href: "/daily" },
+    { id: "money", label: "ماليتي", icon: "money", href: "/money" },
+    { id: "account", label: "حسابي", icon: "user", href: "/account" }
   ];
   var S = D.shell = { active: false, navBtns: [], side: [] };
 
-  function theme(t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("dafter-theme", t); } catch (e) {} var b = D.$("themeBtn"); if (b) b.textContent = t === "dark" ? "☀️ الفاتح" : "🌙 الداكن"; }
+  function theme(t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("dafter-theme", t); } catch (e) {} var b = D.$("themeBtn"); if (b) b.textContent = ""; b.appendChild(D.icon(t === "dark" ? "sun" : "moon", 18)); b.appendChild(document.createTextNode(t === "dark" ? " الوضع الفاتح" : " الوضع الداكن")); }
   D.setTheme = theme;
   (function () { var t = null; try { t = localStorage.getItem("dafter-theme"); } catch (e) {} if (!t) t = W.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.setAttribute("data-theme", t); })();
 
@@ -17,20 +17,20 @@
     var app = D.$("app"); app.textContent = ""; S.active = true;
     var side = el("nav", { class: "side", "aria-label": "التنقل الرئيسي" }, [
       el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "34", height: "34", alt: "" }), el("span", { text: "دَفتر" })])
-    ].concat(NAV.map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [el("span", { class: "ic", "aria-hidden": "true", text: n.icon }), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
-    side.appendChild(el("button", { class: "btn primary side-add", type: "button", text: "＋ إضافة سريعة", onclick: S.quick }));
+    ].concat(NAV.map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
+    side.appendChild(el("button", { class: "btn primary side-add", type: "button", onclick: S.quick }, [D.icon("plus", 18), document.createTextNode(" إضافة سريعة")]));
     side.appendChild(el("button", { class: "btn quiet sm", type: "button", id: "themeBtn", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }));
     var head = el("header", { class: "head" }, [
-      el("button", { class: "back", type: "button", id: "backBtn", "aria-label": "رجوع", text: "→", onclick: function () { D.back(S.parent); } }),
+      el("button", { class: "back", type: "button", id: "backBtn", "aria-label": "رجوع", onclick: function () { D.back(S.parent); } }, [D.icon("back", 20)]),
       el("div", { class: "crumbs", id: "crumbs" })
     ]);
     var view = el("main", { id: "view", class: "view", tabindex: "-1" });
     var bottom = el("nav", { class: "bottom", "aria-label": "التنقل السريع" }, [
       navBtn(NAV[0]), navBtn(NAV[1]),
-      el("button", { class: "fab", type: "button", "aria-label": "إضافة سريعة", text: "＋", onclick: S.quick }),
+      el("button", { class: "fab", type: "button", "aria-label": "إضافة سريعة", onclick: S.quick }, [D.icon("plus", 26)]),
       navBtn(NAV[2]), navBtn(NAV[3])
     ]);
-    function navBtn(n) { var a = el("a", { class: "nav-b", href: "#" + n.href }, [el("span", { class: "ic", "aria-hidden": "true", text: n.icon }), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; }
+    function navBtn(n) { var a = el("a", { class: "nav-b", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; }
     app.appendChild(el("div", { class: "shell" }, [side, el("div", { class: "col" }, [
       D.LIVE ? null : el("div", { class: "banner", role: "status", text: "وضع المعاينة: ما تكتبه يبقى بهذه الصفحة فقط ولا يُحفظ. أضف مفاتيح Supabase بـ app/config.js للتشغيل الفعلي." }),
       head, view]), bottom]));
@@ -40,7 +40,7 @@
   S.setRoute = function (def, params) {
     S.parent = typeof def.parent === "function" ? def.parent(params) : def.parent;
     var back = D.$("backBtn"); if (back) back.hidden = !S.parent;
-    var c = D.$("crumbs"); if (c) { c.textContent = ""; if (S.parent && def.parentTitle) { c.appendChild(el("a", { href: "#" + S.parent, text: def.parentTitle })); c.appendChild(el("span", { text: " ‹ " })); } c.appendChild(el("strong", { text: def.title || "" })); }
+    var c = D.$("crumbs"); if (c) { c.textContent = ""; if (!S.parent) { /* top-level: no crumb */ } else if (def.parentTitle) { c.appendChild(el("a", { href: "#" + S.parent, text: def.parentTitle })); c.appendChild(el("span", { text: " ‹ " })); } if (S.parent) c.appendChild(el("strong", { text: def.title || "" })); }
     document.title = (def.title ? def.title + " — " : "") + "دَفتر";
     var all = document.querySelectorAll("[data-nav]");
     for (var i = 0; i < all.length; i++) { var on = all[i].dataset.nav === def.nav; all[i].classList.toggle("on", on); if (on) all[i].setAttribute("aria-current", "page"); else all[i].removeAttribute("aria-current"); }

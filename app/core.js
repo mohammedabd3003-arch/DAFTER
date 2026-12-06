@@ -57,6 +57,52 @@
   };
   D.fail = function (x) { throw (x && x.message ? x : new Error(String(x))); };
 
+
+  /* ---------- icons & tiny charts (inline SVG, trusted static strings) ---------- */
+  var IC = {
+    home: '<path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M5.5 9.8V19a1 1 0 0 0 1 1h3.7v-5.4h3.6V20h3.7a1 1 0 0 0 1-1V9.8"/>',
+    daily: '<rect x="4" y="4" width="16" height="16" rx="5"/><path d="m8.6 12.4 2.5 2.5 4.4-5"/>',
+    money: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H17a1 1 0 0 1 1 1v1.5"/><path d="M4 8.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 1 4 6.2"/><circle cx="15.6" cy="13.8" r="1.1" fill="currentColor" stroke="none"/>',
+    user: '<circle cx="12" cy="8.4" r="3.6"/><path d="M4.6 19.6c1.2-3.6 4.2-5 7.4-5s6.2 1.4 7.4 5"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>', chev: '<path d="m14.5 6-6 6 6 6"/>',
+    up: '<path d="M7 17 17 7M9 7h8v8"/>', down: '<path d="M17 7 7 17M7 9v8h8"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    sliders: '<path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+    sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/>',
+    moon: '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>',
+    sparkle: '<path d="M12 4.5 13.6 10l5.4 2-5.4 2L12 19.5 10.4 14 5 12l5.4-2Z"/>', list: '<path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.6" cy="7" r=".8" fill="currentColor"/><circle cx="4.6" cy="12" r=".8" fill="currentColor"/><circle cx="4.6" cy="17" r=".8" fill="currentColor"/>',
+    wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="3"/><circle cx="15.5" cy="13.5" r="1" fill="currentColor" stroke="none"/>'
+  };
+  D.icon = function (name, size) {
+    var s = document.createElement("span"); s.className = "svg"; s.setAttribute("aria-hidden", "true");
+    s.innerHTML = '<svg viewBox="0 0 24 24" width="' + (size || 22) + '" height="' + (size || 22) + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + (IC[name] || "") + "</svg>";
+    return s;
+  };
+  function svgEl(html, w, h, cls, label) {
+    var d = document.createElement("div"); if (cls) d.className = cls; if (label) { d.setAttribute("role", "img"); d.setAttribute("aria-label", label); } else d.setAttribute("aria-hidden", "true");
+    d.innerHTML = '<svg viewBox="0 0 ' + w + " " + h + '" width="100%" height="100%" preserveAspectRatio="none">' + html + "</svg>"; return d;
+  }
+  D.spark = function (vals, label) {            // area+line, values oldest->newest (drawn right-to-left for RTL reading)
+    var w = 280, h = 64, n = vals.length, max = Math.max.apply(null, vals.concat([1])), pts = vals.map(function (v, i) { return [w - (n === 1 ? 0 : i * w / (n - 1)), h - 6 - (v / max) * (h - 16)]; });
+    var line = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
+    var area = line + " L" + pts[n - 1][0] + " " + h + " L" + pts[0][0] + " " + h + " Z";
+    return svgEl('<defs><linearGradient id="spg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3FD2C5" stop-opacity=".45"/><stop offset="1" stop-color="#3FD2C5" stop-opacity="0"/></linearGradient></defs><path d="' + area + '" fill="url(#spg)"/><path d="' + line + '" fill="none" stroke="#5EE0D3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>', w, h, "spark", label);
+  };
+  D.ring = function (pct, label) {
+    var r = 34, c = 2 * Math.PI * r, o = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
+    var d = svgEl('<defs><linearGradient id="rg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#2BB3A8"/><stop offset="1" stop-color="#168C83"/></linearGradient></defs><circle cx="42" cy="42" r="' + r + '" class="rtrack" fill="none" stroke-width="9"/><circle cx="42" cy="42" r="' + r + '" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + o.toFixed(1) + '" transform="rotate(-90 42 42)" class="rbar"/>', 84, 84, "ringsvg", label);
+    d.firstChild.setAttribute("preserveAspectRatio", "xMidYMid meet"); return d;
+  };
+  D.donut = function (parts, label) {             // parts: [{v, h}]
+    var tot = parts.reduce(function (s, p) { return s + p.v; }, 0) || 1, r = 38, c = 2 * Math.PI * r, off = 0, out = "";
+    parts.forEach(function (p) { var len = p.v / tot * c; out += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="hsl(' + p.h + ' 58% 48%)" stroke-width="13" stroke-dasharray="' + Math.max(0, len - 2).toFixed(1) + " " + (c - Math.max(0, len - 2)).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 50 50)"/>'; off += len; });
+    var d = svgEl('<circle cx="50" cy="50" r="' + r + '" fill="none" class="rtrack" stroke-width="13"/>' + out, 100, 100, "donut", label); d.firstChild.setAttribute("preserveAspectRatio", "xMidYMid meet"); return d;
+  };
+  D.bars = function (vals, labels) {              // 7-day bars (oldest->newest, drawn RTL)
+    var w = 280, h = 90, n = vals.length, max = Math.max.apply(null, vals.concat([1])), bw = w / n, out = "";
+    vals.forEach(function (v, i) { var bh = Math.max(3, (v / max) * (h - 18)), x = w - (i + 1) * bw + 6; out += '<rect x="' + x.toFixed(1) + '" y="' + (h - 18 - bh).toFixed(1) + '" width="' + (bw - 12).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="6" class="' + (i === n - 1 ? "bar-on" : "bar-off") + '"/>'; });
+    return svgEl(out, w, h, "bars", "المصروف آخر ٧ أيام");
+  };
+
   /* ---------- categories look ---------- */
   var ICONS = { "المطاعم": "🍽️", "الطعام": "🍽️", "السوبرماركت": "🛒", "المواصلات": "🚗", "الوقود": "⛽", "البنزين": "⛽", "الفواتير": "🧾", "الصحة": "🏥", "التعليم": "📚", "الدراسة": "📚", "الترفيه": "🎉", "القهوة": "☕", "الكهرباء": "💡", "المولدة": "💡", "الإنترنت": "📱", "الهاتف": "📱", "الإيجار": "🏠", "البيت": "🏠", "الأقساط": "💳", "العائلة": "👨‍👩‍👧‍👦", "الملابس": "👕", "السفر": "✈️", "المناسبات": "🎁" };
   D.catIcon = function (name) {

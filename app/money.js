@@ -14,17 +14,23 @@
       var c = D.calc(r[0], r[1], ms), cm = r[2].map, w = el("div", { class: "page-in" });
       w.appendChild(el("h1", { text: "ماليتي" })); w.appendChild(el("p", { class: "muted", text: "الشهر الحالي. الحساب يعتمد على الدخل المستلَم فعلياً فقط." }));
       var num = el("bdi", { dir: "ltr", class: "num" }); D.countUp(num, c.left);
-      var s = el("section", { class: "card" }, [el("div", { class: "label", text: "المتبقي من المستلَم" }), el("div", { class: "big" }, [num, el("small", { text: "د.ع" })]),
-        el("div", { class: "line" }, [el("span", { text: "دخل مستلَم" }), el("span", { class: "amt inc" }, [el("bdi", { dir: "ltr", text: "+" + D.fmt(c.received) })])]),
-        el("div", { class: "line" }, [el("span", { text: "مصروف" }), el("span", { class: "amt exp" }, [el("bdi", { dir: "ltr", text: "-" + D.fmt(c.spent) })])]),
-        c.pending > 0 ? el("div", { class: "line due" }, [el("span", {}, [document.createTextNode("متوقَّع"), el("span", { class: "tag", text: "غير محتسب" })]), el("span", { class: "amt" }, [el("bdi", { dir: "ltr", text: D.fmt(c.pending) })])]) : null]);
-      w.appendChild(s);
-      var ids = Object.keys(c.byCat).sort(function (a, b) { return c.byCat[b] - c.byCat[a]; });
-      w.appendChild(el("section", { class: "card" }, [el("h2", { class: "h2", text: "المصروف حسب التصنيف" })].concat(ids.length ? ids.map(function (id) {
-        var n = cm[id] || "بدون تصنيف", pc = c.spent ? Math.round(c.byCat[id] / c.spent * 100) : 0;
-        return el("a", { class: "brk", href: "#/money/expenses?cat=" + encodeURIComponent(id), style: "--h:" + D.catHue(n) }, [el("div", { class: "brk-t" }, [el("span", { text: D.catIcon(n) + " " + n }), el("span", { class: "amt" }, [el("bdi", { dir: "ltr", text: D.fmt(c.byCat[id]) + " (" + pc + "%)" })])]), el("div", { class: "bar c" }, [el("div", { style: "width:" + pc + "%" })])]);
-      }) : [el("div", { class: "empty", text: "لا مصروفات هذا الشهر بعد." })])));
-      w.appendChild(el("div", { class: "stack" }, [el("a", { class: "btn secondary", href: "#/money/expenses", text: "🧾 جدول المصروفات" }), el("a", { class: "btn secondary", href: "#/money/income", text: "💵 مصادر الدخل" })]));
+      var face = el("section", { class: "face" }, [el("span", { class: "ribbon", "aria-hidden": "true" }), el("div", { class: "f-top" }, [el("span", { class: "f-label", text: "المتبقي من المستلَم" })]), el("div", { class: "f-amt" }, [num, el("small", { text: "د.ع" })]),
+        el("div", { class: "pills" }, [el("div", { class: "pill in" }, [D.icon("down", 16), el("span", null, [el("small", { text: "مستلَم" }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(c.received) })])]), el("div", { class: "pill out" }, [D.icon("up", 16), el("span", null, [el("small", { text: "مصروف" }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(c.spent) })])]),
+          c.pending > 0 ? el("div", { class: "pill due" }, [D.icon("clock", 16), el("span", null, [el("small", { text: "متوقَّع (غير محتسب)" }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(c.pending) })])]) : null])]);
+      w.appendChild(el("div", { class: "ledger" }, [el("div", { class: "sheet s3", "aria-hidden": "true" }), el("div", { class: "sheet s2", "aria-hidden": "true" }), face]));
+      var ids = Object.keys(c.byCat).sort(function (x, y) { return c.byCat[y] - c.byCat[x]; });
+      var blk = el("section", { class: "blk" }, [el("h2", { class: "h2", text: "المصروف حسب التصنيف" })]);
+      if (!ids.length) blk.appendChild(el("div", { class: "empty", text: "لا مصروفات هذا الشهر بعد." }));
+      else {
+        blk.appendChild(el("div", { class: "donut-row" }, [D.donut(ids.map(function (id) { return { v: c.byCat[id], h: D.catHue(cm[id] || "بدون تصنيف") }; }), "توزيع المصروف"), el("div", { class: "grow" }, ids.slice(0, 5).map(function (id) {
+          var n = cm[id] || "بدون تصنيف", pc = Math.round(c.byCat[id] / c.spent * 100);
+          return el("a", { class: "lg", href: "#/money/expenses?cat=" + encodeURIComponent(id), style: "--h:" + D.catHue(n) }, [el("i", { "aria-hidden": "true" }), el("span", { class: "grow", text: n }), el("bdi", { dir: "ltr", class: "amt num", text: pc + "%" })]);
+        }))]));
+        var wk = []; for (var i = 6; i >= 0; i--) { var dd = D.addDays(D.now().ymd, -i), v = 0; r[0].forEach(function (x) { if (x.spent_on === dd) v += +x.amount; }); wk.push(v); }
+        blk.appendChild(el("div", { class: "muted small", style: "margin-top:16px", text: "المصروف آخر ٧ أيام" })); blk.appendChild(D.bars(wk));
+      }
+      w.appendChild(blk);
+      w.appendChild(el("div", { class: "stack" }, [el("a", { class: "btn secondary", href: "#/money/expenses" }, [D.icon("list", 18), document.createTextNode(" جدول المصروفات")]), el("a", { class: "btn secondary", href: "#/money/income" }, [D.icon("wallet", 18), document.createTextNode(" مصادر الدخل")])]));
       w.appendChild(el("p", { class: "muted small", text: "الميزانيات والديون والادخار تأتي بمرحلة لاحقة." }));
       return w;
     });
