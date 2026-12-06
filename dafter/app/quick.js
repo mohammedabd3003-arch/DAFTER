@@ -1,7 +1,7 @@
 (function (W) {
   "use strict";
   var D = W.Dafter, el = D.el;
-  var PRIMARY = ["المواد الغذائية", "المطاعم", "التسوق", "المواصلات", "البنزين", "مصروف البيت", "العلاج والأدوية", "الشاي والقهوة", "الكهرباء", "الدراسة والجامعة", "الترفيه", "مصاريف أخرى"];
+  var PRIMARY = ["المواد الغذائية", "المطاعم", "التسوق", "المواصلات", "البنزين", "مصروف البيت", "العلاج والأدوية", "الشاي والقهوة", "الضيافة", "الدراسة والجامعة", "الترفيه", "مصاريف أخرى"];
   var PAY = [["cash", "نقد"], ["card", "بطاقة"], ["transfer", "تحويل"], ["wallet", "محفظة"]];
   var REASONS = { no_amount: "ما لقيت مبلغ واضح.", amount_unit_ambiguous: "المبلغ غير واضح الوحدة، اختر الصحيح.", category_unknown: "ما عرفت التصنيف، اختره بنفسك.", date_missing: "ما لقيت تاريخ، تأكد منه.", intent_unclear: "ما فهمت إذا هذا صرف لو دخل." };
 
@@ -13,7 +13,9 @@
     var state = { cat: "", pay: "", date: opts.date || D.now().ymd }, SRC = [];
     Promise.all([D.db.categories(), D.db.all("income_sources")]).then(function (r) { SRC = r[1]; draw(r[0], r[1]); }).catch(function (x) { body.appendChild(D.errBox(x)); });
 
+    var COMMIT = ["الإيجار", "المولد", "الإنترنت", "الهاتف", "الأقساط", "الديون", "التزامات العائلة", "الكهرباء", "الماء"];
     function draw(cats, sources) {
+      cats = cats.filter(function (c) { return !COMMIT.some(function (k) { return String(c.name).indexOf(k) !== -1; }); });
       body.textContent = "";
       body.appendChild(el("div", { class: "qs-h" }, [el("h2", { class: "h2", text: "إضافة سريعة" }), el("button", { class: "back", type: "button", "aria-label": "إغلاق", onclick: close }, [D.icon("close", 18)])]));
       var tabs = el("div", { class: "tabs", role: "tablist" });
@@ -77,7 +79,7 @@
         D.db.insert("expenses", { amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null })
           .then(function () { success("تم حفظ المصروف", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });
       } });
-      [sf, hint, el("div", { class: "amt-wrap" }, [el("label", { text: "المبلغ" }), amt]), el("div", null, [el("label", { text: "التصنيف" }), grid]), dr, el("div", { class: "row2" }, [el("div", null, [el("label", { text: "الوقت (اختياري)" }), time]), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note])]), el("div", null, [el("label", { text: "طريقة الدفع (اختياري)" }), pays]), save].forEach(function (n) { host.appendChild(n); });
+      [sf, hint, el("div", { class: "amt-wrap" }, [el("label", { text: "المبلغ" }), amt]), el("div", null, [el("label", { text: "التصنيف" }), grid, el("a", { class: "small hint-l", href: "#/money/commitments", onclick: function () { dlg.close(); }, text: "الإيجار والمولدة والأقساط تسجّلها من «الالتزامات»" })]), dr, el("div", { class: "row2" }, [el("div", null, [el("label", { text: "الوقت (اختياري)" }), time]), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note])]), el("div", null, [el("label", { text: "طريقة الدفع (اختياري)" }), pays]), save].forEach(function (n) { host.appendChild(n); });
       setTimeout(function () { amt.input.focus(); }, 40);
     }
     function income(host, sources) {

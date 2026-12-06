@@ -162,7 +162,7 @@
     return D.sb.from(t).select("*").eq("id", id).is("deleted_at", null).maybeSingle().then(ok);
   };
   DB.insert = function (t, row) {
-    if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" } };
+    if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" }, commitments: { is_active: true, frequency: "monthly", amount_type: "fixed", kind: "other" }, commitment_payments: { status: "paid" }, planned_expenses: { status: "planned" } };
       var r = Object.assign({ id: D.uuid(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), deleted_at: null }, DEF[t] || {}, row); memT(t).push(r); return Promise.resolve(r); }
     return D.sb.from(t).insert(Object.assign({ client_id: D.uuid() }, row)).select().single().then(ok);
   };
