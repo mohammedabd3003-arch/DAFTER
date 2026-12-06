@@ -30,3 +30,12 @@ Phase 1 (foundation, in progress). See docs/ARCHITECTURE.md.
 
 **Not verified:** the live Supabase connection from the browser with the new tables, real phones (iOS/Android), offline mode.
 **Not built:** AI assistant, debts UI, savings, habits, reports, English UI, React migration.
+
+## DAFTER SCAN — تصوير الفواتير (المرحلة 1)
+- الزر "تصوير فاتورة" بالصفحة المالية، الإضافة السريعة، والصفحة الرئيسية → `#/scan`.
+- الخطوات: كاميرا/رفع صور (عدة صفحات) → تحسين محلي (تباين + تعديل الميلان) → قراءة OCR محلية (Tesseract.js من CDN، عربي+إنجليزي) → شاشة مراجعة → حفظ كمصروف عادي بجدول `expenses` (يدخل بالتقارير والتقويم تلقائياً).
+- المبالغ تتحقق بالكود (`app/receipt.js`)، مو بالذكاء الاصطناعي. التكرار: نفس الملف/الصورة/رقم الفاتورة يُمنع إلا بتأكيد صريح.
+- الخصوصية: الصورة ما تنرسل لأي جهة خارجية. تنحفظ بباكت خاص `receipts` بمجلد المستخدم (RLS). تكدر تحذف الصورة من تفاصيل المصروف.
+- **لازم تشغّل `0006_receipts.sql`** (موجود بنهاية DAFTER-supabase-run-this.sql).
+- اختبارات: `node tests/receipt.test.js` (35). اختبار المتصفح مع OCR وهمي نجح (موبايل + سطح مكتب).
+- **غير مُختبر**: دقة OCR الحقيقية، الكاميرا على الموبايلات، رفع Storage الفعلي مع Supabase. الـ OCR السحابي (المرحلة 2) غير مفعّل.

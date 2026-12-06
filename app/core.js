@@ -89,7 +89,7 @@
     daily: '<rect x="4" y="4" width="16" height="16" rx="5"/><path d="m8.6 12.4 2.5 2.5 4.4-5"/>',
     money: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H17a1 1 0 0 1 1 1v1.5"/><path d="M4 8.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 1 4 6.2"/><circle cx="15.6" cy="13.8" r="1.1" fill="currentColor" stroke="none"/>',
     user: '<circle cx="12" cy="8.4" r="3.6"/><path d="M4.6 19.6c1.2-3.6 4.2-5 7.4-5s6.2 1.4 7.4 5"/>',
-    plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>', chev: '<path d="m14.5 6-6 6 6 6"/>',
+    camera: '<path d="M4 8h3l1.6-2.4h6.8L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.8"/>', scan: '<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 9h8M8 12h8M8 15h5"/>', plus: '<path d="M12 5v14M5 12h14"/>', back: '<path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/>', chev: '<path d="m14.5 6-6 6 6 6"/>',
     up: '<path d="M7 17 17 7M9 7h8v8"/>', down: '<path d="M17 7 7 17M7 9v8h8"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
     sliders: '<path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
     sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/>',

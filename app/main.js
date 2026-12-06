@@ -11,6 +11,7 @@
   R("/money", { title: "ماليتي", nav: "money", view: function () { return D.moneyView(); } });
   R("/money/expenses", { title: "المصروفات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.expensesView(p, q); } });
   R("/money/expenses/:id", { title: "تفاصيل المصروف", nav: "money", parent: "/money/expenses", parentTitle: "المصروفات", view: function (p) { return D.expenseView(p); } });
+  R("/scan", { title: "تصوير فاتورة", nav: "money", parent: "/money", parentTitle: "الفلوس", view: function (p, q) { return D.scanPage(p, q); } });
   R("/calendar", { title: "التقويم", nav: "calendar", view: function (p, q) { return D.calendarPage(p, q); } });
   R("/money/calendar", { title: "التقويم", nav: "calendar", view: function (p, q) { setTimeout(function () { var qs = []; for (var k in q) qs.push(k + "=" + encodeURIComponent(q[k])); location.replace("#/calendar" + (qs.length ? "?" + qs.join("&") : "")); }, 0); return D.el("div"); } });
   R("/money/income", { title: "الدخل", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function () { return D.incomeView(); } });

@@ -17,7 +17,7 @@
     function draw(cats, sources) {
       cats = cats.filter(function (c) { return !COMMIT.some(function (k) { return String(c.name).indexOf(k) !== -1; }); });
       body.textContent = "";
-      body.appendChild(el("div", { class: "qs-h" }, [el("h2", { class: "h2", text: "إضافة سريعة" }), el("button", { class: "back", type: "button", "aria-label": "إغلاق", onclick: close }, [D.icon("close", 18)])]));
+      body.appendChild(el("div", { class: "qs-h" }, [el("h2", { class: "h2", text: "إضافة سريعة" }), el("a", { class: "btn quiet sm", href: "#/scan", id: "qsScan", onclick: close }, [D.icon("camera", 16), " تصوير فاتورة"]), el("button", { class: "back", type: "button", "aria-label": "إغلاق", onclick: close }, [D.icon("close", 18)])]));
       var tabs = el("div", { class: "tabs", role: "tablist" });
       [["expense", "مصروف"], ["income", "دخل"], ["task", "مهمة"]].forEach(function (x) { tabs.appendChild(el("button", { class: "btn quiet sm", type: "button", role: "tab", "aria-selected": String(tab === x[0]), text: x[1], onclick: function () { tab = x[0]; draw(cats, sources); } })); });
       body.appendChild(tabs);

@@ -70,7 +70,7 @@
         D.db.update("expenses", x.id, { amount: n, description: desc.value.trim() || null, category_id: cat.value || null, spent_on: date.value }).then(function () { D.toast("انحفظت التعديلات"); D.back("/money/expenses"); }).catch(function (e2) { D.msg(form, "ما انحفظت: " + e2.message, true); });
       } }, [field("المبلغ (د.ع)", amt, "xa"), field("الوصف", desc, "xd"), field("التصنيف", cat, "xc"), field("التاريخ", date, "xt"), el("button", { class: "btn primary", type: "submit", text: "حفظ" }),
         el("button", { class: "btn danger", type: "button", text: "حذف العملية", onclick: function () { if (!W.confirm("تحذف هذه العملية؟")) return; D.db.remove("expenses", x.id).then(function () { D.toast("انحذفت"); D.back("/money/expenses"); }).catch(function (e2) { D.msg(form, e2.message, true); }); } })]);
-      return el("div", { class: "page-in" }, [el("h1", { text: "تفاصيل المصروف" }), form]);
+      return el("div", { class: "page-in" }, [el("h1", { text: "تفاصيل المصروف" }), form, D.receiptSection ? D.receiptSection(x) : null].filter(Boolean));
     });
   };
 
