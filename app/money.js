@@ -30,7 +30,7 @@
         blk.appendChild(el("div", { class: "muted small", style: "margin-top:16px", text: "المصروف آخر ٧ أيام" })); blk.appendChild(D.bars(wk));
       }
       w.appendChild(blk);
-      w.appendChild(el("div", { class: "stack" }, [el("a", { class: "btn secondary", href: "#/money/calendar" }, [D.icon("calendar", 18), document.createTextNode(" التقويم (مصروف · مهام · دخل)")]), el("a", { class: "btn secondary", href: "#/money/expenses" }, [D.icon("list", 18), document.createTextNode(" جدول المصروفات")]), el("a", { class: "btn secondary", href: "#/money/income" }, [D.icon("wallet", 18), document.createTextNode(" مصادر الدخل")])]));
+      w.appendChild(el("div", { class: "stack" }, [el("a", { class: "btn secondary", href: "#/calendar" }, [D.icon("calendar", 18), document.createTextNode(" التقويم (مصروف · مهام · دخل)")]), el("a", { class: "btn secondary", href: "#/money/expenses" }, [D.icon("list", 18), document.createTextNode(" جدول المصروفات")]), el("a", { class: "btn secondary", href: "#/money/income" }, [D.icon("wallet", 18), document.createTextNode(" مصادر الدخل")])]));
       w.appendChild(el("p", { class: "muted small", text: "الميزانيات والديون والادخار تأتي بمرحلة لاحقة." }));
       return w;
     });

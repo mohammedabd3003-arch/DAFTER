@@ -4,8 +4,8 @@
   var NAV = [
     { id: "home", label: "الرئيسية", icon: "home", href: "/" },
     { id: "daily", label: "يومي", icon: "daily", href: "/daily" },
-    { id: "money", label: "ماليتي", icon: "money", href: "/money" },
-    { id: "account", label: "حسابي", icon: "user", href: "/account" }
+    { id: "calendar", label: "التقويم", icon: "calendar", href: "/calendar" },
+    { id: "money", label: "ماليتي", icon: "money", href: "/money" }
   ];
   var S = D.shell = { active: false, navBtns: [], side: [] };
 
@@ -22,7 +22,8 @@
     side.appendChild(el("button", { class: "btn quiet sm", type: "button", id: "themeBtn", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }));
     var head = el("header", { class: "head" }, [
       el("button", { class: "back", type: "button", id: "backBtn", "aria-label": "رجوع", onclick: function () { D.back(S.parent); } }, [D.icon("back", 20)]),
-      el("div", { class: "crumbs", id: "crumbs" })
+      el("div", { class: "crumbs", id: "crumbs" }),
+      el("a", { class: "head-acc", href: "#/account", "aria-label": "حسابي", "data-nav": "account" }, [D.icon("user", 20)])
     ]);
     var view = el("main", { id: "view", class: "view", tabindex: "-1" });
     var bottom = el("nav", { class: "bottom", "aria-label": "التنقل السريع" }, [

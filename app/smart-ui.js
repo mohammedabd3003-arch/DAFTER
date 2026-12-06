@@ -1,0 +1,73 @@
+(function (W) {
+  "use strict";
+  var D = W.Dafter, el = D.el, S = D.smart;
+  var COMMIT = ["الإيجار", "المولد", "الإنترنت", "الهاتف", "الأقساط", "الديون", "التزامات العائلة", "الكهرباء", "الماء"];
+  D.isCommitCat = function (name) { return COMMIT.some(function (k) { return String(name).indexOf(k) !== -1; }); };
+
+  /* toast with an Undo button (soft-deletes what was just saved) */
+  D.toastUndo = function (text, undo) {
+    var t = el("div", { class: "toast with-act", role: "status" }, [el("span", { text: text })]);
+    var b = el("button", { type: "button", class: "toast-act", text: "تراجع", onclick: function () { b.disabled = true; undo().then(function () { t.remove(); D.toast("تم التراجع"); D.render(); }).catch(function (e) { D.toast("ما كدرت أتراجع: " + e.message, true); }); } });
+    t.appendChild(b); document.body.appendChild(t); setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 300); }, 6000);
+  };
+
+  D.smartCtx = function () {
+    return Promise.all([D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments")]).then(function (r) { return { today: D.now().ymd, categories: r[0], commitments: r[1], commitmentPayments: r[2] }; });
+  };
+
+  /* write a confirmed draft. Resolves { table, row, label } so callers can undo. */
+  D.smartSave = function (dr) {
+    var f = dr.fields, ins;
+    if (dr.kind === "expense") ins = ["expenses", { amount: f.amount, category_id: f.categoryId || null, description: f.description || null, spent_on: f.date }];
+    else if (dr.kind === "income") ins = ["income_transactions", { amount: f.amount, status: "received", received_date: f.date, note: f.description || null }];
+    else if (dr.kind === "commitment_payment") ins = ["commitment_payments", { commitment_id: f.commitmentId, due_date: f.dueDate, status: "paid", actual_amount: f.amount, paid_on: f.paidOn }];
+    else if (dr.kind === "planned") ins = ["planned_expenses", { name: f.name, kind: f.planKind, target_amount: f.amount, expected_date: f.date || null }];
+    else if (dr.kind === "task") ins = ["tasks", { title: f.title, scheduled_date: f.date, scheduled_time: f.time || null }];
+    else return Promise.reject(new Error("هذا النوع ما ينحفظ من هنا."));
+    return D.db.insert(ins[0], ins[1]).then(function (row) { return { table: ins[0], row: row }; });
+  };
+  var DONE = { expense: "انحفظ المصروف", income: "انحفظ الدخل", commitment_payment: "انسجلت الدفعة", planned: "انضاف للمخطط", task: "انضافت المهمة" };
+
+  /* instant confirmation card. Asks only for what is missing. onDone() runs after a successful save. */
+  D.smartCard = function (dr, ctx, onDone, onCancel) {
+    var card = el("section", { class: "scard", "aria-live": "polite" }), cats = ctx.categories.filter(function (c) { return !D.isCommitCat(c.name); });
+    function head() { return el("div", { class: "scard-h" }, [el("span", { class: "tag ok", text: ({ expense: "مصروف", income: "دخل", commitment_payment: "دفعة التزام", planned: "مخطط", task: "مهمة" })[dr.kind] || "؟" }), el("b", { class: "grow", text: dr.summary })]); }
+    function draw() {
+      card.textContent = "";
+      if (dr.kind === "unsupported" || dr.kind === "unknown" || dr.kind === "commitment_missing") {
+        card.appendChild(el("div", { class: "scard-h" }, [el("b", { class: "grow", text: dr.kind === "commitment_missing" ? "التزام غير موجود" : "ما فهمت الجملة" })]));
+        (dr.warn.length ? dr.warn : ["جرّب: «بنزين 25 الف» أو «دفعت المولدة 40 الف»."]).forEach(function (w) { card.appendChild(el("p", { class: "muted small", text: w })); });
+        card.appendChild(el("div", { class: "row2" }, [dr.kind === "commitment_missing" ? el("a", { class: "btn primary sm", href: "#/money/commitments/new", text: "أضف الالتزام" }) : null, el("button", { class: "btn quiet sm", type: "button", text: "إغلاق", onclick: function () { onCancel && onCancel(); } })]));
+        return;
+      }
+      card.appendChild(head());
+      dr.warn.forEach(function (w) { card.appendChild(el("p", { class: "muted small", text: w })); });
+      var f = dr.fields, host = el("div", { class: "stack" });
+      if (dr.needs.indexOf("amount") >= 0) {
+        var a = el("input", { type: "text", inputmode: "numeric", class: "num", placeholder: "شكد المبلغ؟", "aria-label": "المبلغ", oninput: function (e) { var d = e.target.value.replace(/[^\d]/g, ""); e.target.value = d ? D.fmt(+d) : ""; } });
+        a.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); apply(); } });
+        host.appendChild(el("div", null, [el("label", { text: "شكد المبلغ؟" }), a]));
+        host.__amount = a;
+      }
+      if (dr.needs.indexOf("category") >= 0) {
+        var chips = el("div", { class: "chips scroll-x", role: "radiogroup", "aria-label": "التصنيف" });
+        cats.forEach(function (c) { chips.appendChild(el("button", { class: "chip", type: "button", role: "radio", "aria-checked": "false", text: c.name, onclick: function () { f.categoryId = c.id; f.categoryName = c.name; [].forEach.call(chips.children, function (x) { x.classList.remove("on"); x.setAttribute("aria-checked", "false"); }); this.classList.add("on"); this.setAttribute("aria-checked", "true"); } })); });
+        host.appendChild(el("div", null, [el("label", { text: "شنو التصنيف؟" }), chips, el("p", { class: "muted small", text: "تكدر تحفظه بدون تصنيف إذا ما تريد." })]));
+      }
+      function apply() {
+        if (host.__amount) { var v = +host.__amount.value.replace(/[^\d]/g, ""); if (!v) { host.__amount.focus(); return D.msg(host, "اكتب المبلغ.", true); } f.amount = v; }
+        if (dr.needs.indexOf("occurrence") >= 0 || dr.needs.indexOf("text") >= 0) return;
+        save.disabled = true;
+        D.smartSave(dr).then(function (r) {
+          D.toastUndo(DONE[dr.kind] + (f.amount ? " · " + D.fmt(f.amount) + " د.ع" : ""), function () { return D.db.remove(r.table, r.row.id); });
+          onDone && onDone(r);
+        }).catch(function (e) { save.disabled = false; D.msg(host, "ما انحفظ: " + e.message, true); });
+      }
+      var blocked = dr.needs.indexOf("occurrence") >= 0;
+      var save = el("button", { class: "btn primary", type: "button", text: dr.needs.length && !blocked ? "حفظ" : "تأكيد وحفظ", disabled: blocked ? "disabled" : null, onclick: apply });
+      card.appendChild(host); card.appendChild(el("div", { class: "row2" }, [save, el("button", { class: "btn quiet", type: "button", text: "إلغاء", onclick: function () { onCancel && onCancel(); } })]));
+      setTimeout(function () { var first = host.__amount || save; first.focus && first.focus({ preventScroll: true }); }, 30);
+    }
+    draw(); return card;
+  };
+})(window);

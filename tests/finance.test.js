@@ -53,4 +53,36 @@ eq([bs[1].spent, bs[1].pct, bs[1].over], [20000, 67, false], "category budget");
 eq(m.totalOut, F.month(Object.assign({}, d, { budgets: [] }), ms).totalOut, "budgets never change money");
 // history
 eq(F.history(d.commitmentPayments, "g").length, 1, "history");
+
+// ---- safeToSpendToday
+const mk = (received, expRem, planned) => ({ received, expectedRemaining: expRem, plannedDue: planned });
+let r = F.safeToSpendToday(mk(1000000, 300000, 0), { today: "2026-12-06" });
+eq([r.days, r.perDay, r.status], [26, 11538, "ok"], "month-end: 26 days left incl today");
+r = F.safeToSpendToday(mk(1000000, 300000, 100000), { today: "2026-12-06" }); eq(r.perDay, 7692, "planned unpaid reduces pool");
+r = F.safeToSpendToday(mk(1000000, -5000, 0), { today: "2026-12-06" }); eq(r.status, "negative", "negative pool");
+r = F.safeToSpendToday(mk(1000000, 5000, 10000), { today: "2026-12-06" }); eq(r.status, "negative", "planned makes it negative");
+r = F.safeToSpendToday(mk(1000000, 30000, 0), { today: "2026-12-31" }); eq([r.days, r.perDay], [1, 30000], "last day of month = 1 day");
+r = F.safeToSpendToday(mk(0, 0, 0), { today: "2026-12-06" }); eq(r.status, "no_income", "no income received");
+r = F.safeToSpendToday(mk(1000000, 280000, 0), { today: "2026-12-06", payDay: 28 }); eq([r.days, r.perDay], [22, 12727], "until payday");
+r = F.safeToSpendToday(mk(1000000, 300000, 0), { today: "2026-12-29", payDay: 28 }); eq(r.days, 30, "payday passed: 2 days left in Dec + 28 into Jan");
+r = F.safeToSpendToday(mk(1000000, 300000, 0), { today: "2026-12-06", todaySpent: 60000, avgDaily: 25000, daysWithSpend: 5 }); eq(r.status, "caution", "spent double the average");
+r = F.safeToSpendToday(mk(1000000, 300000, 0), { today: "2026-12-06", todaySpent: 60000, avgDaily: 25000, daysWithSpend: 2 }); eq(r.status, "ok", "not enough history for caution");
+// ---- weekly summary (2026-12-04 is Friday)
+eq(F.weekWindow("2026-12-04"), { from: "2026-11-28", to: "2026-12-04" }, "Friday window Sat..Fri");
+eq(F.weekWindow("2026-12-05"), { from: "2026-11-28", to: "2026-12-04" }, "Saturday shows the week that just ended");
+eq(F.weekWindow("2026-12-02"), null, "midweek: no summary");
+const E = (id, amt, day, cat, desc) => ({ id, amount: amt, spent_on: day, category_id: cat, description: desc });
+const prev = [E(1,50000,"2026-11-02","f"),E(2,50000,"2026-11-09","f"),E(3,50000,"2026-11-16","f"),E(4,50000,"2026-11-23","f")];   // avg 50k/week
+const wk = [E(5,100000,"2026-11-29","f","غداء كبير"),E(6,20000,"2026-12-01","t"),E(7,15000,"2026-12-02","t")];
+let ws = F.weeklySummary({ expenses: prev.concat(wk), tasks: [], commitments: [], commitmentPayments: [] }, "2026-12-04", { f: "المطاعم", t: "المواصلات" });
+eq(ws.items.filter(i => i.type === "category_up").map(i => [i.name, i.pct]), [["المطاعم", 100]], "category +100% vs 4-week avg");
+eq(ws.items.filter(i => i.type === "biggest").map(i => i.amount), [100000], "biggest expense");
+ws = F.weeklySummary({ expenses: wk.slice(0, 2), tasks: [{ scheduled_date: "2026-12-01", status: "done" }], commitments: [], commitmentPayments: [] }, "2026-12-04", {});
+eq([ws.show, ws.items.length], [false, 0], "below minimum data: nothing generated");
+ws = F.weeklySummary({ expenses: [], tasks: [1,2,3,4].map((n, i) => ({ scheduled_date: "2026-12-0" + (i + 1), status: i < 3 ? "done" : "todo" })), commitments: [], commitmentPayments: [] }, "2026-12-04", {});
+eq(ws.items.map(i => [i.type, i.pct]), [["tasks", 75]], "task completion 3/4");
+ws = F.weeklySummary({ expenses: [], tasks: [], commitments: [{ id: "g", name: "المولدة", expected_amount: 40000, frequency: "monthly", due_day: 8, is_active: true }, { id: "r", name: "الإيجار", expected_amount: 500000, frequency: "monthly", due_day: 20, is_active: true }], commitmentPayments: [] }, "2026-12-04", {});
+eq(ws.items.map(i => [i.type, i.name]), [["commitment_due", "المولدة"]], "only commitments due within next 7 days");
+ws = F.weeklySummary({ expenses: [], tasks: [], commitments: [{ id: "g", name: "المولدة", expected_amount: 40000, frequency: "monthly", due_day: 8, is_active: true }], commitmentPayments: [{ commitment_id: "g", due_date: "2026-12-08", status: "paid", actual_amount: 40000, paid_on: "2026-12-03" }] }, "2026-12-04", {});
+eq(ws.show, false, "already-paid commitment not listed");
 console.log(n + " checks, " + bad + " failed"); process.exit(bad ? 1 : 0);

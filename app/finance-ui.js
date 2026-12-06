@@ -78,7 +78,7 @@
         })));
       }
       w.appendChild(blk);
-      w.appendChild(el("div", { class: "stack" }, [el("a", { class: "btn secondary", href: "#/money/calendar" }, [D.icon("calendar", 18), document.createTextNode(" التقويم (مصروف · مهام · دخل)")])]));
+      w.appendChild(el("div", { class: "stack" }, [el("a", { class: "btn secondary", href: "#/calendar" }, [D.icon("calendar", 18), document.createTextNode(" التقويم (مصروف · مهام · دخل)")])]));
       return w;
     });
   };

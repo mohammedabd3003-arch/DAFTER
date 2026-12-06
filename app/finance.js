@@ -83,6 +83,59 @@
     });
   };
 
+
+  /* ---------- date helpers (UTC-safe, YYYY-MM-DD strings) ---------- */
+  function addD(ymdStr, n) { var t = Date.UTC(+ymdStr.slice(0, 4), +ymdStr.slice(5, 7) - 1, +ymdStr.slice(8, 10)) + n * 864e5, d = new Date(t); return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()); }
+  function dow(ymdStr) { return new Date(ymdStr + "T12:00:00Z").getUTCDay(); }   // 0=Sun ... 5=Fri, 6=Sat
+  F.addD = addD; F.dow = dow;
+
+  /* "تكدر تصرف اليوم": (expected remaining − planned-but-unpaid this month) / days left.
+     Days left: until next payday if payDay is known (today counts), otherwise until month end (today counts).
+     m = F.month(...) result; opts = { today, payDay, todaySpent, avgDaily, daysWithSpend } */
+  F.safeToSpendToday = function (m, opts) {
+    var today = opts.today, y = +today.slice(0, 4), mo = +today.slice(5, 7), day = +today.slice(8), last = dim(y, mo), days;
+    if (opts.payDay >= 1 && opts.payDay <= 31) {
+      var pd = Math.min(opts.payDay, last);
+      days = pd > day ? pd - day : last - day + Math.min(opts.payDay, dim(mo === 12 ? y + 1 : y, mo === 12 ? 1 : mo + 1));
+    } else days = last - day + 1;
+    days = Math.max(1, days);
+    var pool = (c(m.expectedRemaining) - c(m.plannedDue)) / 100, perDay = Math.floor(pool / days);
+    var res = { pool: pool, days: days, perDay: perDay, status: "ok", todaySpent: opts.todaySpent || 0 };
+    if (!(m.received > 0)) { res.status = "no_income"; return res; }
+    if (pool <= 0) { res.status = "negative"; return res; }
+    if ((opts.daysWithSpend || 0) >= 3 && opts.avgDaily > 0 && (opts.todaySpent || 0) >= 2 * opts.avgDaily) res.status = "caution";
+    return res;
+  };
+
+  /* Weekly summary (Saturday..Friday). Shown on Friday and Saturday. Rule-based, no AI; every insight has a minimum-data gate.
+     d = { expenses, tasks, commitments, commitmentPayments }, catMap = {id: name} */
+  F.weekWindow = function (today) { var w = dow(today); if (w !== 5 && w !== 6) return null; var end = w === 5 ? today : addD(today, -1), start = addD(end, -6); return { from: start, to: end }; };
+  F.weeklySummary = function (d, today, catMap) {
+    var win = F.weekWindow(today); if (!win) return { show: false, items: [] };
+    catMap = catMap || {}; var items = [];
+    function inWin(x, a, b) { return x >= a && x <= b; }
+    var ex = d.expenses.filter(function (x) { return inWin(x.spent_on, win.from, win.to); });
+    var byCat = {}; ex.forEach(function (x) { var k = x.category_id || ""; byCat[k] = (byCat[k] || 0) + c(x.amount); });
+    if (ex.length >= 3) {                                                                  // gate: ≥3 expenses this week
+      var prevFrom = addD(win.from, -28), prevTo = addD(win.from, -1), prevEx = d.expenses.filter(function (x) { return inWin(x.spent_on, prevFrom, prevTo); }), prevBy = {}, prevN = {};
+      prevEx.forEach(function (x) { var k = x.category_id || ""; prevBy[k] = (prevBy[k] || 0) + c(x.amount); prevN[k] = (prevN[k] || 0) + 1; });
+      Object.keys(byCat).forEach(function (k) {
+        var avg = (prevBy[k] || 0) / 4;                                                     // 4-week weekly average, in cents
+        if ((prevN[k] || 0) >= 3 && avg > 0 && byCat[k] >= 1000000 && byCat[k] > avg * 1.25) items.push({ type: "category_up", category: k, name: catMap[k] || "بدون تصنيف", amount: byCat[k] / 100, avg: Math.round(avg) / 100, pct: Math.round((byCat[k] / avg - 1) * 100) });
+      });
+      var big = ex.slice().sort(function (a, b) { return c(b.amount) - c(a.amount); })[0];
+      items.push({ type: "biggest", amount: +big.amount, description: big.description || "", name: catMap[big.category_id] || "بدون تصنيف", date: big.spent_on });
+    }
+    var tk = (d.tasks || []).filter(function (t) { return t.scheduled_date && inWin(t.scheduled_date, win.from, win.to) && t.status !== "dropped"; });
+    if (tk.length >= 3) { var done = tk.filter(function (t) { return t.status === "done"; }).length; items.push({ type: "tasks", done: done, total: tk.length, pct: Math.round(done / tk.length * 100) }); }
+    var nextFrom = addD(win.to, 1), nextTo = addD(win.to, 7), due = [];
+    [nextFrom.slice(0, 7) + "-01", nextTo.slice(0, 7) + "-01"].filter(function (v, i, a) { return a.indexOf(v) === i; }).forEach(function (ms) {
+      F.commitmentsMonth(d.commitments || [], d.commitmentPayments || [], ms).forEach(function (i) { if (i.status === "due" && inWin(i.due_date, nextFrom, nextTo)) due.push({ type: "commitment_due", name: i.commitment.name, amount: i.expected, due_date: i.due_date, id: i.commitment.id }); });
+    });
+    due.sort(function (a, b) { return a.due_date < b.due_date ? -1 : 1; }).forEach(function (x) { items.push(x); });
+    return { show: items.length > 0, window: win, items: items, total: F.sum(ex, function (x) { return x.amount; }) };
+  };
+
   /* history of one commitment: paid payments newest first */
   F.history = function (payments, id) { return payments.filter(function (p) { return p.commitment_id === id && p.status === "paid"; }).sort(function (a, b) { return a.paid_on < b.paid_on ? 1 : -1; }); };
 

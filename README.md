@@ -13,16 +13,20 @@ Phase 1 (foundation, in progress). See docs/ARCHITECTURE.md.
 - Logo: `public/brand/dafter-mark.svg` (light backgrounds), `dafter-mark-on-dark.svg` (dark).
 - Switch theme with `<html data-theme="light|dark">`; RTL with `<html dir="rtl" lang="ar">`.
 
-## Web app (no-build) — status
+## Web app (no-build) — status (honest)
 
-Run: open `index.html` (preview mode if `app/config.js` keys are empty) or serve the folder (GitHub Pages).
-**Before the live app works, run `supabase/migrations/0004_onboarding_setup.sql` in the Supabase SQL Editor.**
+**Stack:** plain JS in `app/` (no build step), hash router, hand-written `app/app.css`. Works from `file://` and GitHub Pages. React/Vite is NOT done yet (needs Node on a dev machine).
 
-Implemented: welcome → sign-up/in → 6-step onboarding (autosave, skip, back, finish later) → personalized home
-(sections appear only when data exists; hide/reorder in "customize") → hash-routed pages with back button:
-`#/daily` (tasks: list/filter/search/new/detail/partial progress), `#/money` (summary, by category),
-`#/money/expenses` (search/filter/sort/pagination table; detail/edit/delete), `#/money/income` (sources, record received), `#/account`.
+**Before live use, run in Supabase SQL Editor:** `supabase/migrations/0004_onboarding_setup.sql` then `0005_finance_restructure.sql` (both are safe to re-run; 0005 is additive only and has NOT been run against the real project yet).
 
-Tested: parser unit tests (17); browser E2E in preview mode (desktop+mobile, light/dark); live code paths against a
-**fake** Supabase client. NOT yet tested against the real Supabase from a browser. Not built yet: budgets, debts, savings,
-goals/habits, calendar, reports, AI assistant, offline sync, English UI, React/Capacitor migration.
+**Working (tested in preview mode with a headless browser, 390px and 1280px, light and dark):**
+- Sign-up/sign-in, onboarding, customizable home (max 4 cards by default), tasks, income, variable expenses.
+- Recurring commitments (actual payments), planned expenses, budgets, with the finance engine `app/finance.js` (docs/FINANCE.md).
+- Calendar `#/calendar`: monthly heatmap, dots for tasks/income/due commitments, bottom day-sheet with inline entry, edit, two-tap delete.
+- Smart entry bar on home: variable expense, commitment payment, planned expense, income, task (`app/smart.js`).
+- "Safe to spend today" and a rule-based weekly summary (Fri/Sat), both pure functions in `app/finance.js`.
+
+**Tests:** `node tests/finance.test.js` (49 checks) and `node tests/smart.test.js` (17 checks). The parser tests (`tests/parse-entry.test.ts`) need vitest and were not re-run in this environment; the parser itself is unchanged.
+
+**Not verified:** the live Supabase connection from the browser with the new tables, real phones (iOS/Android), offline mode.
+**Not built:** AI assistant, debts UI, savings, habits, reports, English UI, React migration.
