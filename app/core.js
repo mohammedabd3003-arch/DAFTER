@@ -60,6 +60,31 @@
 
   /* ---------- icons & tiny charts (inline SVG, trusted static strings) ---------- */
   var IC = {
+    utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+    cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+    car: '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+    fuel: '<path d="M3 22h12"/><path d="M4 9h10"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2 2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+    house: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+    heart: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/>',
+    coffee: '<path d="M10 2v2M14 2v2M6 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
+    receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+    cap: '<path d="M21.42 10.92a1 1 0 0 0-.02-1.84L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.83l8.57 3.91a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',
+    ticket: '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/>',
+    plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+    users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+    zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+    wifi: '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.86a10 10 0 0 1 14 0"/><path d="M8.5 16.43a5 5 0 0 1 7 0"/>',
+    card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+    briefcase: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/>',
+    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+    drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
+    calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    next: '<path d="m9.5 6 6 6-6 6"/>', trash: '<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    pencil: '<path d="M21.2 5.9a2.1 2.1 0 0 0-3-3L3 18l-1 4 4-1Z"/><path d="m15 5 4 4"/>', check: '<path d="m5 12.5 4.5 4.5L19 7"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
+    grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+    cash: '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>', swap: '<path d="M7 7h13l-3-3M17 17H4l3 3"/>',
     home: '<path d="M3.5 11.2 12 4l8.5 7.2"/><path d="M5.5 9.8V19a1 1 0 0 0 1 1h3.7v-5.4h3.6V20h3.7a1 1 0 0 0 1-1V9.8"/>',
     daily: '<rect x="4" y="4" width="16" height="16" rx="5"/><path d="m8.6 12.4 2.5 2.5 4.4-5"/>',
     money: '<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6H17a1 1 0 0 1 1 1v1.5"/><path d="M4 8.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2H6.5A2.5 2.5 0 0 1 4 6.2"/><circle cx="15.6" cy="13.8" r="1.1" fill="currentColor" stroke="none"/>',
@@ -85,32 +110,36 @@
     var w = 280, h = 64, n = vals.length, max = Math.max.apply(null, vals.concat([1])), pts = vals.map(function (v, i) { return [w - (n === 1 ? 0 : i * w / (n - 1)), h - 6 - (v / max) * (h - 16)]; });
     var line = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
     var area = line + " L" + pts[n - 1][0] + " " + h + " L" + pts[0][0] + " " + h + " Z";
-    return svgEl('<defs><linearGradient id="spg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3FD2C5" stop-opacity=".45"/><stop offset="1" stop-color="#3FD2C5" stop-opacity="0"/></linearGradient></defs><path d="' + area + '" fill="url(#spg)"/><path d="' + line + '" fill="none" stroke="#5EE0D3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>', w, h, "spark", label);
+    return svgEl('<defs><linearGradient id="spg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".35"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path d="' + area + '" fill="url(#spg)"/><path d="' + line + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>', w, h, "spark", label);
   };
   D.ring = function (pct, label) {
     var r = 34, c = 2 * Math.PI * r, o = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
-    var d = svgEl('<defs><linearGradient id="rg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#2BB3A8"/><stop offset="1" stop-color="#168C83"/></linearGradient></defs><circle cx="42" cy="42" r="' + r + '" class="rtrack" fill="none" stroke-width="9"/><circle cx="42" cy="42" r="' + r + '" fill="none" stroke="url(#rg)" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + o.toFixed(1) + '" transform="rotate(-90 42 42)" class="rbar"/>', 84, 84, "ringsvg", label);
+    var d = svgEl('<defs><linearGradient id="rg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#2BB3A8"/><stop offset="1" stop-color="#168C83"/></linearGradient></defs><circle cx="42" cy="42" r="' + r + '" class="rtrack" fill="none" stroke-width="9"/><circle cx="42" cy="42" r="' + r + '" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + o.toFixed(1) + '" transform="rotate(-90 42 42)" class="rbar"/>', 84, 84, "ringsvg", label);
     d.firstChild.setAttribute("preserveAspectRatio", "xMidYMid meet"); return d;
   };
   D.donut = function (parts, label) {             // parts: [{v, h}]
     var tot = parts.reduce(function (s, p) { return s + p.v; }, 0) || 1, r = 38, c = 2 * Math.PI * r, off = 0, out = "";
-    parts.forEach(function (p) { var len = p.v / tot * c; out += '<circle cx="50" cy="50" r="' + r + '" fill="none" stroke="hsl(' + p.h + ' 58% 48%)" stroke-width="13" stroke-dasharray="' + Math.max(0, len - 2).toFixed(1) + " " + (c - Math.max(0, len - 2)).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 50 50)"/>'; off += len; });
+    parts.forEach(function (p) { var len = p.v / tot * c; out += '<circle cx="50" cy="50" r="' + r + '" fill="none" style="stroke:' + p.c + '" stroke-width="13" stroke-dasharray="' + Math.max(0, len - 2).toFixed(1) + " " + (c - Math.max(0, len - 2)).toFixed(1) + '" stroke-dashoffset="' + (-off).toFixed(1) + '" transform="rotate(-90 50 50)"/>'; off += len; });
     var d = svgEl('<circle cx="50" cy="50" r="' + r + '" fill="none" class="rtrack" stroke-width="13"/>' + out, 100, 100, "donut", label); d.firstChild.setAttribute("preserveAspectRatio", "xMidYMid meet"); return d;
   };
-  D.bars = function (vals, labels) {              // 7-day bars (oldest->newest, drawn RTL)
+  D.bars = function (vals, hi) {              // 7-day bars (oldest->newest, drawn RTL)
     var w = 280, h = 90, n = vals.length, max = Math.max.apply(null, vals.concat([1])), bw = w / n, out = "";
-    vals.forEach(function (v, i) { var bh = Math.max(3, (v / max) * (h - 18)), x = w - (i + 1) * bw + 6; out += '<rect x="' + x.toFixed(1) + '" y="' + (h - 18 - bh).toFixed(1) + '" width="' + (bw - 12).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="6" class="' + (i === n - 1 ? "bar-on" : "bar-off") + '"/>'; });
+    vals.forEach(function (v, i) { var bh = Math.max(3, (v / max) * (h - 18)), g = Math.min(12, bw * 0.3), x = w - (i + 1) * bw + g / 2; out += '<rect x="' + x.toFixed(1) + '" y="' + (h - 18 - bh).toFixed(1) + '" width="' + (bw - g).toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="6" class="' + (i === (hi === undefined ? n - 1 : hi) ? "bar-on" : "bar-off") + '"/>'; });
     return svgEl(out, w, h, "bars", "المصروف آخر ٧ أيام");
   };
 
-  /* ---------- categories look ---------- */
-  var ICONS = { "المطاعم": "🍽️", "الطعام": "🍽️", "السوبرماركت": "🛒", "المواصلات": "🚗", "الوقود": "⛽", "البنزين": "⛽", "الفواتير": "🧾", "الصحة": "🏥", "التعليم": "📚", "الدراسة": "📚", "الترفيه": "🎉", "القهوة": "☕", "الكهرباء": "💡", "المولدة": "💡", "الإنترنت": "📱", "الهاتف": "📱", "الإيجار": "🏠", "البيت": "🏠", "الأقساط": "💳", "العائلة": "👨‍👩‍👧‍👦", "الملابس": "👕", "السفر": "✈️", "المناسبات": "🎁" };
-  D.catIcon = function (name) {
-    if (!name) return "•";
-    for (var k in ICONS) if (name.indexOf(k) !== -1) return ICONS[k];
-    return "🏷️";
-  };
-  D.catHue = function (name) { var h = 0; for (var i = 0; i < (name || "").length; i++) h = (h * 31 + name.charCodeAt(i)) % 360; return h; };
+  /* ---------- category visual system: one icon + one named colour per category ---------- */
+  var CAT = [ // [keyword, icon, colour]
+    ["المطاعم", "utensils", "orange"], ["الغذائية", "cart", "sage"], ["سوبر", "cart", "sage"], ["القهوة", "coffee", "clay"], ["الشاي", "coffee", "clay"],
+    ["البنزين", "fuel", "butter"], ["صيانة", "car", "slate"], ["المواصلات", "car", "sky"], ["الكهرباء", "zap", "butter"], ["المولد", "zap", "butter"],
+    ["الإنترنت", "wifi", "lavender"], ["الهاتف", "wifi", "lavender"], ["الإيجار", "house", "clay"], ["البيت", "house", "clay"], ["الماء", "drop", "sky"],
+    ["العلاج", "heart", "coral"], ["الصحة", "heart", "coral"], ["الدراسة", "cap", "lavender"], ["التعليم", "cap", "lavender"], ["الملابس", "bag", "rose"], ["التسوق", "bag", "rose"],
+    ["المناسبات", "ticket", "orange"], ["الضيافة", "coffee", "orange"], ["العائلة", "users", "sage"], ["الأقساط", "card", "slate"], ["الديون", "card", "slate"],
+    ["الترفيه", "ticket", "coral"], ["السفر", "plane", "sky"], ["الفواتير", "receipt", "butter"]
+  ];
+  D.catStyle = function (name) { for (var i = 0; i < CAT.length; i++) if (name && name.indexOf(CAT[i][0]) !== -1) return { icon: CAT[i][1], color: CAT[i][2] }; return { icon: "more", color: "slate" }; };
+  D.catBadge = function (name, size) { var st = D.catStyle(name), b = D.el("span", { class: "cbadge k-" + st.color, "aria-hidden": "true" }); b.appendChild(D.icon(st.icon, size || 20)); return b; };
+  D.catColorVar = function (name) { return "var(--k-" + D.catStyle(name).color + ")"; };
 
   /* ---------- data layer (live Supabase or in-memory preview) ---------- */
   var mem = { setup: {}, setupDone: null, name: "", occupation: null };
@@ -120,11 +149,12 @@
   DB.all = function (t, o) {
     o = o || {};
     if (!D.LIVE) {
-      var rows = memT(t).filter(function (r) { return !r.deleted_at && (!o.gte || String(r[o.gte[0]]) >= o.gte[1]); });
+      var rows = memT(t).filter(function (r) { return !r.deleted_at && (!o.gte || String(r[o.gte[0]]) >= o.gte[1]) && (!o.lt || String(r[o.lt[0]]) < o.lt[1]); });
       return Promise.resolve(rows.slice().sort(function (a, b) { return String(b.created_at) < String(a.created_at) ? -1 : 1; }));
     }
     var q = D.sb.from(t).select("*").is("deleted_at", null);
     if (o.gte) q = q.gte(o.gte[0], o.gte[1]);
+    if (o.lt) q = q.lt(o.lt[0], o.lt[1]);
     return q.order("created_at", { ascending: false }).limit(1000).then(ok);
   };
   DB.get = function (t, id) {
@@ -132,7 +162,7 @@
     return D.sb.from(t).select("*").eq("id", id).is("deleted_at", null).maybeSingle().then(ok);
   };
   DB.insert = function (t, row) {
-    if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" } };
+    if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" }, commitments: { is_active: true, frequency: "monthly", amount_type: "fixed", kind: "other" }, commitment_payments: { status: "paid" }, planned_expenses: { status: "planned" } };
       var r = Object.assign({ id: D.uuid(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), deleted_at: null }, DEF[t] || {}, row); memT(t).push(r); return Promise.resolve(r); }
     return D.sb.from(t).insert(Object.assign({ client_id: D.uuid() }, row)).select().single().then(ok);
   };

@@ -22,15 +22,15 @@
       var blk = el("section", { class: "blk" }, [el("h2", { class: "h2", text: "المصروف حسب التصنيف" })]);
       if (!ids.length) blk.appendChild(el("div", { class: "empty", text: "لا مصروفات هذا الشهر بعد." }));
       else {
-        blk.appendChild(el("div", { class: "donut-row" }, [D.donut(ids.map(function (id) { return { v: c.byCat[id], h: D.catHue(cm[id] || "بدون تصنيف") }; }), "توزيع المصروف"), el("div", { class: "grow" }, ids.slice(0, 5).map(function (id) {
+        blk.appendChild(el("div", { class: "donut-row" }, [D.donut(ids.map(function (id) { return { v: c.byCat[id], c: D.catColorVar(cm[id] || "بدون تصنيف") }; }), "توزيع المصروف"), el("div", { class: "grow" }, ids.slice(0, 5).map(function (id) {
           var n = cm[id] || "بدون تصنيف", pc = Math.round(c.byCat[id] / c.spent * 100);
-          return el("a", { class: "lg", href: "#/money/expenses?cat=" + encodeURIComponent(id), style: "--h:" + D.catHue(n) }, [el("i", { "aria-hidden": "true" }), el("span", { class: "grow", text: n }), el("bdi", { dir: "ltr", class: "amt num", text: pc + "%" })]);
+          return el("a", { class: "lg", href: "#/money/expenses?cat=" + encodeURIComponent(id), style: "--k:" + D.catColorVar(n) }, [el("i", { "aria-hidden": "true" }), el("span", { class: "grow", text: n }), el("bdi", { dir: "ltr", class: "amt num", text: pc + "%" })]);
         }))]));
         var wk = []; for (var i = 6; i >= 0; i--) { var dd = D.addDays(D.now().ymd, -i), v = 0; r[0].forEach(function (x) { if (x.spent_on === dd) v += +x.amount; }); wk.push(v); }
         blk.appendChild(el("div", { class: "muted small", style: "margin-top:16px", text: "المصروف آخر ٧ أيام" })); blk.appendChild(D.bars(wk));
       }
       w.appendChild(blk);
-      w.appendChild(el("div", { class: "stack" }, [el("a", { class: "btn secondary", href: "#/money/expenses" }, [D.icon("list", 18), document.createTextNode(" جدول المصروفات")]), el("a", { class: "btn secondary", href: "#/money/income" }, [D.icon("wallet", 18), document.createTextNode(" مصادر الدخل")])]));
+      w.appendChild(el("div", { class: "stack" }, [el("a", { class: "btn secondary", href: "#/money/calendar" }, [D.icon("calendar", 18), document.createTextNode(" التقويم (مصروف · مهام · دخل)")]), el("a", { class: "btn secondary", href: "#/money/expenses" }, [D.icon("list", 18), document.createTextNode(" جدول المصروفات")]), el("a", { class: "btn secondary", href: "#/money/income" }, [D.icon("wallet", 18), document.createTextNode(" مصادر الدخل")])]));
       w.appendChild(el("p", { class: "muted small", text: "الميزانيات والديون والادخار تأتي بمرحلة لاحقة." }));
       return w;
     });
@@ -53,7 +53,7 @@
       if (!rows.length) { w.appendChild(el("div", { class: "empty" }, [el("p", { text: r[0].length ? "ما في نتائج. جرّب تغيّر البحث." : "ما سجّلت مصروفات بعد. اضغط ＋ وسجّل أول مصروف." })])); return w; }
       w.appendChild(D.table(["التاريخ", "الوصف", "التصنيف", "المبلغ"], rows.slice((pg - 1) * PAGE, pg * PAGE).map(function (x) {
         var n = cm[x.category_id] || "بدون تصنيف";
-        return { href: "/money/expenses/" + x.id, cells: [D.shortDate(x.spent_on), x.description || "—", D.catIcon(n) + " " + n, el("bdi", { dir: "ltr", class: "amt exp", text: "-" + D.fmt(x.amount) })] };
+        return { href: "/money/expenses/" + x.id, cells: [D.shortDate(x.spent_on), x.description || "—", el("span", { class: "catcell" }, [D.catBadge(n, 16), document.createTextNode(n)]), el("bdi", { dir: "ltr", class: "amt exp", text: "-" + D.fmt(x.amount) })] };
       })));
       if (pages > 1) w.appendChild(el("div", { class: "pager" }, [el("button", { class: "btn secondary sm", type: "button", disabled: pg <= 1, text: "السابق", onclick: function () { go({ p: pg - 1 }); } }), el("span", { class: "muted small", text: "صفحة " + pg + " من " + pages }), el("button", { class: "btn secondary sm", type: "button", disabled: pg >= pages, text: "التالي", onclick: function () { go({ p: pg + 1 }); } })]));
       return w;

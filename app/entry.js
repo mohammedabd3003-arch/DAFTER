@@ -12,8 +12,8 @@
         el("div", { class: "w-stage r1", "aria-hidden": "true" }, [
           el("div", { class: "wc wc-a" }, [el("small", { text: "المتبقي" }), el("b", { class: "num", text: "1,485,000" }), el("i")]),
           el("div", { class: "wc wc-b" }, [el("span", { class: "wtick" }), el("span", { text: "مراجعة المحاضرة" })]),
-          el("div", { class: "wc wc-c" }, [el("span", { text: "🍽️" }), el("b", { class: "num", text: "15,000" })])]),
-        el("h1", { class: "w-title r2", text: "دفتر حياتك" }),
+          el("div", { class: "wc wc-c" }, [D.catBadge("المطاعم", 18), el("b", { class: "num", text: "15,000" })])]),
+        el("h1", { class: "w-title", "aria-label": "دفتر حياتك" }, [el("span", { class: "wd", "aria-hidden": "true", text: "دفتر" }), el("span", { class: "wd", "aria-hidden": "true", text: "حياتك" })]),
         el("p", { class: "w-sub r3", text: "كل يوم إله تفاصيله... خلّيها كلها بمكان واحد." }),
         el("div", { class: "stack r4" }, [
           el("button", { class: "btn primary", type: "button", text: "ابدأ رحلتك", onclick: function () { D.LIVE ? E.auth("up") : E.finishWelcome(); } }),

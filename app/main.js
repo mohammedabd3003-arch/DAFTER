@@ -11,18 +11,30 @@
   R("/money", { title: "ماليتي", nav: "money", view: function () { return D.moneyView(); } });
   R("/money/expenses", { title: "المصروفات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.expensesView(p, q); } });
   R("/money/expenses/:id", { title: "تفاصيل المصروف", nav: "money", parent: "/money/expenses", parentTitle: "المصروفات", view: function (p) { return D.expenseView(p); } });
+  R("/money/calendar", { title: "التقويم", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.calendarView(p, q); } });
   R("/money/income", { title: "الدخل", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function () { return D.incomeView(); } });
   R("/money/income/new", { title: "مصدر جديد", nav: "money", parent: "/money/income", parentTitle: "الدخل", view: function () { return D.newSourceView(); } });
   R("/money/income/receive", { title: "تسجيل استلام", nav: "money", parent: "/money/income", parentTitle: "الدخل", view: function () { return D.receiveView(); } });
+  R("/money/commitments", { title: "الالتزامات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.commitmentsView(p, q); } });
+  R("/money/commitments/new", { title: "التزام جديد", nav: "money", parent: "/money/commitments", parentTitle: "الالتزامات", view: function (p, q) { return D.newCommitmentView(p, q); } });
+  R("/money/commitments/:id", { title: "تفاصيل الالتزام", nav: "money", parent: "/money/commitments", parentTitle: "الالتزامات", view: function (p) { return D.commitmentView(p); } });
+  R("/money/planned", { title: "المخطط لها", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.plannedView(p, q); } });
+  R("/money/budgets", { title: "الميزانيات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.budgetsView(p, q); } });
   R("/account", { title: "حسابي", nav: "account", view: function () { return D.accountView(); } });
 
   function welcomed() { try { return localStorage.getItem("dafter-welcomed") === "1"; } catch (e) { return false; } }
   function skipped() { try { return sessionStorage.getItem("dafter-skip-setup") === "1"; } catch (e) { return false; } }
+  function splash() {
+    var seen = false; try { seen = sessionStorage.getItem("dafter-splash") === "1"; sessionStorage.setItem("dafter-splash", "1"); } catch (e) {}
+    if (seen || D.reduceMotion()) return;
+    var sp = D.el("div", { class: "splash", "aria-hidden": "true" }, [D.el("h1", null, [D.el("span", { class: "wd", text: "دفتر" }), D.el("span", { class: "wd", text: "حياتك" })])]);
+    document.body.appendChild(sp); setTimeout(function () { sp.remove(); }, 1700);
+  }
   function enter() {
     D.db.loadSetup().then(function (s) {
       D.state = { setup: s.setup || {}, name: s.name, done: s.done };
       if (!s.done && !skipped()) return D.entry.onboarding(D.state.setup);
-      D.shell.mount(); D.render();
+      D.shell.mount(); D.render(); splash();
     }).catch(function (x) { D.$("app").textContent = ""; D.$("app").appendChild(D.errBox(x, D.boot)); });
   }
   D.boot = function () {
