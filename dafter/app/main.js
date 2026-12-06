@@ -11,7 +11,7 @@
   R("/money", { title: "ماليتي", nav: "money", view: function () { return D.moneyView(); } });
   R("/money/expenses", { title: "المصروفات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.expensesView(p, q); } });
   R("/money/expenses/:id", { title: "تفاصيل المصروف", nav: "money", parent: "/money/expenses", parentTitle: "المصروفات", view: function (p) { return D.expenseView(p); } });
-  R("/money/calendar", { title: "تقويم المصروفات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.calendarView(p, q); } });
+  R("/money/calendar", { title: "التقويم", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.calendarView(p, q); } });
   R("/money/income", { title: "الدخل", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function () { return D.incomeView(); } });
   R("/money/income/new", { title: "مصدر جديد", nav: "money", parent: "/money/income", parentTitle: "الدخل", view: function () { return D.newSourceView(); } });
   R("/money/income/receive", { title: "تسجيل استلام", nav: "money", parent: "/money/income", parentTitle: "الدخل", view: function () { return D.receiveView(); } });

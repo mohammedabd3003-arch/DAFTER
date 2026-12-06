@@ -224,3 +224,10 @@ dialog.sheet{position:fixed!important;inset:auto 0 0 0!important;margin:0 auto!i
 @media(min-width:700px){dialog.sheet{inset:50% auto auto 50%!important;transform:translate(-50%,-50%);border-radius:28px!important;margin:0!important}}
 dialog.sheet:not([open]){display:none}
 dialog.sheet::backdrop{background:rgba(31,42,60,.45);backdrop-filter:none}
+
+.dots{display:flex;gap:3px;margin-top:1px} .dots i,.cal-key i{display:inline-block;width:6px;height:6px;border-radius:50%} .dot-t{background:var(--k-lavender)} .dot-i{background:var(--k-sage)} .dot-e{background:var(--k-orange)}
+.cal-day.sel .dot-t,.cal-day.sel .dot-i{box-shadow:0 0 0 1px var(--on-accent)}
+.cal-key{display:flex;gap:14px;flex-wrap:wrap;margin:8px 4px 0} .cal-key span{display:inline-flex;align-items:center;gap:5px}
+.day .sub{font-size:14px;margin:16px 0 6px;color:var(--ink-muted);font-weight:600}
+.day .acts{flex-wrap:wrap;justify-content:flex-end}
+.t.done{text-decoration:line-through;opacity:.6}
