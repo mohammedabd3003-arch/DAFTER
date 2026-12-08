@@ -10,6 +10,7 @@
       el("a", { class: "btn secondary", href: "#/customize", text: "⚙️ تخصيص الصفحة الرئيسية" }),
       el("button", { class: "btn secondary", type: "button", text: "🌗 تبديل الوضع الفاتح/الداكن", onclick: function () { D.setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } })
     ];
+    rows.push(el("a", { class: "btn secondary", href: "#/family", id: "accFam", text: "👨‍👩‍👧 عائلتي" }));
     rows.push(el("a", { class: "btn secondary", href: "#/privacy", id: "accPriv", text: "🔒 الخصوصية وبياناتك" }));
     if (D.LIVE) {
       rows.push(el("button", { class: "btn secondary", type: "button", id: "chgPw", text: "🔑 تغيير كلمة المرور", onclick: function () { D.sb.auth.resetPasswordForEmail(D.user.email, { redirectTo: location.origin + location.pathname }).then(function (r) { D.toast(r.error ? D.friendly(r.error, "تعذّر") : "أرسلنا رابط تغيير كلمة المرور لإيميلك", !!r.error); }).catch(function (x) { D.toast(D.friendly(x, "تعذّر"), true); }); } }));

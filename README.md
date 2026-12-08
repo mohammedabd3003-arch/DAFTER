@@ -53,3 +53,12 @@ Phase 1 (foundation, in progress). See docs/ARCHITECTURE.md.
 - ألوان لها معنى: أقسام الرئيسية لها أيقونة ملونة (اليوم أزرق، الأهداف بنفسجي، الملخص أصفر…)، والبطاقات الملونة لها حافة سفلية بلونها تعطي إحساس البروز.
 - أزرار رئيسية بشكل "مفتاح" يتضغط للأسفل، وحركات صغيرة (تدوير أيقونة الوضع، نبضة عند إكمال مهمة). كلها تحترم "تقليل الحركة".
 - اختبار: `python3 tests/e2e_theme.py`.
+
+## عائلتي (Family) — Batch 3
+- Role picker (أب / أم / أخ / أخت / أعيش لحالي) saved in `user_preferences.setup.family`. Home gets an optional "عائلتي" card (dismissable; no role = invite only).
+- Parents: kids (nickname encouraged) → per-child profile: stage/age, interests, subjects with level (ضعيف/وسط/قوي), exam dates, weekly focus.
+- Brother/sister/solo: own status (school/uni/work/none); school/uni → own subjects profile; work → points to Money.
+- Household responsibilities: ~100 OPTIONAL templates in 11 groups (`app/household.js` → `GROUPS`, plain editable data). Nothing is inserted unless the user ticks it. Tick-to-done logs `household_logs` with undo. A never-done task with cycle > 14 days is first due 7 days after adding.
+- Weekly review: opens Thursday 18:00 (Asia/Baghdad) through Friday; records focus outcome (improved/same/worse), sets next week's focus, shows household done/late counts.
+- DB: `supabase/migrations/0007_family.sql` (additive; RLS, audit, export_my_data updated). Tests: `tests/household.test.js` (252), `tests/e2e_family.py` (50, preview mode).
+- Limits: no notifications/reminders yet (tasks only show inside the app); every user manages their own account (siblings do not share data); the ~100 template list is a proposal.

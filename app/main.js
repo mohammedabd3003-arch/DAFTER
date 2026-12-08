@@ -12,6 +12,11 @@
   R("/money/expenses", { title: "المصروفات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.expensesView(p, q); } });
   R("/money/expenses/:id", { title: "تفاصيل المصروف", nav: "money", parent: "/money/expenses", parentTitle: "المصروفات", view: function (p) { return D.expenseView(p); } });
   R("/scan", { title: "تصوير فاتورة", nav: "money", parent: "/money", parentTitle: "الفلوس", view: function (p, q) { return D.scanPage(p, q); } });
+  R("/family", { title: "عائلتي", nav: "home", view: function () { return D.familyView(); } });
+  R("/family/tasks", { title: "مسؤوليات البيت", nav: "home", parent: "/family", parentTitle: "عائلتي", view: function () { return D.familyTasksView(); } });
+  R("/family/tasks/pick", { title: "اختر مهامك", nav: "home", parent: "/family/tasks", parentTitle: "مسؤوليات البيت", view: function () { return D.familyPickView(); } });
+  R("/family/review", { title: "مراجعة الأسبوع", nav: "home", parent: "/family", parentTitle: "عائلتي", view: function () { return D.familyReviewView(); } });
+  R("/family/member/:id", { title: "ملف", nav: "home", parent: "/family", parentTitle: "عائلتي", view: function (p) { return D.familyMemberView(p); } });
   R("/goals", { title: "أهدافي", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function () { return D.goalsView(); } });
   R("/goals/new", { title: "هدف جديد", nav: "money", parent: "/goals", parentTitle: "أهدافي", view: function () { return D.goalNewView(); } });
   R("/goals/:id", { title: "الهدف", nav: "money", parent: "/goals", parentTitle: "أهدافي", view: function (p) { return D.goalView(p); } });
