@@ -8,6 +8,7 @@
   /* ---------- helpers ---------- */
   D.$ = function (id) { return document.getElementById(id); };
   D.el = function (tag, attrs, kids) {
+    if (tag === "input" && attrs && attrs.type === "date") return D.dateInput(attrs);
     var e = document.createElement(tag);
     if (attrs) for (var k in attrs) {
       var v = attrs[k]; if (v === null || v === undefined || v === false) continue;
@@ -17,6 +18,22 @@
     }
     (kids || []).forEach(function (c) { if (c !== null && c !== undefined && c !== false) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return e;
+  };
+  /* day / month-name / year selects: same on every phone, no 12/03 confusion. Acts like <input type=date> (.value "YYYY-MM-DD", "change" event). */
+  var MONTHS_AR = ["كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول", "تشرين الأول", "تشرين الثاني", "كانون الأول"];
+  D.monthsAr = MONTHS_AR;
+  D.dateInput = function (attrs) {
+    var wrap = document.createElement("div"), init = /^\d{4}-\d{2}-\d{2}$/.test(attrs.value || "") ? attrs.value : "", ty = new Date().getFullYear();
+    wrap.className = "dsel " + (attrs.class || ""); if (attrs.id) wrap.id = attrs.id; wrap.setAttribute("role", "group"); wrap.setAttribute("aria-label", attrs["aria-label"] || "التاريخ");
+    function mk(label, n, from, textOf, cls) { var s = document.createElement("select"); s.setAttribute("aria-label", label); s.className = cls; var o0 = document.createElement("option"); o0.value = ""; o0.textContent = label; s.appendChild(o0); for (var i = 0; i < n; i++) { var o = document.createElement("option"); o.value = String(from + i); o.textContent = textOf(from + i); s.appendChild(o); } return s; }
+    var yFrom = Math.min(ty - 6, init ? +init.slice(0, 4) : ty), yTo = Math.max(ty + 6, init ? +init.slice(0, 4) : ty);
+    var dd = mk("اليوم", 31, 1, String, "d-d"), mm = mk("الشهر", 12, 1, function (i) { return MONTHS_AR[i - 1]; }, "d-m"), yy = mk("السنة", yTo - yFrom + 1, yFrom, String, "d-y");
+    wrap.appendChild(dd); wrap.appendChild(mm); wrap.appendChild(yy);
+    function set(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); dd.value = m ? String(+m[3]) : ""; mm.value = m ? String(+m[2]) : ""; yy.value = m ? m[1] : ""; }
+    function get() { if (!dd.value || !mm.value || !yy.value) return ""; var y = +yy.value, m = +mm.value, d = Math.min(+dd.value, new Date(Date.UTC(y, m, 0)).getUTCDate()); return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2); }
+    Object.defineProperty(wrap, "value", { get: get, set: set }); set(init);
+    [dd, mm, yy].forEach(function (s) { s.addEventListener("change", function (e) { e.stopPropagation(); wrap.dispatchEvent(new Event("change", { bubbles: true })); }); });
+    return wrap;
   };
   D.fmt = function (n) { return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(n || 0)); };
   D.uuid = function () {
@@ -52,8 +69,25 @@
     if (text) parent.appendChild(D.el("div", { class: "msg" + (err ? " err" : ""), role: err ? "alert" : "status", text: text }));
   };
   D.skeleton = function (n) { var a = []; for (var i = 0; i < (n || 3); i++) a.push(D.el("div", { class: "skel" })); return D.el("div", { class: "stack", "aria-busy": "true", "aria-label": "جارٍ التحميل" }, a); };
+  /* plain-Arabic error text. Never claims a save worked; says what to do. */
+  D.friendly = function (x, what) {
+    var m = String(x && x.message ? x.message : x || ""), pre = (what || "تعذّر") + ": ";
+    if (typeof navigator !== "undefined" && navigator.onLine === false || /failed to fetch|networkerror|network request failed|load failed|fetch/i.test(m)) return pre + "ما كو اتصال بالإنترنت. تأكد من الشبكة وحاول مرة ثانية. ما انحفظ شي.";
+    if (/jwt|expired|not authenticated|invalid.*token|session/i.test(m)) return pre + "انتهت جلستك. سجّل دخول من جديد.";
+    if (/row-level security|permission denied|violates row/i.test(m)) return pre + "ما عندك صلاحية لهذي العملية. إذا تكرر، سجّل خروج ودخول.";
+    if (/relation .* does not exist|could not find the table|schema cache/i.test(m)) return pre + "قاعدة البيانات تحتاج تحديث (ملف SQL ما انشغّل بعد).";
+    if (/duplicate key|unique/i.test(m)) return pre + "هذا السجل موجود من قبل.";
+    return pre + m;
+  };
+  /* offline notice (the app does not queue offline edits yet: say so) */
+  (function () {
+    var bar = null;
+    function show() { if (bar || typeof document === "undefined" || !document.body) return; bar = document.createElement("div"); bar.className = "offline-bar"; bar.setAttribute("role", "status"); bar.textContent = "ما كو إنترنت. تكدر تشوف اللي محمّل، بس التعديلات الجديدة ما راح تنحفظ لحد ما يرجع الاتصال."; document.body.appendChild(bar); }
+    function hide() { if (bar) { bar.remove(); bar = null; } }
+    if (typeof window !== "undefined") { window.addEventListener("offline", show); window.addEventListener("online", function () { hide(); if (D.toast) D.toast("رجع الاتصال"); }); document.addEventListener("DOMContentLoaded", function () { if (navigator.onLine === false) show(); }); }
+  })();
   D.errBox = function (x, retry) {
-    return D.el("div", { class: "msg err", role: "alert" }, [document.createTextNode("تعذّر التحميل: " + (x && x.message ? x.message : x) + " "), retry ? D.el("button", { class: "btn secondary sm", type: "button", text: "حاول مرة ثانية", onclick: retry }) : null]);
+    return D.el("div", { class: "msg err", role: "alert" }, [document.createTextNode(D.friendly(x, "تعذّر التحميل") + " "), retry ? D.el("button", { class: "btn secondary sm", type: "button", text: "حاول مرة ثانية", onclick: retry }) : null]);
   };
   D.fail = function (x) { throw (x && x.message ? x : new Error(String(x))); };
 

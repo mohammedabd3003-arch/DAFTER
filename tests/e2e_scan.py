@@ -43,7 +43,7 @@ with sync_playwright() as p:
     run(a,AR)
     ok(name+" total 14,700",pg.input_value("#scTotal")=="14,700")
     ok(name+" store",pg.input_value("#scStore")=="مطعم الرافدين")
-    ok(name+" date",pg.input_value("#scDate")=="2026-12-03")
+    ok(name+" date",pg.eval_on_selector("#scDate","e=>e.value")=="2026-12-03")
     ok(name+" cat chosen",pg.locator("#scCat option:checked").inner_text()=="المطاعم")
     if name=="m": pg.screenshot(path="/tmp/scan/review_m.png",full_page=True)
     # need-ok gate? serial/date high -> maybe no gate

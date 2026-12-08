@@ -85,4 +85,16 @@ ws = F.weeklySummary({ expenses: [], tasks: [], commitments: [{ id: "g", name: "
 eq(ws.items.map(i => [i.type, i.name]), [["commitment_due", "المولدة"]], "only commitments due within next 7 days");
 ws = F.weeklySummary({ expenses: [], tasks: [], commitments: [{ id: "g", name: "المولدة", expected_amount: 40000, frequency: "monthly", due_day: 8, is_active: true }], commitmentPayments: [{ commitment_id: "g", due_date: "2026-12-08", status: "paid", actual_amount: 40000, paid_on: "2026-12-03" }] }, "2026-12-04", {});
 eq(ws.show, false, "already-paid commitment not listed");
+
+/* savings goals */
+let g = { id: "g1", target_amount: 1000000, start_date: "2026-01-01", target_date: "2026-12-31" };
+let gp = F.goalProgress(g, [{ savings_goal_id: "g1", amount: 250000.1 }, { savings_goal_id: "g1", amount: 249999.9 }, { savings_goal_id: "other", amount: 999999 }], "2026-07-01");
+eq([gp.saved, gp.pct, gp.remaining], [500000, 50, 500000], "goal sums only its contributions, in cents");
+eq(gp.status, "on_track", "50% at ~half time is on track");
+gp = F.goalProgress(g, [{ savings_goal_id: "g1", amount: 100000 }], "2026-07-01"); eq([gp.pct, gp.status], [10, "behind"], "10% at half time is behind");
+eq(F.goalProgress(g, [{ savings_goal_id: "g1", amount: 1000000 }], "2026-07-01").status, "done", "reaching target is done");
+eq(F.goalProgress(g, [{ savings_goal_id: "g1", amount: 1 }], "2027-01-05").status, "overdue", "past deadline and not done is overdue");
+eq(F.goalProgress({ id: "g2", target_amount: 500 }, [], "2026-07-01").status, "no_deadline", "no deadline");
+gp = F.goalProgress(g, [{ savings_goal_id: "g1", amount: 600000 }, { savings_goal_id: "g1", amount: -100000 }], "2026-07-01"); eq(gp.saved, 500000, "withdrawal reduces saved");
+gp = F.goalProgress({ id: "g3", target_amount: 1200000, target_date: "2026-12-31", start_date: "2026-01-01" }, [], "2026-07-01"); eq(gp.monthlyNeeded > 0 && gp.monthlyNeeded < 250000, true, "monthly needed is sensible");
 console.log(n + " checks, " + bad + " failed"); process.exit(bad ? 1 : 0);

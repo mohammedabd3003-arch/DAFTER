@@ -34,17 +34,50 @@
       var p = mode === "in" ? D.sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value }) : D.sb.auth.signUp({ email: email.value.trim(), password: pw.value });
       p.then(function (r) {
         btn.disabled = false;
-        if (r.error) return D.msg(form, "تعذّر: " + r.error.message, true);
+        if (r.error) return D.msg(form, /invalid login/i.test(r.error.message) ? "الإيميل أو كلمة المرور غلط." : /not confirmed/i.test(r.error.message) ? "الإيميل ما تأكد بعد. افتح رسالة التأكيد بإيميلك." : D.friendly(r.error, "تعذّر"), true);
         if (mode === "up" && !r.data.session) return D.msg(form, "تم إنشاء الحساب. افتح الإيميل وفعّل الحساب ثم سجّل الدخول.");
         try { localStorage.setItem("dafter-welcomed", "1"); } catch (e) {} D.boot();
-      }).catch(function (x) { btn.disabled = false; D.msg(form, "خطأ بالاتصال: " + x.message, true); });
+      }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "خطأ بالاتصال"), true); });
     } }, [
       el("div", null, [el("label", { for: "em", text: "الإيميل" }), email]),
       el("div", null, [el("label", { for: "pw", text: "كلمة المرور (٨ أحرف على الأقل)" }), pw]),
       el("button", { class: "btn primary", type: "submit", text: mode === "in" ? "تسجيل الدخول" : "إنشاء حساب" }),
-      el("button", { class: "btn quiet", type: "button", text: mode === "in" ? "ما عندي حساب" : "عندي حساب", onclick: function () { E.auth(mode === "in" ? "up" : "in"); } })
+      el("button", { class: "btn quiet", type: "button", text: mode === "in" ? "ما عندي حساب" : "عندي حساب", onclick: function () { E.auth(mode === "in" ? "up" : "in"); } }),
+      mode === "in" ? el("button", { class: "btn quiet", type: "button", id: "forgotBtn", text: "نسيت كلمة المرور؟", onclick: function () { E.forgot(email.value.trim()); } }) : null,
+      el("button", { class: "btn quiet sm", type: "button", id: "privBtn", text: "الخصوصية وبياناتك", onclick: function () { E.privacy(mode); } })
     ]);
     a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "64", height: "64", alt: "" }), el("h1", { text: mode === "in" ? "أهلاً بعودتك" : "افتح دفترك" })]), form]));
+  };
+
+  E.privacy = function (back) {
+    var a = app(); D.shell.unmount();
+    a.appendChild(el("div", { class: "auth page-in" }, [el("h1", { text: "الخصوصية وبياناتك" }), D.privacyContent(), el("button", { class: "btn secondary", type: "button", text: "رجوع", onclick: function () { E.auth(back || "in"); } })]));
+  };
+  E.forgot = function (prefill) {
+    var a = app(); D.shell.unmount();
+    var email = el("input", { type: "email", id: "fem", autocomplete: "email", dir: "ltr", required: true, value: prefill || "" });
+    var form = el("form", { class: "stack", onsubmit: function (ev) {
+      ev.preventDefault(); var btn = form.querySelector("button[type=submit]"); btn.disabled = true;
+      D.sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + location.pathname }).then(function (r) {
+        btn.disabled = false; if (r.error) return D.msg(form, D.friendly(r.error, "تعذّر"), true);
+        D.msg(form, "إذا هذا الإيميل مسجّل، راح يوصله رابط لتغيير كلمة المرور. افتح الإيميل (وشوف الرسائل غير المرغوبة) واضغط الرابط.");
+      }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "تعذّر"), true); });
+    } }, [el("p", { class: "muted", text: "اكتب إيميلك وندز لك رابط تغيّر بيه كلمة المرور." }), el("div", null, [el("label", { for: "fem", text: "الإيميل" }), email]), el("button", { class: "btn primary", type: "submit", text: "أرسل الرابط" }), el("button", { class: "btn quiet", type: "button", text: "رجوع", onclick: function () { E.auth("in"); } })]);
+    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "64", height: "64", alt: "" }), el("h1", { text: "نسيت كلمة المرور" })]), form]));
+  };
+  /* shown after the user opens the reset link from the email */
+  E.recovery = function () {
+    var a = app(); D.shell.unmount();
+    var p1 = el("input", { type: "password", id: "np1", autocomplete: "new-password", dir: "ltr", minlength: "8", required: true }), p2 = el("input", { type: "password", id: "np2", autocomplete: "new-password", dir: "ltr", minlength: "8", required: true });
+    var form = el("form", { class: "stack", onsubmit: function (ev) {
+      ev.preventDefault(); if (p1.value.length < 8) return D.msg(form, "كلمة المرور ٨ أحرف على الأقل.", true); if (p1.value !== p2.value) return D.msg(form, "الكلمتان مو متطابقتان.", true);
+      var btn = form.querySelector("button[type=submit]"); btn.disabled = true;
+      D.sb.auth.updateUser({ password: p1.value }).then(function (r) {
+        btn.disabled = false; if (r.error) return D.msg(form, D.friendly(r.error, "ما تغيّرت"), true);
+        D.recovering = false; D.toast("تغيّرت كلمة المرور"); D.boot();
+      }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "ما تغيّرت"), true); });
+    } }, [el("div", null, [el("label", { for: "np1", text: "كلمة المرور الجديدة (٨ أحرف على الأقل)" }), p1]), el("div", null, [el("label", { for: "np2", text: "أعد كتابتها" }), p2]), el("button", { class: "btn primary", type: "submit", text: "غيّر كلمة المرور" })]);
+    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "64", height: "64", alt: "" }), el("h1", { text: "كلمة مرور جديدة" })]), form]));
   };
 
   /* ---------- onboarding ---------- */

@@ -2,7 +2,7 @@
   "use strict";
   var D = W.Dafter, el = D.el;
   var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight"];
-  var SECTIONS = [["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من دَفتر"]];
+  var SECTIONS = [["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من دَفتر"]];
   D.SECTIONS = SECTIONS;
   var CATL = { work: "عمل", study: "دراسة", home: "منزل", family: "عائلة", health: "صحة", projects: "مشاريع", personal: "شخصي" };
   D.TASKCAT = CATL;
@@ -15,9 +15,9 @@
 
   function load() {
     var ms = D.monthStart(), from = D.addDays(D.now().ymd, -42); if (from > ms) from = ms;
-    return Promise.all([D.db.all("tasks"), D.db.all("expenses", { gte: ["spent_on", from] }), D.db.all("income_transactions"), D.db.all("income_sources"), D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.all("planned_expenses"), D.db.all("debt_payments").catch(function () { return []; })]).then(function (r) {
+    return Promise.all([D.db.all("tasks"), D.db.all("expenses", { gte: ["spent_on", from] }), D.db.all("income_transactions"), D.db.all("income_sources"), D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.all("planned_expenses"), D.db.all("debt_payments").catch(function () { return []; }), D.db.all("savings_goals").catch(function () { return []; }), D.db.all("savings_contributions").catch(function () { return []; })]).then(function (r) {
       var cats = {}; r[4].forEach(function (c) { cats[c.id] = c.name; });
-      return { tasks: r[0], exp: r[1], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8] };
+      return { tasks: r[0], exp: r[1], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8], sg: r[9] || [], sc: r[10] || [] };
     });
   }
 
@@ -86,6 +86,15 @@
       card.appendChild(el("p", { class: "safe-m", text: msg }));
       card.appendChild(el("p", { class: "muted small", text: "من المتبقي المتوقع بعد الالتزامات والمخطط، موزّع على " + r.days + " يوم." }));
       return card;
+    },
+    goals: function (d) {
+      if (!d.sg || !d.sg.length) return null;
+      var list = d.sg.map(function (g) { return { g: g, p: D.fin.goalProgress(g, d.sc, d.today) }; }).filter(function (x) { return x.p.status !== "done"; }).slice(0, 3);
+      if (!list.length) return null;
+      var ul = el("ul", { class: "rows" }, list.map(function (x) {
+        return el("li", { class: "row" }, [el("a", { class: "wk-a", href: "#/goals/" + x.g.id }, [el("span", { class: "grow" }, [el("div", { class: "t", text: x.g.name }), el("div", { class: "gbar", role: "progressbar", "aria-valuenow": String(x.p.pct), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "تقدّم الهدف" }, [el("i", { style: "width:" + x.p.pct + "%" })])]), el("bdi", { dir: "ltr", class: "num", text: x.p.pct + "%" })])]);
+      }));
+      return sec("أهدافي", ["/goals", "كل الأهداف"], [ul], "goals");
     },
     weekly: function (d) {
       var w = D.fin.weeklySummary({ expenses: d.exp, tasks: d.tasks, commitments: d.cm, commitmentPayments: d.cp }, d.today, d.cats); if (!w.show) return null;

@@ -12,6 +12,10 @@
   R("/money/expenses", { title: "المصروفات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.expensesView(p, q); } });
   R("/money/expenses/:id", { title: "تفاصيل المصروف", nav: "money", parent: "/money/expenses", parentTitle: "المصروفات", view: function (p) { return D.expenseView(p); } });
   R("/scan", { title: "تصوير فاتورة", nav: "money", parent: "/money", parentTitle: "الفلوس", view: function (p, q) { return D.scanPage(p, q); } });
+  R("/goals", { title: "أهدافي", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function () { return D.goalsView(); } });
+  R("/goals/new", { title: "هدف جديد", nav: "money", parent: "/goals", parentTitle: "أهدافي", view: function () { return D.goalNewView(); } });
+  R("/goals/:id", { title: "الهدف", nav: "money", parent: "/goals", parentTitle: "أهدافي", view: function (p) { return D.goalView(p); } });
+  R("/privacy", { title: "الخصوصية", nav: "home", parent: "/account", parentTitle: "حسابي", view: function () { return D.privacyView(); } });
   R("/calendar", { title: "التقويم", nav: "calendar", view: function (p, q) { return D.calendarPage(p, q); } });
   R("/money/calendar", { title: "التقويم", nav: "calendar", view: function (p, q) { setTimeout(function () { var qs = []; for (var k in q) qs.push(k + "=" + encodeURIComponent(q[k])); location.replace("#/calendar" + (qs.length ? "?" + qs.join("&") : "")); }, 0); return D.el("div"); } });
   R("/money/income", { title: "الدخل", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function () { return D.incomeView(); } });
@@ -43,6 +47,7 @@
     if (!D.LIVE) { if (!welcomed()) return D.entry.welcome(); return enter(); }
     D.sb.auth.getSession().then(function (r) {
       D.user = r.data && r.data.session ? r.data.session.user : null;
+      D.booted = true; if (D.recovering) return D.entry.recovery();
       if (!D.user) return welcomed() ? D.entry.auth("in") : D.entry.welcome();
       enter();
     }).catch(function (x) { D.$("app").textContent = ""; D.$("app").appendChild(D.errBox(x, D.boot)); });
@@ -50,7 +55,7 @@
   function start() { D.boot(); }
   if (D.LIVE) {
     var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
-    s.onload = function () { D.sb = W.supabase.createClient(D.cfg.SUPABASE_URL, D.cfg.SUPABASE_ANON_KEY); start(); };
+    s.onload = function () { D.sb = W.supabase.createClient(D.cfg.SUPABASE_URL, D.cfg.SUPABASE_ANON_KEY); D.sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") { D.recovering = true; if (D.booted) D.entry.recovery(); } }); start(); };
     s.onerror = function () { D.$("app").textContent = "تعذّر تحميل مكتبة Supabase. تأكد من الإنترنت."; };
     document.head.appendChild(s);
   } else start();

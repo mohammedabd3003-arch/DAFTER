@@ -136,6 +136,24 @@
     return { show: items.length > 0, window: win, items: items, total: F.sum(ex, function (x) { return x.amount; }) };
   };
 
+  /* savings goal progress. Money is summed in integer cents. contributions: [{savings_goal_id, amount}] (negative = withdrawal) */
+  F.goalProgress = function (goal, contributions, today) {
+    var cents = 0; (contributions || []).forEach(function (c) { if (c.savings_goal_id === goal.id) cents += Math.round(Number(c.amount) * 100); });
+    var saved = cents / 100, target = Number(goal.target_amount) || 0, remaining = Math.max(0, Math.round((target - saved) * 100) / 100);
+    var pct = target > 0 ? Math.max(0, Math.min(100, Math.floor(saved / target * 100))) : 0;
+    var out = { saved: saved, target: target, remaining: remaining, pct: pct, daysLeft: null, monthlyNeeded: null, status: "no_deadline" };
+    if (target > 0 && saved >= target) { out.status = "done"; return out; }
+    if (goal.target_date) {
+      var d = Math.round((Date.parse(goal.target_date + "T12:00:00Z") - Date.parse(today + "T12:00:00Z")) / 86400000); out.daysLeft = d;
+      if (d < 0) { out.status = "overdue"; return out; }
+      out.monthlyNeeded = Math.ceil(remaining / Math.max(1, d / 30.4375));
+      var start = goal.start_date || today, total = Math.round((Date.parse(goal.target_date + "T12:00:00Z") - Date.parse(start + "T12:00:00Z")) / 86400000), el2 = total - d;
+      var expected = total > 0 ? Math.max(0, Math.min(100, el2 / total * 100)) : 100;
+      out.status = pct + 10 < expected ? "behind" : "on_track";
+    }
+    return out;
+  };
+
   /* history of one commitment: paid payments newest first */
   F.history = function (payments, id) { return payments.filter(function (p) { return p.commitment_id === id && p.status === "paid"; }).sort(function (a, b) { return a.paid_on < b.paid_on ? 1 : -1; }); };
 
