@@ -6,8 +6,10 @@
   D.SECTIONS = SECTIONS;
   var CATL = { work: "عمل", study: "دراسة", home: "منزل", family: "عائلة", health: "صحة", projects: "مشاريع", personal: "شخصي" };
   D.TASKCAT = CATL;
+  var SECK = { finance: ["money", "sage"], safe: ["sparkle", "butter"], today: ["daily", "sky"], weekly: ["calendar", "butter"], goals: ["target", "lavender"], glance: ["grid", "rose"], myday: ["daily", "sky"], recent: ["receipt", "orange"], upcoming: ["calendar", "teal"], insight: ["sparkle", "lavender"] };
   function sec(title, link, kids, cls) {
-    return el("section", { class: "blk " + (cls || ""), "aria-label": title }, [el("div", { class: "blk-h" }, [el("h2", { class: "h2", text: title }), link ? el("a", { class: "more", href: "#" + link[0] }, [document.createTextNode(link[1]), D.icon("chev", 16)]) : null])].concat(kids));
+    var k = SECK[cls], badge = k ? el("span", { class: "cbadge k-" + k[1] + " sec-b", "aria-hidden": "true" }, [D.icon(k[0], 18)]) : null;
+    return el("section", { class: "blk " + (cls || "") + (k ? " k-" + k[1] : ""), "aria-label": title }, [el("div", { class: "blk-h" }, [el("div", { class: "blk-t" }, [badge, el("h2", { class: "h2", text: title })].filter(Boolean)), link ? el("a", { class: "more", href: "#" + link[0] }, [document.createTextNode(link[1]), D.icon("chev", 16)]) : null].filter(Boolean))].concat(kids));
   }
   function has(a, v) { return Array.isArray(a) && a.indexOf(v) !== -1; }
   function isOpen(t) { return t.status === "todo" || t.status === "in_progress"; }
@@ -94,7 +96,7 @@
       var ul = el("ul", { class: "rows" }, list.map(function (x) {
         return el("li", { class: "row" }, [el("a", { class: "wk-a", href: "#/goals/" + x.g.id }, [el("span", { class: "grow" }, [el("div", { class: "t", text: x.g.name }), el("div", { class: "gbar", role: "progressbar", "aria-valuenow": String(x.p.pct), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "تقدّم الهدف" }, [el("i", { style: "width:" + x.p.pct + "%" })])]), el("bdi", { dir: "ltr", class: "num", text: x.p.pct + "%" })])]);
       }));
-      return sec("أهدافي", ["/goals", "كل الأهداف"], [ul], "goals");
+      return sec("أهدافي", ["/goals", "كل الأهداف"], [el("div", { class: "card", style: "margin-top:0;padding:8px 16px" }, [ul])], "goals");
     },
     weekly: function (d) {
       var w = D.fin.weeklySummary({ expenses: d.exp, tasks: d.tasks, commitments: d.cm, commitmentPayments: d.cp }, d.today, d.cats); if (!w.show) return null;

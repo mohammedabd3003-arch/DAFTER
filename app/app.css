@@ -336,3 +336,43 @@ body{background:radial-gradient(700px 360px at 100% -100px,color-mix(in srgb,var
 .goal-r{display:flex;gap:10px;align-items:center;width:100%}
 .offline-bar{position:fixed;inset:auto 12px 90px 12px;z-index:60;background:#3a2c00;color:#fff6d6;border-radius:12px;padding:10px 14px;font-size:14px;text-align:center}
 .priv-ul{margin:8px 0 0;padding-inline-start:20px;display:grid;gap:8px}
+
+/* ================= design v4: colour that means something, tactile depth, one-tap theme ================= */
+:root{--lift:inset 0 1px 0 rgba(255,255,255,.75),0 1px 0 rgba(23,38,31,.05),0 10px 18px -14px rgba(23,38,31,.34)}
+[data-theme=dark]{--lift:inset 0 1px 0 rgba(255,255,255,.06),0 1px 0 rgba(0,0,0,.4),0 12px 20px -14px #000}
+
+/* every coloured surface sits on a thin under-edge of its own colour: reads as a raised tile */
+.card,.row.cm,.today,.insight{box-shadow:var(--lift)}
+.bt,.spend,.tile{box-shadow:var(--lift),0 3px 0 -1px color-mix(in srgb,var(--k) 38%,transparent)}
+.bt:active,.spend:active,.tile:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 1px 0 -1px color-mix(in srgb,var(--k) 38%,transparent)}
+@media(hover:hover){.bt:hover,.spend:hover,.tile:hover{transform:translateY(-2px)}}
+
+/* keycap buttons: a darker lower edge that presses flat */
+.btn.primary,.fab{box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 4px 0 var(--emerald-d),0 14px 18px -10px rgba(6,56,46,.55)!important}
+.fab{box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 4px 0 var(--emerald-d),0 0 0 6px var(--surface-100),0 14px 20px -8px rgba(6,56,46,.6)!important}
+.btn.primary:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 0 var(--emerald-d)!important}
+.fab:active{transform:translateY(-13px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 1px 0 var(--emerald-d),0 0 0 6px var(--surface-100)!important}
+[data-theme=dark] .btn.primary,[data-theme=dark] .fab{--emerald-d:#04332A}
+.btn.secondary{box-shadow:var(--lift),0 3px 0 -1px var(--border-strong)}
+.btn.secondary:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+
+/* section headers carry the colour of what they are about */
+.blk-t{display:flex;align-items:center;gap:10px;min-width:0} .sec-b{width:34px;height:34px;border-radius:11px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 0 -1px color-mix(in srgb,var(--k) 40%,transparent)}
+.blk.goals .card,.blk.today .card,.blk.weekly .card{border-color:color-mix(in srgb,var(--k) 26%,var(--border));background:color-mix(in srgb,var(--k) 6%,var(--surface-200))}
+.blk.goals .gbar i,.gbar i{background:linear-gradient(90deg,var(--k-lavender),var(--k-teal))}
+.gbar{background:color-mix(in srgb,var(--k-lavender) 16%,var(--surface-300));box-shadow:inset 0 1px 2px rgba(23,38,31,.12)}
+
+/* header: one-tap light/dark button (phone), account button */
+.head-theme{margin-inline-start:auto;cursor:pointer;color:var(--k-butter)} [data-theme=dark] .head-theme{color:var(--k-butter)}
+.head-theme + .head-acc{margin-inline-start:0}
+.head-acc{box-shadow:var(--lift)}
+.head-theme.spin svg{animation:themeSpin .5s cubic-bezier(.3,1.4,.5,1)}
+@keyframes themeSpin{from{transform:rotate(-120deg) scale(.4);opacity:0}to{transform:none;opacity:1}}
+@media(min-width:700px){.head-theme{display:none}.head-theme + .head-acc{margin-inline-start:auto}}
+
+/* small moments of delight (only on the user's own action) */
+.tick[aria-pressed=true]{animation:tickPop .32s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tickPop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+.tag.ok{box-shadow:0 0 0 3px color-mix(in srgb,var(--income) 8%,transparent)}
+@media(prefers-reduced-motion:reduce){.head-theme.spin svg,.tick[aria-pressed=true]{animation:none}.bt:hover,.spend:hover,.tile:hover{transform:none}}
+.blk.goals .rows{border:0;margin:0;padding:0}.blk.goals .row{background:none;border:0;box-shadow:none;padding:10px 0}

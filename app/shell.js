@@ -9,7 +9,12 @@
   ];
   var S = D.shell = { active: false, navBtns: [], side: [] };
 
-  function theme(t) { document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("dafter-theme", t); } catch (e) {} var b = D.$("themeBtn"); if (b) b.textContent = ""; b.appendChild(D.icon(t === "dark" ? "sun" : "moon", 18)); b.appendChild(document.createTextNode(t === "dark" ? " الوضع الفاتح" : " الوضع الداكن")); }
+  function theme(t) {
+    document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("dafter-theme", t); } catch (e) {}
+    var b = D.$("themeBtn"); if (b) { b.textContent = ""; b.appendChild(D.icon(t === "dark" ? "sun" : "moon", 18)); b.appendChild(document.createTextNode(t === "dark" ? " الوضع الفاتح" : " الوضع الداكن")); }
+    var h = D.$("themeBtn2"); if (h) { h.textContent = ""; h.appendChild(D.icon(t === "dark" ? "sun" : "moon", 20)); h.setAttribute("aria-label", t === "dark" ? "التبديل للوضع الفاتح" : "التبديل للوضع الداكن"); h.setAttribute("aria-pressed", String(t === "dark")); h.classList.remove("spin"); void h.offsetWidth; h.classList.add("spin"); }
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#14181A" : "#F6F2E9");
+  }
   D.setTheme = theme;
   (function () { var t = null; try { t = localStorage.getItem("dafter-theme"); } catch (e) {} if (!t) t = W.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.setAttribute("data-theme", t); })();
 
@@ -23,6 +28,7 @@
     var head = el("header", { class: "head" }, [
       el("button", { class: "back", type: "button", id: "backBtn", "aria-label": "رجوع", onclick: function () { D.back(S.parent); } }, [D.icon("back", 20)]),
       el("div", { class: "crumbs", id: "crumbs" }),
+      el("button", { class: "head-acc head-theme", type: "button", id: "themeBtn2", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }),
       el("a", { class: "head-acc", href: "#/account", "aria-label": "حسابي", "data-nav": "account" }, [D.icon("user", 20)])
     ]);
     var view = el("main", { id: "view", class: "view", tabindex: "-1" });
