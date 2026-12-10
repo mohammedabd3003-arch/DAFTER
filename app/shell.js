@@ -24,7 +24,7 @@
     document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("dafter-theme", t); } catch (e) {}
     var b = D.$("themeBtn"); if (b) { b.textContent = ""; b.appendChild(D.icon(t === "dark" ? "sun" : "moon", 18)); b.appendChild(document.createTextNode(t === "dark" ? " الوضع الفاتح" : " الوضع الداكن")); }
     var h = D.$("themeBtn2"); if (h) { h.textContent = ""; h.appendChild(D.icon(t === "dark" ? "sun" : "moon", 20)); h.setAttribute("aria-label", t === "dark" ? "التبديل للوضع الفاتح" : "التبديل للوضع الداكن"); h.setAttribute("aria-pressed", String(t === "dark")); h.classList.remove("spin"); void h.offsetWidth; h.classList.add("spin"); }
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#14181A" : "#F6F2E9");
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#0B1220" : "#F8FAFC");
   }
   D.setTheme = theme;
   (function () { var t = null; try { t = localStorage.getItem("dafter-theme"); } catch (e) {} if (!t) t = W.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.setAttribute("data-theme", t); })();

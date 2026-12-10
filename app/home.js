@@ -33,8 +33,7 @@
       }).catch(function (e) { D.toast("ما كدرت أحلل: " + e.message, true); });
     }
     var form = el("form", { class: "smartbar", role: "search", onsubmit: function (e) { e.preventDefault(); run(); } }, [D.icon("plus", 18), inp, el("a", { class: "btn quiet sm", href: "#/scan", id: "homeScan", "aria-label": "تصوير فاتورة" }, [D.icon("camera", 18)]), el("button", { class: "btn primary sm", type: "submit", text: "فهِّم" })]);
-    var ex = el("div", { class: "chips scroll-x" }, ["بنزين 25 الف", "دفعت المولدة 40 الف", "باچر اشتري هدية 50 الف", "استلمت الراتب مليون", "اتصل بأبو علي العصر"].map(function (x) { return el("button", { class: "chip", type: "button", text: x, onclick: function () { inp.value = x; inp.focus(); } }); }));
-    return el("div", { class: "smartwrap" }, [form, ex, out]);
+    return el("div", { class: "smartwrap" }, [form, out]);
   }
 
   /* Today's task completion ring (hidden when nothing is scheduled: no fake 0%) */

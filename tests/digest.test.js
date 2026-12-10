@@ -15,9 +15,26 @@ for (const d of ["2026-12-05", "2026-12-10", "2026-12-11", "2026-12-12", "2026-1
 const base = { household: [], subjects: [], members: [], tasks: [], setup: {} };
 ok(M.buildDigest("morning", base, today) === null, "nothing to say → no message");
 let d1 = Object.assign({}, base, { household: [{ title: "ملي خزان الماء", every_days: 3, last_done_on: "2026-12-01" }, { title: "تنظيف", every_days: 7, last_done_on: "2026-12-03" }, { title: "غاز", every_days: 30, last_done_on: "2026-12-10" }] });
-let g = M.buildDigest("morning", d1, today); ok(g && /1 مهمة بيت متأخرة: ملي خزان/.test(g.body) && /1 مهمة بيت مستحقة اليوم/.test(g.body) && !/غاز/.test(g.body), "late count " + (g && g.body));
-let d2 = Object.assign({}, base, { household: [{ title: "x", every_days: 7, last_done_on: "2026-12-03" }] }); g = M.buildDigest("morning", d2, today); ok(g && /مستحقة اليوم/.test(g.body), "due today");
-let d3 = Object.assign({}, base, { tasks: [{ scheduled_date: today, status: "todo" }, { scheduled_date: today, status: "done" }, { scheduled_date: "2026-12-11", status: "todo" }] }); g = M.buildDigest("morning", d3, today); ok(g && /1 مهمة بجدولك/.test(g.body), "my tasks");
+let g = M.buildDigest("morning", d1, today); ok(g && /بيت متأخر \(1\): ملي خزان/.test(g.body) && /بيت مستحق اليوم \(1\): تنظيف/.test(g.body) && !/غاز/.test(g.body), "late count " + (g && g.body));
+let d2 = Object.assign({}, base, { household: [{ title: "x", every_days: 7, last_done_on: "2026-12-03" }] }); g = M.buildDigest("morning", d2, today); ok(g && /مستحق اليوم \(1\): x/.test(g.body), "due today");
+let d3 = Object.assign({}, base, { tasks: [
+  { title: "اتصل بأبو علي", scheduled_date: today, scheduled_time: "16:00:00", status: "todo", priority: 2 },
+  { title: "شراء خبز", scheduled_date: today, status: "todo", priority: 3 },
+  { title: "اجتماع", scheduled_date: today, scheduled_time: "09:30:00", status: "in_progress", priority: 1 },
+  { title: "منجزة", scheduled_date: today, status: "done" },
+  { title: "باجر", scheduled_date: "2026-12-11", status: "todo" },
+  { title: "قديمة", scheduled_date: "2026-12-08", status: "todo" },
+  { title: "ملغية", scheduled_date: "2026-12-08", status: "dropped" },
+  { title: "محذوفة", scheduled_date: today, status: "todo", deleted_at: "x" }] });
+g = M.buildDigest("morning", d3, today);
+ok(g && /مهامك اليوم \(3\):/.test(g.body), "my tasks count " + (g && g.body));
+ok(g && g.body.indexOf("• 09:30 اجتماع") < g.body.indexOf("• 16:00 اتصل بأبو علي") && g.body.indexOf("• 16:00 اتصل بأبو علي") < g.body.indexOf("• شراء خبز"), "tasks sorted: timed first by time, then untimed");
+ok(g && !/منجزة|باجر|ملغية|محذوفة/.test(g.body), "done/future/dropped/deleted excluded");
+ok(g && /متأخرة من قبل \(1\): قديمة/.test(g.body), "earlier open task shown as late");
+let many = Object.assign({}, base, { tasks: [1, 2, 3, 4, 5, 6].map(i => ({ title: "م" + i, scheduled_date: today, status: "todo", priority: 2 })) });
+g = M.buildDigest("morning", many, today); ok(g && /\(6\)/.test(g.body) && /… و2 غيرها/.test(g.body) && !/م5|م6/.test(g.body), "more than 4 → summarized");
+let manyHouse = Object.assign({}, base, { household: [1, 2, 3, 4, 5].map(i => ({ title: "ب" + i, every_days: 7, last_done_on: "2026-12-03" })) });
+g = M.buildDigest("morning", manyHouse, today); ok(g && /\(5\): ب1، ب2، ب3 و2 غيرها/.test(g.body), "house list capped " + (g && g.body));
 let d4 = Object.assign({}, base, { members: [{ id: "m", name: "محمد" }], subjects: [{ member_id: "m", name: "رياضيات", exam_date: "2026-12-11" }, { member_id: "m", name: "عربي", exam_date: "2026-12-20" }, { member_id: "m", name: "قديم", exam_date: "2026-12-01" }] });
 g = M.buildDigest("morning", d4, today); ok(g && /امتحان رياضيات \(محمد\) باجر/.test(g.body) && !/عربي|قديم/.test(g.body), "exam soon only " + (g && g.body));
 ok(M.buildDigest("morning", Object.assign({}, d1, { setup: { push: { morning: false } } }), today) === null, "morning pref off");

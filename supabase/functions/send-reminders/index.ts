@@ -28,14 +28,25 @@ function buildDigest(kind, d, today) {
   if (kind !== "morning" || prefs.morning === false) return null;
   var lines = [], tasks = (d.household || []).filter(function (t) { return !t.deleted_at; }).map(function (t) { return { t: t, s: hStatus(t, today) }; });
   var late = tasks.filter(function (x) { return x.s.kind === "overdue"; }), due = tasks.filter(function (x) { return x.s.kind === "today"; });
-  if (late.length) lines.push(late.length + " مهمة بيت متأخرة: " + late.slice(0, 2).map(function (x) { return x.t.title; }).join("، "));
-  if (due.length) lines.push(due.length + " مهمة بيت مستحقة اليوم");
-  var mine = (d.tasks || []).filter(function (t) { return !t.deleted_at && t.scheduled_date === today && (t.status === "todo" || t.status === "in_progress"); });
-  if (mine.length) lines.push(mine.length + " مهمة بجدولك اليوم");
+  function names3(list) { var n = list.slice(0, 3).map(function (x) { return x.t.title; }).join("، "); return n + (list.length > 3 ? " و" + (list.length - 3) + " غيرها" : ""); }
+  var open = (d.tasks || []).filter(function (t) { return !t.deleted_at && (t.status === "todo" || t.status === "in_progress"); });
+  var mine = open.filter(function (t) { return t.scheduled_date === today; }).sort(function (a, b) {
+    var at = a.scheduled_time ? String(a.scheduled_time).slice(0, 5) : "99:99", bt = b.scheduled_time ? String(b.scheduled_time).slice(0, 5) : "99:99";
+    return at < bt ? -1 : at > bt ? 1 : (a.priority || 2) - (b.priority || 2);
+  });
+  if (mine.length) {
+    lines.push("📋 مهامك اليوم (" + mine.length + "):");
+    mine.slice(0, 4).forEach(function (t) { lines.push("• " + (t.scheduled_time ? String(t.scheduled_time).slice(0, 5) + " " : "") + (t.title || "مهمة")); });
+    if (mine.length > 4) lines.push("… و" + (mine.length - 4) + " غيرها");
+  }
+  var lateMine = open.filter(function (t) { return t.scheduled_date && t.scheduled_date < today; });
+  if (lateMine.length) lines.push("⏰ متأخرة من قبل (" + lateMine.length + "): " + names3(lateMine.map(function (t) { return { t: t }; })));
+  if (late.length) lines.push("🏠 بيت متأخر (" + late.length + "): " + names3(late));
+  if (due.length) lines.push("🏠 بيت مستحق اليوم (" + due.length + "): " + names3(due));
   var names = {}; (d.members || []).forEach(function (m) { names[m.id] = m.name; });
   (d.subjects || []).filter(function (s) { return !s.deleted_at && s.exam_date && diff(s.exam_date, today) >= 0 && diff(s.exam_date, today) <= 3; })
     .sort(function (a, b) { return a.exam_date < b.exam_date ? -1 : 1; }).slice(0, 2)
-    .forEach(function (s) { lines.push("امتحان " + s.name + (names[s.member_id] ? " (" + names[s.member_id] + ")" : "") + " " + when(diff(s.exam_date, today))); });
+    .forEach(function (s) { lines.push("📚 امتحان " + s.name + (names[s.member_id] ? " (" + names[s.member_id] + ")" : "") + " " + when(diff(s.exam_date, today))); });
   if (!lines.length) return null;
   return { title: "صباح الخير 👋", body: lines.join("\n"), url: "", tag: "dafter-morning" };
 }
@@ -66,7 +77,7 @@ Deno.serve(async (req) => {
     if (kind === "test") payload = { title: "دَفتر", body: "تنبيه تجريبي من السيرفر ✅", url: "", tag: "dafter-test" };
     else {
       const q = (t: string, cols: string) => sb.from(t).select(cols).eq("user_id", uid).is("deleted_at", null);
-      const [ht, sj, fm, tk, up] = await Promise.all([q("household_tasks", "*"), q("member_subjects", "*"), q("family_members", "id,name"), q("tasks", "id,scheduled_date,status,deleted_at"), sb.from("user_preferences").select("setup").eq("user_id", uid).maybeSingle()]);
+      const [ht, sj, fm, tk, up] = await Promise.all([q("household_tasks", "*"), q("member_subjects", "*"), q("family_members", "id,name"), q("tasks", "id,title,scheduled_date,scheduled_time,priority,status,deleted_at"), sb.from("user_preferences").select("setup").eq("user_id", uid).maybeSingle()]);
       payload = buildDigest(kind, { household: ht.data, subjects: sj.data, members: fm.data, tasks: tk.data, setup: up.data?.setup }, today);
     }
     if (!payload) { out.skipped++; continue; }
