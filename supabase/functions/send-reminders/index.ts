@@ -47,7 +47,9 @@ const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: 
 Deno.serve(async (req) => {
   const secret = Deno.env.get("CRON_SECRET");
   if (!secret || req.headers.get("x-cron-secret") !== secret) return json({ error: "unauthorized" }, 401);
-  const u = new URL(req.url), kind = u.searchParams.get("kind") || "morning", dry = u.searchParams.get("dry") === "1";
+  const u = new URL(req.url);
+  let body: any = {}; try { body = await req.json(); } catch (_) { /* no body */ }
+  const kind = u.searchParams.get("kind") || body?.kind || "morning", dry = u.searchParams.get("dry") === "1" || body?.dry === true;
   const pub = Deno.env.get("VAPID_PUBLIC_KEY"), priv = Deno.env.get("VAPID_PRIVATE_KEY"), subj = Deno.env.get("VAPID_SUBJECT");
   if (!pub || !priv || !subj) return json({ error: "missing VAPID secrets" }, 500);
   webpush.setVapidDetails(subj, pub, priv);

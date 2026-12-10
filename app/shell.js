@@ -5,8 +5,19 @@
     { id: "home", label: "الرئيسية", icon: "home", href: "/" },
     { id: "daily", label: "يومي", icon: "daily", href: "/daily" },
     { id: "calendar", label: "التقويم", icon: "calendar", href: "/calendar" },
-    { id: "money", label: "ماليتي", icon: "money", href: "/money" }
+    { id: "money", label: "ماليتي", icon: "money", href: "/money" },
+    { id: "goals", label: "أهدافي", icon: "target", href: "/goals" },
+    { id: "family", label: "عائلتي", icon: "users", href: "/family" }
   ];
+  /* phone bottom bar: 5 sections. Daily, Money, Account live under "المزيد" (they keep "المزيد" highlighted). */
+  var BOTTOM = [
+    { id: "home", label: "الرئيسية", icon: "home", href: "/" },
+    { id: "family", label: "العائلة", icon: "users", href: "/family" },
+    { id: "calendar", label: "التقويم", icon: "calendar", href: "/calendar" },
+    { id: "goals", label: "الأهداف", icon: "target", href: "/goals" },
+    { id: "more", label: "المزيد", icon: "grid", href: "/more" }
+  ];
+  var UNDER_MORE = ["daily", "money", "account"];
   var S = D.shell = { active: false, navBtns: [], side: [] };
 
   function theme(t) {
@@ -32,16 +43,23 @@
       el("a", { class: "head-acc", href: "#/account", "aria-label": "حسابي", "data-nav": "account" }, [D.icon("user", 20)])
     ]);
     var view = el("main", { id: "view", class: "view", tabindex: "-1" });
-    var bottom = el("nav", { class: "bottom", "aria-label": "التنقل السريع" }, [
-      navBtn(NAV[0]), navBtn(NAV[1]),
-      el("button", { class: "fab", type: "button", "aria-label": "إضافة سريعة", onclick: S.quick }, [D.icon("plus", 26)]),
-      navBtn(NAV[2]), navBtn(NAV[3])
-    ]);
+    var bottom = el("nav", { class: "bottom", "aria-label": "التنقل السريع" }, BOTTOM.map(navBtn).concat([
+      el("button", { class: "fab", type: "button", "aria-label": "إضافة سريعة", onclick: S.quick }, [D.icon("plus", 26)])
+    ]));
     function navBtn(n) { var a = el("a", { class: "nav-b", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; }
     app.appendChild(el("div", { class: "shell" }, [side, el("div", { class: "col" }, [
       D.LIVE ? null : el("div", { class: "banner", role: "status", text: "وضع المعاينة: ما تكتبه يبقى بهذه الصفحة فقط ولا يُحفظ. أضف مفاتيح Supabase بـ app/config.js للتشغيل الفعلي." }),
       head, view]), bottom]));
     theme(document.documentElement.getAttribute("data-theme"));
+  };
+
+  /* "المزيد": everything that is not one of the 4 main tabs */
+  D.moreView = function () {
+    var items = [["daily", "يومي", "مهامك وجدول اليوم", "#/daily", "sky"], ["money", "ماليتي", "الدخل والمصروف والالتزامات", "#/money", "sage"], ["sliders", "تخصيص الرئيسية", "رتّب بطاقات الصفحة الأولى", "#/customize", "butter"],
+      ["bell", "التنبيهات", "تنبيهات الموبايل", "#/notifications", "orange"], ["lock", "الخصوصية وبياناتك", "تصدير البيانات وحذف الحساب", "#/privacy", "lavender"], ["user", "حسابي", "الاسم والإعدادات", "#/account", "rose"]];
+    return el("div", { class: "page-in" }, [el("h1", { text: "المزيد" }), el("ul", { class: "more-list" }, items.map(function (x) {
+      return el("li", null, [el("a", { class: "more-i k-" + x[4], href: x[3], "data-more": x[0] }, [el("span", { class: "cbadge k-" + x[4] }, [D.icon(x[0], 20)]), el("span", { class: "grow" }, [el("div", { class: "t", text: x[1] }), el("div", { class: "muted small", text: x[2] })]), D.icon("next", 16)])]);
+    }))]);
   };
   S.unmount = function () { S.active = false; };
   S.setRoute = function (def, params) {
@@ -50,7 +68,8 @@
     var c = D.$("crumbs"); if (c) { c.textContent = ""; if (!S.parent) { /* top-level: no crumb */ } else if (def.parentTitle) { c.appendChild(el("a", { href: "#" + S.parent, text: def.parentTitle })); c.appendChild(el("span", { text: " ‹ " })); } if (S.parent) c.appendChild(el("strong", { text: def.title || "" })); }
     document.title = (def.title ? def.title + " — " : "") + "دَفتر";
     var all = document.querySelectorAll("[data-nav]");
-    for (var i = 0; i < all.length; i++) { var on = all[i].dataset.nav === def.nav; all[i].classList.toggle("on", on); if (on) all[i].setAttribute("aria-current", "page"); else all[i].removeAttribute("aria-current"); }
+    var moreOn = UNDER_MORE.indexOf(def.nav) >= 0;
+    for (var i = 0; i < all.length; i++) { var on = all[i].dataset.nav === def.nav || (moreOn && all[i].dataset.nav === "more"); all[i].classList.toggle("on", on); if (on) all[i].setAttribute("aria-current", "page"); else all[i].removeAttribute("aria-current"); }
   };
 
   /* ---------- quick add ---------- */

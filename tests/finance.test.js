@@ -97,4 +97,16 @@ eq(F.goalProgress(g, [{ savings_goal_id: "g1", amount: 1 }], "2027-01-05").statu
 eq(F.goalProgress({ id: "g2", target_amount: 500 }, [], "2026-07-01").status, "no_deadline", "no deadline");
 gp = F.goalProgress(g, [{ savings_goal_id: "g1", amount: 600000 }, { savings_goal_id: "g1", amount: -100000 }], "2026-07-01"); eq(gp.saved, 500000, "withdrawal reduces saved");
 gp = F.goalProgress({ id: "g3", target_amount: 1200000, target_date: "2026-12-31", start_date: "2026-01-01" }, [], "2026-07-01"); eq(gp.monthlyNeeded > 0 && gp.monthlyNeeded < 250000, true, "monthly needed is sensible");
+var dp = F.dayProgress([{ scheduled_date: "2026-12-10", status: "done" }, { scheduled_date: "2026-12-10", status: "todo" }, { scheduled_date: "2026-12-10", status: "postponed" }, { scheduled_date: "2026-12-09", status: "done" }, { scheduled_date: "2026-12-10", status: "done", deleted_at: "x" }], "2026-12-10");
+eq(dp.total === 2 && dp.done === 1 && dp.pct === 50, true, "dayProgress counts only today, not postponed/deleted");
+eq(F.dayProgress([], "2026-12-10"), null, "dayProgress: no tasks -> null (no fake 0%)");
+eq(F.dayProgress([{ scheduled_date: "2026-12-10", status: "dropped" }], "2026-12-10"), null, "dayProgress: only dropped -> null");
+eq(F.dayProgress([{ scheduled_date: "2026-12-10", status: "done" }], "2026-12-10").pct, 100, "dayProgress 100");
+var sh = F.shares([{ key: "a", label: "A", value: 1 }, { key: "b", label: "B", value: 1 }, { key: "c", label: "C", value: 1 }, { key: "z", label: "Z", value: 0 }]);
+eq(sh.items.length, 3, "shares drop zeros");
+eq(sh.items.reduce(function (a, x) { return a + x.pct; }, 0), 100, "shares add up to exactly 100 (thirds)");
+eq(F.shares([{ key: "a", value: 0 }]).items.length, 0, "shares empty");
+var sh2 = F.shares([{ key: "a", value: 400012.5 }, { key: "b", value: 505000 }, { key: "c", value: 7 }]);
+eq(sh2.items.reduce(function (a, x) { return a + x.pct; }, 0), 100, "shares 100 with odd amounts");
+eq(sh2.total, 905019.5, "shares total");
 console.log(n + " checks, " + bad + " failed"); process.exit(bad ? 1 : 0);

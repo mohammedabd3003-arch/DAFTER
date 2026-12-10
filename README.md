@@ -65,3 +65,10 @@ Phase 1 (foundation, in progress). See docs/ARCHITECTURE.md.
 
 ## Notifications (Web Push)
 See `docs/NOTIFICATIONS.md`. Tests: `tests/digest.test.js` (418, includes parity with `household.js`), `tests/e2e_push.py` (15). Real delivery to phones is untested from the build environment.
+
+## Design v5 (brand layer)
+- New leaf mark (`public/brand/dafter-mark.svg`, drawn from the owner's concept board; old mark kept as `dafter-mark-v1.svg`); PNG app icons regenerated.
+- Home: today's-tasks ring (hidden when no tasks are scheduled, never a fake 0%). Money: spending donut (paid commitments / variable / paid planned / debt payments; percentages always add to 100).
+- Phone bottom bar = 5 sections: الرئيسية، العائلة، التقويم، الأهداف، المزيد. Quick-add button floats above the bar. «المزيد» holds يومي، ماليتي، تخصيص الرئيسية، التنبيهات، الخصوصية، حسابي (it stays highlighted while inside them). Desktop sidebar lists all six sections.
+- Tests: `tests/e2e_design.py` (40), `tests/finance.test.js` (66, includes dayProgress/shares).
+- Not built (by choice): shopping list, offers/partners screen, sponsor logos.

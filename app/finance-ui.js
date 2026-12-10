@@ -63,6 +63,21 @@
       w.appendChild(el("section", { class: "blk soft-g" }, [
         el("div", { class: "two" }, [el("div", null, [el("span", { class: "label", text: "المتبقي الفعلي" }), money(m.actualRemaining, "big2")]), el("div", null, [el("span", { class: "label", text: "المتبقي المتوقع بعد الالتزامات" }), money(m.expectedRemaining, "big2 " + (m.expectedRemaining < 0 ? "exp" : ""))])]),
         el("p", { class: "muted small", text: "المتوقع = الفعلي − التزامات ما انسددت بعد. المخطط له (" + D.fmt(m.plannedDue) + ") يبقى منفصل لحد ما تدفعه." })]));
+      (function () {
+        var sh = D.fin.shares([{ key: "fixed", label: "التزامات مدفوعة", value: m.commitPaid }, { key: "var", label: "مصروفات متغيرة", value: m.variable }, { key: "planned", label: "مخطط له مدفوع", value: m.plannedPaid }, { key: "debt", label: "تسديد ديون", value: m.debtPaid }]);
+        if (!sh.items.length) return;
+        var ns = "http://www.w3.org/2000/svg", R = 40, C = 2 * Math.PI * R, svg = document.createElementNS(ns, "svg"), acc = 0;
+        svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("class", "dn-svg"); svg.setAttribute("aria-hidden", "true");
+        var bg = document.createElementNS(ns, "circle"); bg.setAttribute("cx", "50"); bg.setAttribute("cy", "50"); bg.setAttribute("r", String(R)); bg.setAttribute("fill", "none"); bg.setAttribute("class", "dn-bg"); bg.setAttribute("stroke-width", "14"); svg.appendChild(bg);
+        sh.items.forEach(function (it) {
+          var len = C * it.pct / 100, c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", "50"); c.setAttribute("cy", "50"); c.setAttribute("r", String(R)); c.setAttribute("fill", "none"); c.setAttribute("stroke-width", "14"); c.setAttribute("class", "dn-seg dn-" + it.key);
+          c.setAttribute("stroke-dasharray", Math.max(0, len - (sh.items.length > 1 ? 1.2 : 0)).toFixed(2) + " " + C.toFixed(2)); c.setAttribute("stroke-dashoffset", String(-acc)); c.setAttribute("transform", "rotate(-90 50 50)");
+          acc += len; svg.appendChild(c);
+        });
+        var legend = el("ul", { class: "dn-leg" }, sh.items.map(function (it) { return el("li", null, [el("i", { class: "dn-dot dn-d-" + it.key }), el("span", { class: "grow", text: it.label }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(it.value) }), el("span", { class: "muted small", text: " " + it.pct + "%" })]); }));
+        w.appendChild(el("section", { class: "blk dn", id: "spendDonut" }, [el("h2", { class: "h2", text: "توزيع المصروف هذا الشهر" }), el("div", { class: "dn-row" }, [el("div", { class: "dn-wrap" }, [svg, el("div", { class: "dn-c" }, [el("small", { text: "الإجمالي" }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(sh.total) })])]), legend])]));
+      })();
       var ids = Object.keys(m.byCat).sort(function (x, y) { return m.byCat[y] - m.byCat[x]; });
       var blk = el("section", { class: "blk" }, [el("h2", { class: "h2", text: "وين تروح فلوسك" }), el("p", { class: "muted small", text: "المصروفات المتغيرة فقط" })]);
       if (!ids.length) blk.appendChild(el("div", { class: "empty", text: "لا مصروفات متغيرة هذا الشهر بعد." }));

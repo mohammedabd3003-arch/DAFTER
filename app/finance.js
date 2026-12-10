@@ -137,6 +137,24 @@
   };
 
   /* savings goal progress. Money is summed in integer cents. contributions: [{savings_goal_id, amount}] (negative = withdrawal) */
+  /* Today's progress: share of today's tasks that are done. Postponed/dropped tasks are not counted. Returns null when nothing is scheduled (no fake 0%). */
+  F.dayProgress = function (tasks, today) {
+    var list = (tasks || []).filter(function (t) { return !t.deleted_at && t.scheduled_date === today && t.status !== "dropped" && t.status !== "postponed"; });
+    if (!list.length) return null;
+    var done = list.filter(function (t) { return t.status === "done"; }).length;
+    return { done: done, total: list.length, pct: Math.round(done / list.length * 100) };
+  };
+  /* Shares for the spending donut. Zero/negative parts are dropped; percentages are whole numbers that add up to exactly 100 (largest remainder). */
+  F.shares = function (parts) {
+    var list = parts.filter(function (p) { return p.value > 0; }), total = 0; list.forEach(function (p) { total += c(p.value); });
+    if (!total) return { total: 0, items: [] };
+    var items = list.map(function (p) { var raw = c(p.value) / total * 100; return { key: p.key, label: p.label, value: p.value, pct: Math.floor(raw), rem: raw - Math.floor(raw) }; });
+    var left = 100 - items.reduce(function (a, x) { return a + x.pct; }, 0);
+    items.slice().sort(function (a, b) { return b.rem - a.rem; }).slice(0, left).forEach(function (x) { x.pct++; });
+    items.forEach(function (x) { delete x.rem; });
+    return { total: total / 100, items: items };
+  };
+
   F.goalProgress = function (goal, contributions, today) {
     var cents = 0; (contributions || []).forEach(function (c) { if (c.savings_goal_id === goal.id) cents += Math.round(Number(c.amount) * 100); });
     var saved = cents / 100, target = Number(goal.target_amount) || 0, remaining = Math.max(0, Math.round((target - saved) * 100) / 100);

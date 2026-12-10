@@ -37,11 +37,23 @@
     return el("div", { class: "smartwrap" }, [form, ex, out]);
   }
 
+  /* Today's task completion ring (hidden when nothing is scheduled: no fake 0%) */
+  function ringEl(pr) {
+    if (!pr) return el("span", { class: "ring-none" });
+    var R = 22, C = 2 * Math.PI * R, ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg"); svg.setAttribute("viewBox", "0 0 56 56"); svg.setAttribute("width", "56"); svg.setAttribute("height", "56"); svg.setAttribute("aria-hidden", "true");
+    [["ring-bg", 0], ["ring-fg", C * pr.pct / 100]].forEach(function (x) {
+      var c = document.createElementNS(ns, "circle"); c.setAttribute("cx", "28"); c.setAttribute("cy", "28"); c.setAttribute("r", String(R)); c.setAttribute("fill", "none"); c.setAttribute("class", x[0]); c.setAttribute("stroke-width", "6");
+      if (x[0] === "ring-fg") { c.setAttribute("stroke-linecap", "round"); c.setAttribute("stroke-dasharray", x[1].toFixed(2) + " " + C.toFixed(2)); c.setAttribute("transform", "rotate(-90 28 28)"); }
+      svg.appendChild(c);
+    });
+    return el("a", { class: "ring", href: "#/daily", id: "dayRing", role: "img", "aria-label": "إنجاز اليوم " + pr.pct + "٪: " + pr.done + " من " + pr.total + " مهام", title: pr.done + " من " + pr.total + " مهام" }, [svg, el("span", { class: "ring-n num", text: pr.pct + "%" }), el("span", { class: "ring-l", text: "إنجاز اليوم" })]);
+  }
   D.homeView = function () {
     var st = D.state, a = st.setup.answers || {}, name = st.name || a.name || "";
     return load().then(function (d) {
       var wrap = el("div", { class: "page-in" });
-      wrap.appendChild(el("header", { class: "hello" }, [el("div", { class: "av", "aria-hidden": "true", text: (name || "د").trim().charAt(0) }), el("div", null, [el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : "") + " "), el("span", { class: "wave", "aria-hidden": "true", text: "👋" })]), el("p", { class: "muted", text: "خلّينا نشوف شنو صار بيومك" })]), el("span", { class: "date num", text: D.arDate() })]));
+      wrap.appendChild(el("header", { class: "hello" }, [el("div", { class: "av", "aria-hidden": "true", text: (name || "د").trim().charAt(0) }), el("div", null, [el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : "") + " "), el("span", { class: "wave", "aria-hidden": "true", text: "👋" })]), el("p", { class: "muted", text: "خلّينا نشوف شنو صار بيومك" })]), ringEl(D.fin.dayProgress(d.tasks, d.today)), el("span", { class: "date num", text: D.arDate() })]));
       if (!st.done) wrap.appendChild(el("div", { class: "msg" }, [document.createTextNode("إعداد دفترك لسه ما اكتمل. "), el("a", { href: "#/account", text: "كمّله من حسابي" })]));
       wrap.appendChild(smartBar());
       var cfg = (st.setup.dashboard) || {}, hidden = cfg.hidden || DEFAULT_HIDDEN, order = (cfg.order && cfg.order.length ? cfg.order : SECTIONS.map(function (s) { return s[0]; }));
