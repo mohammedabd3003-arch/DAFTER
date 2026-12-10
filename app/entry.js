@@ -46,7 +46,7 @@
       mode === "in" ? el("button", { class: "btn quiet", type: "button", id: "forgotBtn", text: "نسيت كلمة المرور؟", onclick: function () { E.forgot(email.value.trim()); } }) : null,
       el("button", { class: "btn quiet sm", type: "button", id: "privBtn", text: "الخصوصية وبياناتك", onclick: function () { E.privacy(mode); } })
     ]);
-    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "64", height: "64", alt: "" }), el("h1", { text: mode === "in" ? "أهلاً بعودتك" : "افتح دفترك" })]), form]));
+    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.png", width: "64", height: "64", alt: "" }), el("h1", { text: mode === "in" ? "أهلاً بعودتك" : "افتح دفترك" })]), form]));
   };
 
   E.privacy = function (back) {
@@ -63,7 +63,7 @@
         D.msg(form, "إذا هذا الإيميل مسجّل، راح يوصله رابط لتغيير كلمة المرور. افتح الإيميل (وشوف الرسائل غير المرغوبة) واضغط الرابط.");
       }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "تعذّر"), true); });
     } }, [el("p", { class: "muted", text: "اكتب إيميلك وندز لك رابط تغيّر بيه كلمة المرور." }), el("div", null, [el("label", { for: "fem", text: "الإيميل" }), email]), el("button", { class: "btn primary", type: "submit", text: "أرسل الرابط" }), el("button", { class: "btn quiet", type: "button", text: "رجوع", onclick: function () { E.auth("in"); } })]);
-    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "64", height: "64", alt: "" }), el("h1", { text: "نسيت كلمة المرور" })]), form]));
+    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.png", width: "64", height: "64", alt: "" }), el("h1", { text: "نسيت كلمة المرور" })]), form]));
   };
   /* shown after the user opens the reset link from the email */
   E.recovery = function () {
@@ -77,7 +77,7 @@
         D.recovering = false; D.toast("تغيّرت كلمة المرور"); D.boot();
       }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "ما تغيّرت"), true); });
     } }, [el("div", null, [el("label", { for: "np1", text: "كلمة المرور الجديدة (٨ أحرف على الأقل)" }), p1]), el("div", null, [el("label", { for: "np2", text: "أعد كتابتها" }), p2]), el("button", { class: "btn primary", type: "submit", text: "غيّر كلمة المرور" })]);
-    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "64", height: "64", alt: "" }), el("h1", { text: "كلمة مرور جديدة" })]), form]));
+    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.png", width: "64", height: "64", alt: "" }), el("h1", { text: "كلمة مرور جديدة" })]), form]));
   };
 
   /* ---------- onboarding ---------- */

@@ -72,3 +72,4 @@ See `docs/NOTIFICATIONS.md`. Tests: `tests/digest.test.js` (418, includes parity
 - Phone bottom bar = 5 sections: الرئيسية، العائلة، التقويم، الأهداف، المزيد. Quick-add button floats above the bar. «المزيد» holds يومي، ماليتي، تخصيص الرئيسية، التنبيهات، الخصوصية، حسابي (it stays highlighted while inside them). Desktop sidebar lists all six sections.
 - Tests: `tests/e2e_design.py` (40), `tests/finance.test.js` (66, includes dayProgress/shares).
 - Not built (by choice): shopping list, offers/partners screen, sponsor logos.
+- Font picker (المزيد → شكل الخط): IBM Plex (original), Cairo, Tajawal, Almarai, Noto Kufi. Saved per device in localStorage (`dafter-font`), loaded from Google Fonts on demand. Fonts could not be rendered in the build sandbox (no access to Google Fonts): only the switching logic is tested, not how each font looks.

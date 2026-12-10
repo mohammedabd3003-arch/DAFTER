@@ -29,10 +29,22 @@
   D.setTheme = theme;
   (function () { var t = null; try { t = localStorage.getItem("dafter-theme"); } catch (e) {} if (!t) t = W.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.setAttribute("data-theme", t); })();
 
+  /* font choice (per device, applied before first paint). plex = the original stack. */
+  var FONTS = { plex: ["IBM Plex Sans Arabic", "IBM Plex"], cairo: ["Cairo", "Cairo"], tajawal: ["Tajawal", "Tajawal"], almarai: ["Almarai", "Almarai"], noto: ["Noto Kufi Arabic", "Noto Kufi"] };
+  var FONT_URL = "https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700&family=Tajawal:wght@400;500;700&family=Almarai:wght@400;700&family=Noto+Kufi+Arabic:wght@400;500;600;700&display=swap";
+  D.FONTS = FONTS;
+  D.fontKey = function () { var k = null; try { k = localStorage.getItem("dafter-font"); } catch (e) {} return FONTS[k] ? k : "plex"; };
+  D.setFont = function (k) {
+    if (!FONTS[k]) k = "plex"; try { localStorage.setItem("dafter-font", k); } catch (e) {}
+    if (k !== "plex" && !document.getElementById("fontsX")) { var l = document.createElement("link"); l.id = "fontsX"; l.rel = "stylesheet"; l.href = FONT_URL; document.head.appendChild(l); }
+    document.documentElement.style.setProperty("--font-sans", '"' + FONTS[k][0] + '", "IBM Plex Sans Arabic", "Tajawal", "Noto Sans Arabic", system-ui, sans-serif');
+  };
+  D.setFont(D.fontKey());
+
   S.mount = function () {
     var app = D.$("app"); app.textContent = ""; S.active = true;
     var side = el("nav", { class: "side", "aria-label": "التنقل الرئيسي" }, [
-      el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/dafter-mark.svg", width: "34", height: "34", alt: "" }), el("span", { text: "دَفتر" })])
+      el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/dafter-mark.png", width: "34", height: "34", alt: "" }), el("span", { text: "دَفتر" })])
     ].concat(NAV.map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
     side.appendChild(el("button", { class: "btn primary side-add", type: "button", onclick: S.quick }, [D.icon("plus", 18), document.createTextNode(" إضافة سريعة")]));
     side.appendChild(el("button", { class: "btn quiet sm", type: "button", id: "themeBtn", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }));
@@ -57,9 +69,11 @@
   D.moreView = function () {
     var items = [["daily", "يومي", "مهامك وجدول اليوم", "#/daily", "sky"], ["money", "ماليتي", "الدخل والمصروف والالتزامات", "#/money", "sage"], ["sliders", "تخصيص الرئيسية", "رتّب بطاقات الصفحة الأولى", "#/customize", "butter"],
       ["bell", "التنبيهات", "تنبيهات الموبايل", "#/notifications", "orange"], ["lock", "الخصوصية وبياناتك", "تصدير البيانات وحذف الحساب", "#/privacy", "lavender"], ["user", "حسابي", "الاسم والإعدادات", "#/account", "rose"]];
+    if (!document.getElementById("fontsX")) { var l = document.createElement("link"); l.id = "fontsX"; l.rel = "stylesheet"; l.href = FONT_URL; document.head.appendChild(l); }
+    var fc = el("div", { class: "chips font-chips", id: "fontChips" }); function paint() { fc.textContent = ""; Object.keys(FONTS).forEach(function (k) { fc.appendChild(el("button", { type: "button", class: "chip" + (D.fontKey() === k ? " on" : ""), "data-font": k, style: "font-family:'" + FONTS[k][0] + "',sans-serif", text: FONTS[k][1] === "IBM Plex" ? "IBM Plex (الحالي)" : FONTS[k][1], onclick: function () { D.setFont(k); paint(); } })); }); } paint();
     return el("div", { class: "page-in" }, [el("h1", { text: "المزيد" }), el("ul", { class: "more-list" }, items.map(function (x) {
       return el("li", null, [el("a", { class: "more-i k-" + x[4], href: x[3], "data-more": x[0] }, [el("span", { class: "cbadge k-" + x[4] }, [D.icon(x[0], 20)]), el("span", { class: "grow" }, [el("div", { class: "t", text: x[1] }), el("div", { class: "muted small", text: x[2] })]), D.icon("next", 16)])]);
-    }))]);
+    })), el("section", { class: "card stack", style: "margin-top:16px" }, [el("h2", { class: "h2", text: "شكل الخط" }), el("p", { class: "muted small", text: "اختر اللي يريّح عينك. ينحفظ على هذا الجهاز." }), fc, el("p", { class: "font-sample", text: "دفتر حياتك: مصروفي اليوم 25,000 د.ع" })])]);
   };
   S.unmount = function () { S.active = false; };
   S.setRoute = function (def, params) {
