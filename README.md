@@ -62,3 +62,6 @@ Phase 1 (foundation, in progress). See docs/ARCHITECTURE.md.
 - Weekly review: opens Thursday 18:00 (Asia/Baghdad) through Friday; records focus outcome (improved/same/worse), sets next week's focus, shows household done/late counts.
 - DB: `supabase/migrations/0007_family.sql` (additive; RLS, audit, export_my_data updated). Tests: `tests/household.test.js` (252), `tests/e2e_family.py` (50, preview mode).
 - Limits: no notifications/reminders yet (tasks only show inside the app); every user manages their own account (siblings do not share data); the ~100 template list is a proposal.
+
+## Notifications (Web Push)
+See `docs/NOTIFICATIONS.md`. Tests: `tests/digest.test.js` (418, includes parity with `household.js`), `tests/e2e_push.py` (15). Real delivery to phones is untested from the build environment.

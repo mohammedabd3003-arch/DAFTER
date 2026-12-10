@@ -12,6 +12,7 @@
   R("/money/expenses", { title: "المصروفات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.expensesView(p, q); } });
   R("/money/expenses/:id", { title: "تفاصيل المصروف", nav: "money", parent: "/money/expenses", parentTitle: "المصروفات", view: function (p) { return D.expenseView(p); } });
   R("/scan", { title: "تصوير فاتورة", nav: "money", parent: "/money", parentTitle: "الفلوس", view: function (p, q) { return D.scanPage(p, q); } });
+  R("/notifications", { title: "التنبيهات", nav: "account", parent: "/account", parentTitle: "حسابي", view: function () { return D.pushView(); } });
   R("/family", { title: "عائلتي", nav: "home", view: function () { return D.familyView(); } });
   R("/family/tasks", { title: "مسؤوليات البيت", nav: "home", parent: "/family", parentTitle: "عائلتي", view: function () { return D.familyTasksView(); } });
   R("/family/tasks/pick", { title: "اختر مهامك", nav: "home", parent: "/family/tasks", parentTitle: "مسؤوليات البيت", view: function () { return D.familyPickView(); } });

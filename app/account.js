@@ -10,6 +10,7 @@
       el("a", { class: "btn secondary", href: "#/customize", text: "⚙️ تخصيص الصفحة الرئيسية" }),
       el("button", { class: "btn secondary", type: "button", text: "🌗 تبديل الوضع الفاتح/الداكن", onclick: function () { D.setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } })
     ];
+    rows.push(el("a", { class: "btn secondary", href: "#/notifications", id: "accNotif", text: "🔔 التنبيهات" }));
     rows.push(el("a", { class: "btn secondary", href: "#/family", id: "accFam", text: "👨‍👩‍👧 عائلتي" }));
     rows.push(el("a", { class: "btn secondary", href: "#/privacy", id: "accPriv", text: "🔒 الخصوصية وبياناتك" }));
     if (D.LIVE) {
