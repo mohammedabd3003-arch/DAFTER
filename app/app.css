@@ -475,3 +475,14 @@ a.item:active,.catbtn:active,.icbtn:active{transform:scale(.97)}
 .icbtn.bell.on{background:color-mix(in srgb,var(--accent) 14%,var(--surface-200));border-color:var(--accent);color:var(--accent)}
 .icbtn.bell:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .item.task{gap:8px}
+
+/* hide-amounts eye */
+.mtw{position:relative;display:flex} .mtw>.mt{flex:1;min-width:0}
+.eyebtn{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;border:1px solid var(--border);background:color-mix(in srgb,var(--surface-200) 80%,transparent);color:var(--ink-muted);cursor:pointer;padding:0}
+.eyebtn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.tile-eye{position:absolute;top:8px;inset-inline-end:8px;z-index:2;width:44px;height:44px;background:transparent;border-color:transparent}
+.mt.fin ~ .tile-eye, .mtw:has(.mt.fin) .tile-eye{color:#fff}
+.f-acts{display:inline-flex;align-items:center;gap:8px}
+.f-acts .eyebtn{width:44px;height:44px}
+.mny.masked{letter-spacing:.12em}
+.hero-eye{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.28);color:#fff}

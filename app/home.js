@@ -74,7 +74,28 @@
     return el("a", attrs, [el("span", { class: "mt-h" }, [el("span", { class: "mt-i", "aria-hidden": "true" }, [D.icon(icon, 16)]), el("span", { class: "mt-l", text: label })])].concat(body));
   }
   function bar(p, lbl) { return el("div", { class: "mt-bar", role: "progressbar", "aria-valuenow": String(p), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": lbl }, [el("i", { style: "width:" + Math.max(0, Math.min(100, p)) + "%" })]); }
-  function money(v) { var n = el("bdi", { dir: "ltr", class: "num" }); D.countUp(n, v); return n; }
+  /* amounts hidden by default (like a banking app); the eye button reveals them for this session */
+  function hidden() { try { return sessionStorage.getItem("dafter_show_money") !== "1"; } catch (e) { return !D._showMoney; } }
+  function paint(n, anim) {
+    var v = +n.getAttribute("data-v") || 0;
+    if (hidden()) { n.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022"; n.classList.add("masked"); }
+    else { n.classList.remove("masked"); if (anim) D.countUp(n, v); else n.textContent = D.fmt(v); }
+  }
+  function mnum(v, extra) { var n = el("bdi", { dir: "ltr", class: "num mny" + (extra ? " " + extra : ""), "data-v": String(v || 0) }); paint(n, false); return n; }
+  function eyeLabel(b) { var h = hidden(); b.setAttribute("aria-label", h ? "إظهار المبالغ" : "إخفاء المبالغ"); b.setAttribute("aria-pressed", h ? "false" : "true"); b.replaceChildren(D.icon(h ? "eye" : "eyeoff", 18)); }
+  function eyeBtn(cls) {
+    var b = el("button", { type: "button", class: "icbtn eyebtn " + (cls || "") });
+    eyeLabel(b);
+    b.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      var show = hidden();
+      try { sessionStorage.setItem("dafter_show_money", show ? "1" : "0"); } catch (x) { D._showMoney = show; }
+      document.querySelectorAll(".mny").forEach(function (n) { paint(n, true); });
+      document.querySelectorAll(".eyebtn").forEach(eyeLabel);
+    });
+    return b;
+  }
+  function money(v) { return mnum(v); }
   function tileFinance(d, a) {
     var hasInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
     var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", month: "long" }).format(new Date());
@@ -83,7 +104,7 @@
     var pct = Math.round(m.spentRatio * 100), body = [el("div", { class: "mt-v" }, [money(m.actualRemaining), el("small", { text: " د.ع" })])];
     if (m.received > 0 || m.totalOut > 0) { body.push(bar(pct, "نسبة الصرف")); body.push(el("div", { class: "mt-s", text: "صرفت " + pct + "% من المستلَم" })); }
     else body.push(el("div", { class: "mt-s", text: "سجّل استلام راتبك" }));
-    return mt("fin", "#/money", "المتبقي", "money", body);
+    return el("div", { class: "mtw" }, [mt("fin", "#/money", "المتبقي", "money", body), eyeBtn("tile-eye")]);
   }
   function tileTasks(d) {
     var ts = d.tasks.filter(function (t) { return t.scheduled_date === d.today && t.status !== "dropped"; }), done = ts.filter(function (t) { return t.status === "done"; }).length;
@@ -183,14 +204,14 @@
       var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms), c = { left: m.actualRemaining, received: m.received, spent: m.totalOut, pending: m.incomeExpected }, face = el("section", { class: "face", "aria-label": "ملخص المال هذا الشهر" });
       var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", month: "long" }).format(new Date());
       face.appendChild(el("span", { class: "ribbon", "aria-hidden": "true" }));
-      face.appendChild(el("div", { class: "f-top" }, [el("span", { class: "f-label", text: "المتبقي من المستلَم · " + month }), el("a", { class: "f-link", href: "#/money" }, [document.createTextNode("التفاصيل"), D.icon("chev", 16)])]));
-      var num = el("bdi", { dir: "ltr", class: "num" }); D.countUp(num, c.left);
+      face.appendChild(el("div", { class: "f-top" }, [el("span", { class: "f-label", text: "المتبقي من المستلَم · " + month }), el("span", { class: "f-acts" }, [eyeBtn("hero-eye"), el("a", { class: "f-link", href: "#/money" }, [document.createTextNode("التفاصيل"), D.icon("chev", 16)])])]));
+      var num = mnum(c.left);
       face.appendChild(el("div", { class: "f-amt" }, [num, el("small", { text: "د.ع" })]));
       if (m.received > 0 || m.totalOut > 0) face.appendChild(el("div", { class: "hero-bar" }, [el("div", { class: "prog" }, [el("div", { style: "width:" + Math.round(m.spentRatio * 100) + "%" })]), el("div", { class: "hero-bar-l" }, [el("span", { text: "صرفت " + Math.round(m.spentRatio * 100) + "% من المستلَم" })])]));
       var days = []; for (var i = 13; i >= 0; i--) { var dd = D.addDays(d.today, -i), v = 0; d.exp.forEach(function (x) { if (x.spent_on === dd) v += +x.amount; }); days.push(v); }
       if (days.filter(function (v) { return v > 0; }).length >= 2) face.appendChild(D.spark(days, "المصروف اليومي آخر ١٤ يوماً"));
-      var pills = [el("div", { class: "pill in" }, [D.icon("down", 16), el("span", null, [el("small", { text: "مستلَم" }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(c.received) })])]), el("div", { class: "pill out" }, [D.icon("up", 16), el("span", null, [el("small", { text: "مصروف" }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(c.spent) })])])];
-      if (c.pending > 0) pills.push(el("div", { class: "pill due" }, [D.icon("clock", 16), el("span", null, [el("small", { text: "متوقَّع (غير محتسب)" }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(c.pending) })])]));
+      var pills = [el("div", { class: "pill in" }, [D.icon("down", 16), el("span", null, [el("small", { text: "مستلَم" }), mnum(c.received)])]), el("div", { class: "pill out" }, [D.icon("up", 16), el("span", null, [el("small", { text: "مصروف" }), mnum(c.spent)])])];
+      if (c.pending > 0) pills.push(el("div", { class: "pill due" }, [D.icon("clock", 16), el("span", null, [el("small", { text: "متوقَّع (غير محتسب)" }), mnum(c.pending)])]));
       face.appendChild(el("div", { class: "pills" }, pills));
       if (c.received === 0 && d.src.length) face.appendChild(el("a", { class: "f-hint", href: "#/money/income/receive", text: "سجّل استلام راتبك حتى يظهر المتبقي بدقة" }));
       var pd = a.payDay; if (pd >= 1 && pd <= 31 && (has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"))) {
