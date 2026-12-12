@@ -4,5 +4,5 @@
 window.DAFTER_CONFIG = {
   SUPABASE_URL: "https://qeqndicpzvziqgurjckz.supabase.co",       // e.g. https://xxxx.supabase.co
   SUPABASE_ANON_KEY: "sb_publishable_W9lS5zCUe9eRLkY_2Vn5DQ_eeLhT6i0",   // Project Settings > API > anon public
-  VAPID_PUBLIC_KEY: ""   // public key for phone notifications (made with tools/make-vapid-keys.html). Safe to commit. NEVER put the private key here.
+  VAPID_PUBLIC_KEY: "BCC5zQdYf7KZgPE161moFf9PElBeKBuckz-RYAo7_BeX4hCNuah1g6M2PzMlcyXorEsct-svcnPaPJwPweD4Lb8"   // public key for phone notifications (made with tools/make-vapid-keys.html). Safe to commit. NEVER put the private key here.
 };
