@@ -130,6 +130,13 @@
     sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/>',
     moon: '<path d="M19.5 14.2A7.8 7.8 0 0 1 9.8 4.5a7.8 7.8 0 1 0 9.7 9.7Z"/>',
     sparkle: '<path d="M12 4.5 13.6 10l5.4 2-5.4 2L12 19.5 10.4 14 5 12l5.4-2Z"/>', list: '<path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4.6" cy="7" r=".8" fill="currentColor"/><circle cx="4.6" cy="12" r=".8" fill="currentColor"/><circle cx="4.6" cy="17" r=".8" fill="currentColor"/>',
+    key: '<circle cx="8" cy="15" r="3.6"/><path d="m10.6 12.4 8.4-8.4M16 7l2.4 2.4M13.6 9.4l2 2"/>', download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>', logout: '<path d="M10 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H10M15 8l4 4-4 4M19 12H9.5"/>',
+    play: '<path d="M8 5.8v12.4a.8.8 0 0 0 1.2.7l9.6-6.2a.8.8 0 0 0 0-1.4L9.2 5.1A.8.8 0 0 0 8 5.8Z"/>', shield: '<path d="M12 3.5 5 6.2v5.3c0 4.2 2.8 7.4 7 9 4.2-1.6 7-4.8 7-9V6.2Z"/><path d="m9.2 12 2 2 3.6-3.8"/>',
+    building: '<path d="M4 20.5h16M6 20.5V8.5l6-4 6 4v12"/><path d="M9.5 12h.01M14.5 12h.01M9.5 16h.01M14.5 16h.01"/>', store: '<path d="M4.5 9.5 6 4.5h12l1.5 5"/><path d="M4.5 9.5a2.6 2.6 0 0 0 5 0 2.6 2.6 0 0 0 5 0 2.6 2.6 0 0 0 5 0"/><path d="M5.5 12.5v7h13v-7M10 19.5v-4h4v4"/>',
+    laptop: '<rect x="5" y="5.5" width="14" height="9.5" rx="1.6"/><path d="M3 19h18"/>', wrench: '<path d="M14.5 6.5a4 4 0 0 0 4.9 4.9l-7.9 7.9a2.1 2.1 0 0 1-3-3l7.9-7.9a4 4 0 0 0-1.9-1.9Z"/>',
+    book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14.5H6.5A1.5 1.5 0 0 0 5 20Z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19"/>', sunrise: '<path d="M7 17a5 5 0 0 1 10 0M12 5v3.5M4.6 11.6l1.5 1.5M19.4 11.6l-1.5 1.5M3 17h18M7 20.5h10"/>',
+    sunset: '<path d="M7 16.5a5 5 0 0 1 10 0M12 8.5V5M4.6 11.6l1.5 1.5M19.4 11.6l-1.5 1.5M3 16.5h18M7 20h10"/>', scissors: '<circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="m8.5 8.5 11 8.5M8.5 15.5 19.5 7"/>',
+    bolt: '<path d="m13 3.5-7 10h5l-1 7 7-10h-5Z"/>', chart: '<path d="M5 19.5V5M5 19.5h14.5M9 15.5v-4M13 15.5v-7M17 15.5V10"/>', bot: '<rect x="5" y="8" width="14" height="10.5" rx="3"/><path d="M12 8V5M9.5 13h.01M14.5 13h.01M9.5 16h5"/>', alert: '<path d="M12 4.5 3.8 18.5h16.4Z"/><path d="M12 10v4M12 16.8h.01"/>', smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c1 1.3 2.1 1.9 3.4 1.9s2.4-.6 3.4-1.9M9.3 9.8h.01M14.7 9.8h.01"/>',
     wallet: '<path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="3"/><circle cx="15.5" cy="13.5" r="1" fill="currentColor" stroke="none"/>'
   };
   D.icon = function (name, size) {

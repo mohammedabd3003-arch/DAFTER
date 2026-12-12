@@ -8,6 +8,48 @@
   var catOpts = Object.keys(D.TASKCAT).map(function (k) { return [k, D.TASKCAT[k]]; });
   var priOpts = [1, 2, 3, 4].map(function (k) { return [String(k), PRI[k]]; });
 
+
+  /* ---------- per-task reminder sheet (bell) ---------- */
+  function remindWhen(iso) { var x = new Date(iso); return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", weekday: "short", hour: "numeric", minute: "2-digit" }).format(x); }
+  D.remindSheet = function (t, done) {
+    var dlg = el("dialog", { class: "sheet", "aria-label": "تذكير بالمهمة" }), b = el("div", { class: "qs" }), pickIso = t.remind_at || null, every = t.remind_every_minutes || 0;
+    var ymd = D.now().ymd, nowMs = Date.now();
+    var picks = [["h1", "بعد ساعة", new Date(nowMs + 3600000).toISOString()], ["h3", "بعد 3 ساعات", new Date(nowMs + 3 * 3600000).toISOString()],
+      ["tonight", "الليلة 8:00 م", new Date(ymd + "T17:00:00Z").toISOString()], ["tomorrow", "باجر 9:00 ص", new Date(D.addDays(ymd, 1) + "T06:00:00Z").toISOString()]].filter(function (p) { return new Date(p[2]).getTime() > nowMs + 60000; });
+    var picked = null, custom = el("input", { type: "datetime-local", id: "rmCustom", class: "num", "aria-label": "وقت التذكير" });
+    if (pickIso) { var l = new Date(new Date(pickIso).getTime() + 3 * 3600000).toISOString().slice(0, 16); custom.value = l; picked = "custom"; }
+    var whenRow = el("div", { class: "chips", role: "group", "aria-label": "متى" }), repRow = el("div", { class: "chips", role: "group", "aria-label": "تكرار" });
+    var reps = [[0, "بدون تكرار"], [60, "كل ساعة"], [120, "كل ساعتين"], [180, "كل 3 ساعات"], [360, "كل 6 ساعات"]];
+    function chip(label, on, fn, id) { return el("button", { type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(!!on), text: label, id: id || null, onclick: fn }); }
+    function draw() {
+      whenRow.textContent = ""; repRow.textContent = "";
+      picks.forEach(function (p) { whenRow.appendChild(chip(p[1], picked === p[0], function () { picked = p[0]; pickIso = p[2]; draw(); }, "rm_" + p[0])); });
+      whenRow.appendChild(chip("وقت آخر", picked === "custom", function () { picked = "custom"; pickIso = custom.value ? new Date(custom.value + ":00+03:00").toISOString() : null; draw(); custom.focus(); }, "rm_custom"));
+      custom.style.display = picked === "custom" ? "" : "none";
+      reps.forEach(function (r) { repRow.appendChild(chip(r[1], every === r[0], function () { every = r[0]; draw(); }, "rr_" + r[0])); });
+    }
+    custom.addEventListener("input", function () { pickIso = custom.value ? new Date(custom.value + ":00+03:00").toISOString() : null; });
+    var note = el("p", { class: "muted small", id: "rmNote" });
+    function setNote(on) { note.textContent = on ? "التكرار يشتغل من الساعة 7 صباحاً حتى 10 مساءً فقط، ويتوقف إذا أنجزت المهمة." : "فعّل التنبيهات حتى توصلك التذكيرات."; }
+    setNote(true);
+    var warn = el("div", { class: "msg", id: "rmWarn", style: "display:none" }, [document.createTextNode("التنبيهات مطفية على هذا الجهاز. "), el("a", { href: "#/notifications", text: "فعّلها من هنا", onclick: function () { dlg.close(); } })]);
+    if (D.push && D.push.status) D.push.status().then(function (st) { if (st !== "on") warn.style.display = ""; });
+    var save = el("button", { class: "btn primary", type: "button", id: "rmSave", text: "احفظ التذكير", onclick: function () {
+      if (!pickIso || isNaN(new Date(pickIso).getTime())) return D.msg(b, "اختر وقت التذكير.", true);
+      if (new Date(pickIso).getTime() <= Date.now()) return D.msg(b, "الوقت اللي اخترته راح. اختر وقت جاي.", true);
+      D.db.update("tasks", t.id, { remind_at: pickIso, remind_every_minutes: every || null, remind_last_sent: null }).then(function (r) { t.remind_at = pickIso; t.remind_every_minutes = every || null; dlg.close(); D.toast("راح أذكّرك " + remindWhen(pickIso)); if (done) done(); }).catch(function (e) { D.msg(b, "ما انحفظ: " + (e && e.message || e), true); });
+    } });
+    var clear = t.remind_at ? el("button", { class: "btn quiet", type: "button", id: "rmClear", text: "إلغاء التذكير", onclick: function () {
+      D.db.update("tasks", t.id, { remind_at: null, remind_every_minutes: null }).then(function () { t.remind_at = null; t.remind_every_minutes = null; dlg.close(); D.toast("انلغى التذكير"); if (done) done(); }).catch(function (e) { D.msg(b, "ما انلغى: " + (e && e.message || e), true); });
+    } }) : null;
+    b.appendChild(el("div", { class: "qs-h" }, [el("h2", { class: "h2", text: "تذكير: " + t.title }), el("button", { class: "back", type: "button", "aria-label": "إغلاق", onclick: function () { dlg.close(); } }, [D.icon("close", 18)])]));
+    b.appendChild(el("div", { class: "stack" }, [warn, el("label", { text: "متى أذكّرك؟" }), whenRow, custom, el("label", { text: "تكرار" }), repRow, note, save, clear].filter(Boolean)));
+    dlg.appendChild(b); document.body.appendChild(dlg); dlg.addEventListener("close", function () { dlg.remove(); }); draw(); dlg.showModal();
+  };
+  function bell(t, redraw) {
+    return el("button", { class: "icbtn bell" + (t.remind_at ? " on" : ""), type: "button", "aria-label": t.remind_at ? "تذكير " + remindWhen(t.remind_at) + " — تعديل" : "أضف تذكير", "aria-pressed": String(!!t.remind_at), onclick: function () { D.remindSheet(t, redraw); } }, [D.icon("bell", 18)]);
+  }
+
   D.dailyView = function (p, q) {
     var f = q.f || "today", term = (q.s || "").trim();
     return D.db.all("tasks").then(function (all) {
@@ -35,8 +77,9 @@
         var done = t.status === "done";
         return el("li", { class: "item task" + (done ? " done" : "") }, [
           el("button", { class: "tick", type: "button", "aria-label": done ? "إلغاء الإكمال" : "إكمال", "aria-pressed": String(done), text: done ? "✓" : "", onclick: function () { D.db.update("tasks", t.id, done ? { status: "todo", completion_pct: 0 } : { status: "done", completion_pct: 100 }).then(function () { if (!done) D.toast("أحسنت ✓"); D.render(); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); } }),
-          el("a", { class: "grow", href: "#/daily/" + t.id }, [el("div", { class: "t", text: t.title }), el("div", { class: "m", text: [D.TASKCAT[t.category], PRI[t.priority], t.scheduled_date ? D.shortDate(t.scheduled_date) : "", t.status !== "todo" && t.status !== "done" ? STL[t.status] : "", t.completion_pct > 0 && !done ? t.completion_pct + "%" : ""].filter(Boolean).join(" · ") })])
-        ]);
+          el("a", { class: "grow", href: "#/daily/" + t.id }, [el("div", { class: "t", text: t.title }), el("div", { class: "m", text: [D.TASKCAT[t.category], PRI[t.priority], t.scheduled_date ? D.shortDate(t.scheduled_date) : "", t.status !== "todo" && t.status !== "done" ? STL[t.status] : "", t.completion_pct > 0 && !done ? t.completion_pct + "%" : ""].filter(Boolean).join(" · ") })]),
+          done ? null : bell(t, function () { D.render(); })
+        ].filter(Boolean));
       })));
       return w;
     });
@@ -80,6 +123,7 @@
       } }, [field("العنوان", title, "et"), field("الوصف", desc, "ed"), el("div", { class: "row2" }, [field("التصنيف", cat, "ec"), field("الأولوية", pri, "ep")]), el("div", { class: "row2" }, [field("التاريخ", date, "edt"), field("الوقت", time, "etm")]), field("الوقت المتوقع (دقيقة)", est, "ee"),
         el("div", null, [el("label", { for: "epc" }, [document.createTextNode("نسبة الإنجاز "), pv]), pct]), el("div", null, [el("label", { text: "الحالة" }), stRow]),
         el("button", { class: "btn primary", type: "submit", text: "حفظ" }),
+        el("button", { class: "btn secondary row-btn", type: "button", id: "taskRemind", onclick: function () { D.remindSheet(t, function () { D.render(); }); } }, [D.icon("bell", 20), el("span", { text: t.remind_at ? "التذكير: " + remindWhen(t.remind_at) : "أضف تذكير" })]),
         el("button", { class: "btn danger", type: "button", text: "حذف المهمة", onclick: function () { if (!W.confirm("تحذف هذه المهمة؟")) return; D.db.remove("tasks", t.id).then(function () { D.toast("انحذفت"); D.back("/daily"); }).catch(function (x) { D.msg(form, x.message, true); }); } })]);
       return el("div", { class: "page-in" }, [el("h1", { text: "تفاصيل المهمة" }), form]);
     });

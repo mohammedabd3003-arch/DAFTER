@@ -123,7 +123,7 @@
     var items = H.sort(d.tasks, d.today), shown = compact ? items.filter(function (i) { return i.s.kind !== "later" && i.s.kind !== "paused"; }).slice(0, 5) : items;
     var card = el("section", { class: "card", id: "famTasks" }, [el("div", { class: "sec-h" }, [el("h2", { class: "h2", text: "مسؤوليات البيت" }), el("a", { class: "btn quiet sm", href: "#/family/tasks", text: compact ? "كل المهام" : "" })])]);
     if (!d.tasks.length) card.appendChild(el("div", { class: "empty" }, [el("p", { text: "ما ضفت مهام بعد: ماي، كهرباء، علاج، قفل الأبواب… اختار من قائمة جاهزة أو اكتب مهمتك." }), el("a", { class: "btn primary", href: "#/family/tasks/pick", id: "famPickGo", text: "اختر من القائمة" })]));
-    else if (!shown.length) card.appendChild(el("p", { class: "muted", text: "ما في شي مستحق هسه 👌" }));
+    else if (!shown.length) card.appendChild(el("p", { class: "muted", text: "ما في شي مستحق هسه" }));
     else card.appendChild(el("ul", { class: "rows" }, shown.map(function (i) { return taskRow(i, d.today, false); })));
     return card;
   }
@@ -268,6 +268,13 @@
   };
 
   /* ---------- home card ---------- */
+  D.familyTileInfo = function (d) {
+    var f = fam(); if (!f.role) return { role: false, dismissed: !!f.dismissed };
+    var tasks = d.ht || [], today = d.today, late = tasks.filter(function (t) { return H.status(t, today).kind === "overdue"; }).length, due = tasks.filter(function (t) { return H.status(t, today).kind === "today"; }).length;
+    var weak = H.weakOf(d.fs || []).length, ex = H.examsSoon(d.fs || [], today, 14).length, now = D.now(), lines = [];
+    if (late) lines.push(late + " مهمة بيت متأخرة"); if (due) lines.push(due + " مستحقة اليوم"); if (ex) lines.push(ex + " امتحان خلال أسبوعين"); if (weak) lines.push(weak + " مادة ضعيفة");
+    return { role: true, lines: lines, late: late, reviewDue: H.reviewOpen(now.ymd, now.hour) && f.reviewed !== H.reviewWeek(now.ymd) };
+  };
   D.familyHomeCard = function (d, sec) {
     var f = fam();
     if (!f.role) {

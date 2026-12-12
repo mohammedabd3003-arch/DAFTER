@@ -1,7 +1,7 @@
 import sys
 from playwright.sync_api import sync_playwright
-def boot(p, vp, theme=None, hash="#/"):
-  b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]); ctx=b.new_context(viewport=vp, color_scheme=theme or "light"); pg=ctx.new_page()
+def boot(p, vp, theme=None, hash="#/", dsf=1):
+  b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]); ctx=b.new_context(viewport=vp, color_scheme=theme or "light", device_scale_factor=dsf); pg=ctx.new_page()
   pg.route("**/app/config.js",lambda r:r.fulfill(body='window.DAFTER_CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:""};',content_type="application/javascript"))
   pg.goto("file:///home/claude/dafter/index.html"); pg.wait_for_timeout(800)
   pg.click("button:has-text('ابدأ رحلتك')"); pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("button:has-text('طالب جامعي')")

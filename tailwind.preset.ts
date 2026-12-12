@@ -40,7 +40,12 @@ const preset: Partial<Config> = {
               "md": "var(--radius-md)",
               "lg": "var(--radius-lg)",
               "xl": "var(--radius-xl)",
-              "full": "var(--radius-full)"
+              "full": "var(--radius-full)",
+              "xs": "var(--radius-xs)",
+              "xxl": "var(--radius-xxl)",
+              "ctl": "var(--radius-ctl)",
+              "card": "var(--radius-card)",
+              "hero": "var(--radius-hero)"
       },
       fontFamily: { sans: ['var(--font-sans)'] },
       boxShadow: { card: 'var(--shadow-card)' },

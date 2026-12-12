@@ -1,7 +1,7 @@
 (function (W) {
   "use strict";
   var D = W.Dafter, el = D.el;
-  var ST = { done: ["تحقّق الهدف 🎉", "ok"], on_track: ["ماشي صح", "ok"], behind: ["متأخر شوي", "warn"], overdue: ["فات الموعد", "bad"], no_deadline: ["بدون موعد", ""] };
+  var ST = { done: ["تحقّق الهدف", "ok"], on_track: ["ماشي صح", "ok"], behind: ["متأخر شوي", "warn"], overdue: ["فات الموعد", "bad"], no_deadline: ["بدون موعد", ""] };
   function money(n) { return el("bdi", { dir: "ltr", class: "num", text: D.fmt(n) }); }
   function field(label, node, id) { return el("div", null, [el("label", { for: id || null, text: label }), node]); }
   function load() { return Promise.all([D.db.all("savings_goals"), D.db.all("savings_contributions")]); }

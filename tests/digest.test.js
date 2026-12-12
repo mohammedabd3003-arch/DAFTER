@@ -1,7 +1,7 @@
 const fs = require("fs"), H = require("../app/household.js");
 const src = fs.readFileSync(__dirname + "/../supabase/functions/send-reminders/index.ts", "utf8");
 const block = src.split("// BEGIN DIGEST")[1].split("\n").slice(1).join("\n").split("// END DIGEST")[0];
-const M = new Function(block + "; return { buildDigest, hStatus, weekStart };")();
+const M = new Function(block + "; return { buildDigest, hStatus, weekStart, nextRemind };")();
 let n = 0, f = 0; function ok(c, m) { n++; if (!c) { f++; console.log("FAIL", m); } }
 // parity with the app's household engine
 const today = "2026-12-10";
@@ -47,4 +47,29 @@ ok(M.buildDigest("review", Object.assign({}, base, { setup: { family: { role: "f
 ok(M.buildDigest("review", base, today) === null, "no role → no review");
 ok(M.buildDigest("review", Object.assign({}, base, { setup: { family: { role: "father" }, push: { review: false } } }), today) === null, "review pref off");
 ok(M.buildDigest("bogus", d1, today) === null, "unknown kind");
+
+// ---- per-task reminders + evening digest
+const B = (y, m, d, h, mi) => Date.UTC(y, m - 1, d, h - 3, mi || 0);   // Baghdad wall-clock → UTC ms
+const loc = (ms) => new Date(ms + 3 * 3600000).toISOString().slice(0, 16);
+ok(M.nextRemind(B(2026, 12, 10, 10, 0), 120) === B(2026, 12, 10, 12, 0), "repeat 2h at 10:00 → 12:00");
+ok(M.nextRemind(B(2026, 12, 10, 21, 0), 120) === B(2026, 12, 11, 7, 0), "repeat landing 23:00 → next morning 07:00 " + loc(M.nextRemind(B(2026, 12, 10, 21, 0), 120)));
+ok(M.nextRemind(B(2026, 12, 10, 21, 30), 60) === B(2026, 12, 11, 7, 0), "22:30 is night → 07:00 next day");
+ok(M.nextRemind(B(2026, 12, 10, 3, 0), 60) === B(2026, 12, 10, 7, 0), "04:00 is night → 07:00 same day");
+ok(M.nextRemind(B(2026, 12, 10, 6, 30), 30) === B(2026, 12, 10, 7, 0), "07:00 sharp is allowed");
+ok(M.nextRemind(B(2026, 12, 10, 20, 0), 120) === B(2026, 12, 11, 7, 0), "22:00 exactly is night");
+ok(M.nextRemind(B(2026, 12, 31, 21, 0), 180) === B(2027, 1, 1, 7, 0), "year rollover");
+const evBase = Object.assign({}, base, { tasks: [
+  { title: "أ", scheduled_date: today, status: "todo" }, { title: "ب", scheduled_date: "2026-12-08", status: "in_progress" },
+  { title: "ج", scheduled_date: today, status: "done" }, { title: "د", scheduled_date: "2026-12-11", status: "todo" },
+  { title: "هـ", scheduled_date: today, status: "dropped" }, { title: "و", scheduled_date: today, status: "todo", deleted_at: "x" }, { title: "ز", status: "todo" }] });
+let ev = M.buildDigest("evening", evBase, today);
+ok(ev && /عندك 2 مهام ما انجزتها/.test(ev.title) && /• أ/.test(ev.body) && /• ب/.test(ev.body) && !/ج|د|هـ|و/.test(ev.body.replace(/اضغط وراجعها\./, "")), "evening counts only open ≤ today: " + JSON.stringify(ev));
+ok(ev && ev.url === "#/daily?f=overdue", "mixed → overdue filter");
+ev = M.buildDigest("evening", Object.assign({}, base, { tasks: [{ title: "أ", scheduled_date: today, status: "todo" }] }), today);
+ok(ev && /عندك 1 مهمة/.test(ev.title) && ev.url === "#/daily?f=today", "single, today only");
+ok(M.buildDigest("evening", Object.assign({}, evBase, { setup: { push: { evening: false } } }), today) === null, "evening opt-out");
+ok(M.buildDigest("evening", Object.assign({}, base, { tasks: [{ title: "x", scheduled_date: today, status: "done" }] }), today) === null, "all done → silent");
+ok(M.buildDigest("evening", base, today) === null, "no tasks → silent");
+const many12 = Object.assign({}, base, { tasks: Array.from({ length: 12 }, (_, i) => ({ title: "m" + i, scheduled_date: today, status: "todo" })) });
+ev = M.buildDigest("evening", many12, today); ok(ev && /عندك 12 مهمة/.test(ev.title) && /و9 غيرها/.test(ev.body), "12 tasks wording + overflow line: " + (ev && ev.title));
 console.log(n - f + "/" + n + " digest checks passed"); process.exit(f ? 1 : 0);

@@ -15,7 +15,7 @@
     permission: function () { return Notification.permission; },
     ask: function () { return Notification.requestPermission(); }
   };
-  P.prefs = function () { var s = (D.state && D.state.setup && D.state.setup.push) || {}; return { morning: s.morning !== false, review: s.review !== false }; };
+  P.prefs = function () { var s = (D.state && D.state.setup && D.state.setup.push) || {}; return { morning: s.morning !== false, review: s.review !== false, evening: s.evening !== false }; };
   P.savePrefs = function (p) { D.state.setup.push = p; return D.db.saveSetup(D.state.setup, false); };
   /* → preview | ios-install | unsupported | no-key | denied | off | on */
   P.status = function () {
@@ -66,7 +66,7 @@
         if (st === "off") card.appendChild(el("button", { class: "btn primary", type: "button", id: "pushOn", text: "فعّل التنبيهات", onclick: function (e) { e.currentTarget.disabled = true; P.enable().then(function () { D.toast("انفعلت التنبيهات"); paint(); }).catch(function (x) { D.toast(String(x && x.message) === "denied" ? "ما انسمح بالتنبيهات" : D.friendly(x, "ما انفعلت")); paint(); }); } }));
         if (st === "on") {
           var pr = P.prefs();
-          [["morning", "ملخص الصباح (8:00): مهام متأخرة، مستحقة اليوم، امتحانات قريبة"], ["review", "مراجعة الأسبوع (الخميس 6:30 مساءً)"]].forEach(function (x) {
+          [["morning", "ملخص الصباح (8:00): مهام متأخرة، مستحقة اليوم، امتحانات قريبة"], ["evening", "تنبيه المساء (8:00): المهام اللي ما انجزتها"], ["review", "مراجعة الأسبوع (الخميس 6:30 مساءً)"]].forEach(function (x) {
             var cb = el("input", { type: "checkbox", id: "pp_" + x[0] }); cb.checked = pr[x[0]];
             cb.addEventListener("change", function () { var n = P.prefs(); n[x[0]] = cb.checked; P.savePrefs(n).then(function () { D.toast("انحفظ"); }).catch(function (e) { D.toast(D.friendly(e, "ما انحفظ")); }); });
             card.appendChild(el("label", { class: "chk-l" }, [cb, document.createTextNode(" " + x[1])]));

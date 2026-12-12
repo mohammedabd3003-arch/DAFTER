@@ -9,7 +9,7 @@ const val = (tok, theme) => (typeof tok.value === 'string' ? tok.value : tok.val
 const block = (theme) =>
   [...t.color.tokens, ...(t.shadow?.tokens ?? [])].map((k) => `  --${k.name}: ${val(k, theme)};`).join('\n');
 
-const staticVars = [...t.spacing.tokens, ...t.radius.tokens].map((k) => `  --${k.name}: ${k.value};`).join('\n');
+const staticVars = [...t.spacing.tokens, ...t.radius.tokens, ...(t.scale?.tokens ?? []), ...(t.motion?.tokens ?? [])].map((k) => `  --${k.name}: ${k.value};`).join('\n');
 const fonts = Object.entries(t.type.families).map(([k, v]) => `  --font-${k}: ${v};`).join('\n');
 
 const textStyles = t.type.groups

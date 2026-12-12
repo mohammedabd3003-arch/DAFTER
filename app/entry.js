@@ -82,36 +82,47 @@
 
   /* ---------- onboarding ---------- */
   var DAYS = [["sat", "السبت"], ["sun", "الأحد"], ["mon", "الاثنين"], ["tue", "الثلاثاء"], ["wed", "الأربعاء"], ["thu", "الخميس"], ["fri", "الجمعة"]];
+  var CHIP_IC = {
+    roles: { gov_employee: "building", private_employee: "briefcase", medical: "heart", student: "book", business_owner: "store", freelancer: "laptop", daily_income: "wrench", other: "sparkle" },
+    peak: { morning: "sunrise", afternoon: "sun", evening: "sunset", night: "moon" },
+    incomeKinds: { gov_salary: "building", private_salary: "briefcase", clinic: "heart", freelance: "laptop", business: "store", daily: "calendar" },
+    commitments: { rent: "house", installment: "card", debt: "swap", generator: "zap", internet: "wifi", electricity: "bolt", family: "users", house: "cart", study: "cap" },
+    areas: { food: "utensils", fuel: "fuel", home: "house", study: "book", health: "heart", family: "users", fun: "ticket", clothes: "bag" },
+    wantSave: { yes: "target" },
+    goals: { time: "clock", productivity: "bolt", study: "cap", work: "briefcase", finance: "wallet", saving: "target", spending: "scissors", sport: "heart", family: "users", habits: "sparkle" },
+    prefs: { morning: "sunrise", evening: "moon", weekly: "chart", spend: "receipt", commit: "bell", ai: "bot" }
+  };
+  function chipIcon(field, key) { var n = (CHIP_IC[field] || {})[key]; return n ? D.icon(n, 18) : null; }
   var STEPS = [
     { id: "who", title: "من أنت؟", why: "نستخدم هذا فقط لنخاطبك باسمك ونرتب لك لوحة تناسب وضعك.", fields: [
       { k: "name", type: "text", label: "اسمك", ph: "مثال: محمد" },
       { k: "age", type: "number", label: "العمر (اختياري)", opt: true },
       { k: "city", type: "text", label: "المدينة (اختياري)", opt: true },
-      { k: "roles", type: "chips", multi: true, label: "شنو وضعك؟ تكدر تختار أكثر من وحد", opts: [["gov_employee", "موظف حكومي", "🏛️"], ["private_employee", "موظف قطاع خاص", "💼"], ["medical", "طبيب أو صاحب عيادة", "🏥"], ["student", "طالب جامعي", "📚"], ["business_owner", "صاحب مشروع", "🏪"], ["freelancer", "عمل حر", "💻"], ["daily_income", "أعمال يومية", "🛠️"], ["other", "أخرى", "✨"]] }
+      { k: "roles", type: "chips", multi: true, label: "شنو وضعك؟ تكدر تختار أكثر من وحد", opts: [["gov_employee", "موظف حكومي", ""], ["private_employee", "موظف قطاع خاص", ""], ["medical", "طبيب أو صاحب عيادة", ""], ["student", "طالب جامعي", ""], ["business_owner", "صاحب مشروع", ""], ["freelancer", "عمل حر", ""], ["daily_income", "أعمال يومية", ""], ["other", "أخرى", ""]] }
     ] },
     { id: "day", title: "كيف تقضي يومك؟", why: "حتى نقترح لك أوقاتاً واقعية للمهام. كله اختياري.", fields: [
       { k: "wake", type: "time", label: "وقت الاستيقاظ", opt: true }, { k: "sleep", type: "time", label: "وقت النوم", opt: true },
       { k: "workStart", type: "time", label: "بداية الدوام أو العمل", opt: true }, { k: "workEnd", type: "time", label: "نهاية الدوام أو العمل", opt: true },
       { k: "offDays", type: "chips", multi: true, label: "أيام العطلة", opts: DAYS.map(function (d) { return [d[0], d[1], ""]; }), opt: true },
-      { k: "peak", type: "chips", label: "متى تكون أنشط؟", opts: [["morning", "الصباح", "🌅"], ["afternoon", "بعد الظهر", "☀️"], ["evening", "المساء", "🌇"], ["night", "الليل", "🌙"]], opt: true }
+      { k: "peak", type: "chips", label: "متى تكون أنشط؟", opts: [["morning", "الصباح", ""], ["afternoon", "بعد الظهر", ""], ["evening", "المساء", ""], ["night", "الليل", ""]], opt: true }
     ] },
     { id: "money", title: "وضعك المالي", why: "حتى نعرض لك الأرقام الصحيحة. ما نطلب أرقام حسابات ولا بيانات بنكية، وتكدر تتخطى أي سؤال.", fields: [
-      { k: "incomeKinds", type: "chips", multi: true, label: "من وين دخلك؟", opts: [["gov_salary", "راتب حكومي", "🏛️"], ["private_salary", "راتب خاص", "💼"], ["clinic", "دخل عيادة", "🏥"], ["freelance", "عمل حر", "💻"], ["business", "مشروع تجاري", "🏪"], ["daily", "دخل يومي أو أسبوعي", "📅"], ["none", "ما عندي دخل حالياً", "—"]], opt: true },
+      { k: "incomeKinds", type: "chips", multi: true, label: "من وين دخلك؟", opts: [["gov_salary", "راتب حكومي", ""], ["private_salary", "راتب خاص", ""], ["clinic", "دخل عيادة", ""], ["freelance", "عمل حر", ""], ["business", "مشروع تجاري", ""], ["daily", "دخل يومي أو أسبوعي", ""], ["none", "ما عندي دخل حالياً", "—"]], opt: true },
       { k: "salary", type: "number", label: "الراتب الشهري بالدينار (اختياري)", opt: true, showIf: function (a) { return has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"); } },
       { k: "payDay", type: "number", label: "يوم استلام الراتب من الشهر (1-31)", opt: true, min: 1, max: 31, showIf: function (a) { return has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"); } },
-      { k: "commitments", type: "chips", multi: true, label: "شنو عندك من التزامات؟", opts: [["rent", "إيجار", "🏠"], ["installment", "أقساط", "💳"], ["debt", "ديون", "🤝"], ["generator", "مولدة أهلية", "💡"], ["internet", "إنترنت", "📱"], ["electricity", "كهرباء", "🔌"], ["family", "التزامات عائلية", "👨‍👩‍👧‍👦"], ["house", "مصروف البيت", "🛒"], ["study", "دراسة وجامعة", "🎓"]], opt: true }
+      { k: "commitments", type: "chips", multi: true, label: "شنو عندك من التزامات؟", opts: [["rent", "إيجار", ""], ["installment", "أقساط", ""], ["debt", "ديون", ""], ["generator", "مولدة أهلية", ""], ["internet", "إنترنت", ""], ["electricity", "كهرباء", ""], ["family", "التزامات عائلية", ""], ["house", "مصروف البيت", ""], ["study", "دراسة وجامعة", ""]], opt: true }
     ] },
     { id: "spend", title: "نمط الإنفاق", why: "حتى نركّز على التصنيفات اللي تهمك.", fields: [
-      { k: "areas", type: "chips", multi: true, label: "أهم مجالات صرفك", opts: [["food", "الطعام", "🍽️"], ["fuel", "البنزين", "⛽"], ["home", "البيت", "🏠"], ["study", "الدراسة", "📚"], ["health", "الصحة", "🏥"], ["family", "العائلة", "👨‍👩‍👧‍👦"], ["fun", "الترفيه", "🎉"], ["clothes", "الملابس", "👕"]], opt: true },
+      { k: "areas", type: "chips", multi: true, label: "أهم مجالات صرفك", opts: [["food", "الطعام", ""], ["fuel", "البنزين", ""], ["home", "البيت", ""], ["study", "الدراسة", ""], ["health", "الصحة", ""], ["family", "العائلة", ""], ["fun", "الترفيه", ""], ["clothes", "الملابس", ""]], opt: true },
       { k: "tracking", type: "chips", label: "هل تسجل مصروفاتك هسه؟", opts: [["yes", "نعم", ""], ["sometimes", "أحياناً", ""], ["no", "لا", ""]], opt: true },
-      { k: "wantSave", type: "chips", label: "هل عندك هدف ادخار؟", opts: [["yes", "نعم", "🎯"], ["no", "لا", ""]], opt: true },
+      { k: "wantSave", type: "chips", label: "هل عندك هدف ادخار؟", opts: [["yes", "نعم", ""], ["no", "لا", ""]], opt: true },
       { k: "wantReduce", type: "chips", label: "تريد تقلل مصروفاتك؟", opts: [["yes", "نعم", ""], ["no", "لا", ""]], opt: true }
     ] },
     { id: "goals", title: "شنو تريد تغيّر بحياتك؟", why: "اختر اللي يهمك، وتكدر تغيّره بعدين.", fields: [
-      { k: "goals", type: "chips", multi: true, label: "أهدافك", opts: [["time", "تنظيم الوقت", "⏱️"], ["productivity", "زيادة الإنتاجية", "⚡"], ["study", "النجاح بالدراسة", "🎓"], ["work", "تطوير العمل", "💼"], ["finance", "تحسين وضعي المالي", "💰"], ["saving", "الادخار", "🏦"], ["spending", "تقليل المصروفات", "✂️"], ["sport", "الرياضة", "🏃"], ["family", "تنظيم الحياة العائلية", "👨‍👩‍👧‍👦"], ["habits", "بناء عادات جديدة", "🌱"]], opt: true }
+      { k: "goals", type: "chips", multi: true, label: "أهدافك", opts: [["time", "تنظيم الوقت", ""], ["productivity", "زيادة الإنتاجية", ""], ["study", "النجاح بالدراسة", ""], ["work", "تطوير العمل", ""], ["finance", "تحسين وضعي المالي", ""], ["saving", "الادخار", ""], ["spending", "تقليل المصروفات", ""], ["sport", "الرياضة", ""], ["family", "تنظيم الحياة العائلية", ""], ["habits", "بناء عادات جديدة", ""]], opt: true }
     ] },
     { id: "prefs", title: "كيف تحب يدير دَفترك يومك؟", why: "هذي تفضيلات تُحفظ الآن. التذكيرات والتقارير نفسها تتفعّل بمراحل لاحقة، ولن ننبّهك بشي قبل ما نبنيه.", fields: [
-      { k: "prefs", type: "chips", multi: true, label: "اختر اللي يناسبك", opts: [["morning", "تذكير صباحي", "🌅"], ["evening", "مراجعة نهاية اليوم", "🌙"], ["weekly", "تقرير أسبوعي", "📊"], ["spend", "متابعة المصروفات", "🧾"], ["commit", "تنبيهات الالتزامات", "🔔"], ["ai", "مساعد يقترح تنظيم اليوم", "🤖"]], opt: true }
+      { k: "prefs", type: "chips", multi: true, label: "اختر اللي يناسبك", opts: [["morning", "تذكير صباحي", ""], ["evening", "مراجعة نهاية اليوم", ""], ["weekly", "تقرير أسبوعي", ""], ["spend", "متابعة المصروفات", ""], ["commit", "تنبيهات الالتزامات", ""], ["ai", "مساعد يقترح تنظيم اليوم", ""]], opt: true }
     ] }
   ];
   function has(a, v) { return Array.isArray(a) && a.indexOf(v) !== -1; }
@@ -148,7 +159,7 @@
                 if (f.multi) { var cur = (ans[f.k] || []).slice(), i = cur.indexOf(o[0]); if (i >= 0) cur.splice(i, 1); else cur.push(o[0]); ans[f.k] = cur; }
                 else ans[f.k] = ans[f.k] === o[0] ? undefined : o[0];
                 build();
-              } }, [o[2] ? el("span", { "aria-hidden": "true", text: o[2] + " " }) : null, document.createTextNode(o[1])]));
+              } }, [chipIcon(f.k, o[0]), document.createTextNode(o[1])]));
             });
             wrap.appendChild(g);
           } else {

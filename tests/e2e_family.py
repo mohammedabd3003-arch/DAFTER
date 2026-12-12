@@ -61,7 +61,7 @@ with sync_playwright() as p:
     pg.click("[data-status=work]"); pg.wait_for_timeout(500); ok(name+" work links to money", pg.locator("a[href='#/money']").count()>=1)
     # home card with role
     pg.evaluate("h=>location.hash=h","#/"); pg.wait_for_timeout(700)
-    ok(name+" home family summary", pg.locator(".blk.family").count()==1 and pg.locator("#homeFamStart").count()==0)
+    ok(name+" home family summary", pg.locator(".t-family").count()==1 and pg.locator("#homeFamStart").count()==0)
     pg.screenshot(path="/tmp/fam_%s_home.png"%name)
     ok(name+" no page errors", not errs)
     if errs: print(errs)

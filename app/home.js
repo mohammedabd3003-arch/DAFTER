@@ -1,8 +1,9 @@
 (function (W) {
   "use strict";
   var D = W.Dafter, el = D.el;
-  var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight"];
-  var SECTIONS = [["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من دَفتر"]];
+  var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight", "finance", "overview", "family"];
+  var TILE4 = [["goals", "أهدافي"], ["safe", "تكدر تصرف اليوم"], ["upcoming", "القادم هذا الأسبوع"]];
+  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من دَفتر"]];
   D.SECTIONS = SECTIONS;
   var CATL = { work: "عمل", study: "دراسة", home: "منزل", family: "عائلة", health: "صحة", projects: "مشاريع", personal: "شخصي" };
   D.TASKCAT = CATL;
@@ -52,11 +53,11 @@
     var st = D.state, a = st.setup.answers || {}, name = st.name || a.name || "";
     return load().then(function (d) {
       var wrap = el("div", { class: "page-in" });
-      wrap.appendChild(el("header", { class: "hello" }, [el("div", { class: "av", "aria-hidden": "true", text: (name || "د").trim().charAt(0) }), el("div", null, [el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : "") + " "), el("span", { class: "wave", "aria-hidden": "true", text: "👋" })]), el("p", { class: "muted", text: "خلّينا نشوف شنو صار بيومك" })]), ringEl(D.fin.dayProgress(d.tasks, d.today)), el("span", { class: "date num", text: D.arDate() })]));
+      wrap.appendChild(el("header", { class: "hello" }, [el("div", { class: "av", "aria-hidden": "true", text: (name || "د").trim().charAt(0) }), el("div", null, [el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : ""))]), el("p", { class: "muted", text: "خلّينا نشوف شنو صار بيومك" })]), ringEl(D.fin.dayProgress(d.tasks, d.today)), el("span", { class: "date num", text: D.arDate() })]));
       if (!st.done) wrap.appendChild(el("div", { class: "msg" }, [document.createTextNode("إعداد دفترك لسه ما اكتمل. "), el("a", { href: "#/account", text: "كمّله من حسابي" })]));
       wrap.appendChild(smartBar());
       var cfg = (st.setup.dashboard) || {}, hidden = cfg.hidden || DEFAULT_HIDDEN, order = (cfg.order && cfg.order.length ? cfg.order : SECTIONS.map(function (s) { return s[0]; }));
-      SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) order.push(s[0]); });
+      SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else order.push(s[0]); } });
       var n = 0, bento = el("div", { class: "bento" }); wrap.appendChild(bento);
       order.forEach(function (id) {
         if (hidden.indexOf(id) >= 0 || !B[id]) return;
@@ -67,7 +68,59 @@
     });
   };
 
+  /* ---------- top tiles: finance / tasks / family / user's pick ---------- */
+  function mt(cls, href, label, icon, body, id) {
+    var attrs = { class: "mt " + cls, href: href }; if (id) attrs.id = id;
+    return el("a", attrs, [el("span", { class: "mt-h" }, [el("span", { class: "mt-i", "aria-hidden": "true" }, [D.icon(icon, 16)]), el("span", { class: "mt-l", text: label })])].concat(body));
+  }
+  function bar(p, lbl) { return el("div", { class: "mt-bar", role: "progressbar", "aria-valuenow": String(p), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": lbl }, [el("i", { style: "width:" + Math.max(0, Math.min(100, p)) + "%" })]); }
+  function money(v) { var n = el("bdi", { dir: "ltr", class: "num" }); D.countUp(n, v); return n; }
+  function tileFinance(d, a) {
+    var hasInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
+    var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", month: "long" }).format(new Date());
+    if (!hasInfo) return mt("fin", "#/money", "المالية", "money", [el("div", { class: "mt-v small-v", text: "ابدأ بإضافة دخلك" }), el("div", { class: "mt-s", text: "راتبك ومصاريفك بمكان واحد" })]);
+    var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms);
+    var pct = Math.round(m.spentRatio * 100), body = [el("div", { class: "mt-v" }, [money(m.actualRemaining), el("small", { text: " د.ع" })])];
+    if (m.received > 0 || m.totalOut > 0) { body.push(bar(pct, "نسبة الصرف")); body.push(el("div", { class: "mt-s", text: "صرفت " + pct + "% من المستلَم" })); }
+    else body.push(el("div", { class: "mt-s", text: "سجّل استلام راتبك" }));
+    return mt("fin", "#/money", "المتبقي", "money", body);
+  }
+  function tileTasks(d) {
+    var ts = d.tasks.filter(function (t) { return t.scheduled_date === d.today && t.status !== "dropped"; }), done = ts.filter(function (t) { return t.status === "done"; }).length;
+    var left = ts.filter(isOpen).sort(function (x, y) { return (x.scheduled_time || "99") < (y.scheduled_time || "99") ? -1 : (x.priority - y.priority); });
+    if (!ts.length) return mt("task", "#/daily", "مهام اليوم", "daily", [el("div", { class: "mt-v small-v", text: "اليوم فاضي" }), el("div", { class: "mt-s", text: "أضف مهمة" })]);
+    return mt("task", "#/daily", "مهام اليوم", "daily", [el("div", { class: "mt-v" }, [el("bdi", { dir: "ltr", class: "num", text: done + "/" + ts.length })]), bar(Math.round(done * 100 / ts.length), "إنجاز اليوم"), el("div", { class: "mt-s", text: left.length ? "التالي: " + left[0].title : "خلّصت كلشي" })]);
+  }
+  function tileFamily(d) {
+    var f = D.familyTileInfo ? D.familyTileInfo(d) : { role: false };
+    if (!f.role) return mt("fam", "#/family", "عائلتي", "users", [el("div", { class: "mt-v small-v", text: "رتّب البيت والدراسة" }), el("div", { class: "mt-s", text: "ابدأ" })], "homeFamStart");
+    var head = f.reviewDue ? "وقت مراجعة الأسبوع" : f.lines.length ? f.lines[0] : "كلشي مرتب";
+    return mt("fam t-family", f.reviewDue ? "#/family/review" : "#/family", "عائلتي", "users", [el("div", { class: "mt-v small-v", text: head }), el("div", { class: "mt-s", text: f.lines.length > 1 ? "و" + (f.lines.length - 1) + " غيرها" : "افتح عائلتي" })]);
+  }
+  function tileSafe(d, a) {
+    var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms), day = +d.today.slice(8), ts = 0, ds = {}, tot = 0;
+    d.exp.forEach(function (x) { if (String(x.spent_on).slice(0, 7) === d.ms.slice(0, 7) && x.spent_on < d.today) { ds[x.spent_on] = 1; tot += +x.amount; } if (x.spent_on === d.today) ts += +x.amount; });
+    var r = D.fin.safeToSpendToday(m, { today: d.today, payDay: +a.payDay || 0, todaySpent: ts, avgDaily: day > 1 ? tot / (day - 1) : 0, daysWithSpend: Object.keys(ds).length });
+    if (r.status === "no_income") return mt("safe", "#/money/income/receive", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v small-v", text: "سجّل راتبك" }), el("div", { class: "mt-s", text: "حتى أحسبها لك" })]);
+    return mt("safe " + r.status, "#/money", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v" }, [money(Math.max(0, r.perDay)), el("small", { text: " د.ع" })]), el("div", { class: "mt-s", text: r.status === "ok" ? "ماشي زين" : r.status === "caution" ? "انتبه، صرفك اليوم عالي" : "التزاماتك أكبر من المتبقي" })]);
+  }
+  function tileGoals(d) {
+    var list = (d.sg || []).map(function (g) { return { g: g, p: D.fin.goalProgress(g, d.sc, d.today) }; }).filter(function (x) { return x.p.status !== "done"; });
+    if (!list.length) return mt("goal", "#/goals", "أهدافي", "target", [el("div", { class: "mt-v small-v", text: "ما عندك هدف" }), el("div", { class: "mt-s", text: "أضف هدف ادخار" })]);
+    var x = list[0];
+    return mt("goal", "#/goals/" + x.g.id, "أهدافي", "target", [el("div", { class: "mt-v" }, [el("bdi", { dir: "ltr", class: "num", text: x.p.pct + "%" })]), bar(x.p.pct, "تقدّم الهدف"), el("div", { class: "mt-s", text: x.g.name })]);
+  }
+  function tileUpcoming(d) {
+    var t1 = D.addDays(d.today, 1), t7 = D.addDays(d.today, 7);
+    var n = d.tasks.filter(function (t) { return isOpen(t) && t.scheduled_date >= t1 && t.scheduled_date <= t7; }).length + d.inc.filter(function (x) { return (x.status === "expected" || x.status === "due") && x.expected_date >= d.today && x.expected_date <= t7; }).length;
+    return mt("up", "#/calendar", "القادم هذا الأسبوع", "calendar", [el("div", { class: "mt-v" }, [el("bdi", { dir: "ltr", class: "num", text: String(n) })]), el("div", { class: "mt-s", text: n ? "مهمة أو دخل متوقَّع" : "ما عندك شي قريب" })]);
+  }
+
   var B = {
+    tiles: function (d, a, st) {
+      var t4 = ((st.setup.dashboard || {}).tile4) || "goals", fn = { goals: tileGoals, safe: function (x) { return tileSafe(x, a); }, upcoming: tileUpcoming }[t4] || tileGoals;
+      return el("section", { class: "tiles span2", "aria-label": "ملخص سريع" }, [tileFinance(d, a), tileTasks(d), tileFamily(d), fn(d)]);
+    },
     overview: function (d, a) {
       var todays = d.tasks.filter(function (t) { return t.scheduled_date === d.today && t.status !== "dropped"; });
       var done = todays.filter(function (t) { return t.status === "done"; }).length, left = todays.filter(isOpen).sort(function (x, y) { return x.priority - y.priority; });
@@ -213,13 +266,15 @@
   /* customize page */
   D.customizeView = function () {
     var st = D.state, cfg = st.setup.dashboard || {};
-    var order = (cfg.order && cfg.order.length ? cfg.order.slice() : SECTIONS.map(function (s) { return s[0]; })); SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) order.push(s[0]); });
-    var hidden = (cfg.hidden || DEFAULT_HIDDEN).slice();
+    var order = (cfg.order && cfg.order.length ? cfg.order.slice() : SECTIONS.map(function (s) { return s[0]; })); SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else order.push(s[0]); } });
+    var hidden = (cfg.hidden || DEFAULT_HIDDEN).slice(), tile4 = cfg.tile4 || "goals";
     var label = {}; SECTIONS.forEach(function (s) { label[s[0]] = s[1]; });
     var box = el("div", { class: "page-in" });
-    function save() { st.setup.dashboard = { order: order, hidden: hidden }; return D.db.saveSetup(st.setup, false).then(function () { D.toast("انحفظ الترتيب"); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); }
+    function save() { st.setup.dashboard = { order: order, hidden: hidden, tile4: tile4 }; return D.db.saveSetup(st.setup, false).then(function () { D.toast("انحفظ الترتيب"); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); }
     function draw() {
       box.textContent = ""; box.appendChild(el("h1", { text: "تخصيص الرئيسية" })); box.appendChild(el("p", { class: "muted", text: "أخفِ أو أظهر الأقسام ورتّبها. بعض الأقسام ما تظهر إلا إذا كانت عندك بيانات لها." }));
+      box.appendChild(el("h2", { class: "h2", text: "المربع الرابع بالأعلى" }));
+      box.appendChild(el("div", { class: "chips", role: "group", "aria-label": "اختر المربع الرابع" }, TILE4.map(function (o) { return el("button", { type: "button", class: "chip" + (tile4 === o[0] ? " on" : ""), "aria-pressed": String(tile4 === o[0]), text: o[1], onclick: function () { tile4 = o[0]; save(); draw(); } }); })));
       var ul = el("ul", { class: "list" });
       order.forEach(function (id, i) {
         var on = hidden.indexOf(id) < 0;

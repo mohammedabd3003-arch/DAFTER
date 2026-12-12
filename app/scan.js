@@ -166,7 +166,7 @@
         var hasWarn = rec.warnings.filter(function (w) { return WARN[w]; });
         if (pages.length) { var th = el("div", { class: "scan-pages sm" }); pages.forEach(function (pg, i) { th.appendChild(el("img", { src: pg.url, alt: "صفحة " + (i + 1) })); }); root.appendChild(th); }
         var dupBox = el("div"); root.appendChild(dupBox);
-        var warn = el("div", { class: "scan-warn", role: "status" }); hasWarn.forEach(function (w) { warn.appendChild(el("p", { text: "⚠ " + WARN[w] })); }); rec.warnings.forEach(function (w) { if (/^currency_/.test(w)) warn.appendChild(el("p", { text: "⚠ العملة بالفاتورة (" + w.slice(9) + ") مو دينار. المبلغ لازم يكون بالدينار." })); if (/^date_/.test(w) && !WARN[w]) warn.appendChild(el("p", { text: "⚠ تأكد من التاريخ." })); });
+        var warn = el("div", { class: "scan-warn", role: "status" }); hasWarn.forEach(function (w) { warn.appendChild(el("p", { text: WARN[w] })); }); rec.warnings.forEach(function (w) { if (/^currency_/.test(w)) warn.appendChild(el("p", { text: "⚠ العملة بالفاتورة (" + w.slice(9) + ") مو دينار. المبلغ لازم يكون بالدينار." })); if (/^date_/.test(w) && !WARN[w]) warn.appendChild(el("p", { text: "⚠ تأكد من التاريخ." })); });
         if (warn.children.length) root.appendChild(warn);
 
         f.total = el("input", { id: "scTotal", class: "num", type: "text", inputmode: "numeric", value: rec.total ? D.fmt(rec.total) : "", placeholder: "0" });
@@ -207,7 +207,7 @@
         function cur() { var t = Number(f.total.value.replace(/,/g, "")) || 0; return { store: f.store.value.trim(), date: f.date.value, total: t, serial: f.serial.value.trim() || null, fileHash: pages[0] && pages[0].fileHash, imageHash: pages[0] && pages[0].imageHash }; }
         function refresh() {
           dup = R.checkDuplicate(cur(), existing); dupBox.textContent = "";
-          if (dup.level !== "none") dupBox.appendChild(el("div", { class: "scan-warn dup-" + dup.level, role: "alert" }, [el("p", { text: (dup.level === "exact" ? "⛔ " : "⚠ ") + DUP[dup.level] }), dup.match ? el("a", { href: "#/money/expenses/" + dup.match.id, text: "افتح المصروف المسجّل" }) : null].filter(Boolean)));
+          if (dup.level !== "none") dupBox.appendChild(el("div", { class: "scan-warn dup-" + dup.level, role: "alert" }, [el("p", { text: DUP[dup.level] }), dup.match ? el("a", { href: "#/money/expenses/" + dup.match.id, text: "افتح المصروف المسجّل" }) : null].filter(Boolean)));
           overRow.hidden = dup.level !== "exact"; if (dup.level !== "exact") override.checked = false;
         }
         refresh();

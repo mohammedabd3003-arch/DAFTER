@@ -1,7 +1,7 @@
 // DAFTER | send-reminders — sends phone notifications (Web Push). Runs from Supabase Cron.
 // Secrets needed (Edge Functions → Secrets): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:you@example.com), CRON_SECRET.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically. "Verify JWT" must be OFF; the x-cron-secret header protects it.
-// Calls: ?kind=morning (daily 08:00 Baghdad) | ?kind=review (Thursday 18:30 Baghdad) | ?kind=test (sends one test message) | add &dry=1 to preview without sending.
+// Calls: ?kind=morning (daily 08:00 Baghdad) | ?kind=evening (daily 20:00 Baghdad: unfinished tasks) | ?kind=tick (every 5 min: per-task reminders) | ?kind=review (Thursday 18:30 Baghdad) | ?kind=test (sends one test message) | add &dry=1 to preview without sending.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -19,11 +19,27 @@ function hStatus(t, today) {
   return { kind: d < 0 ? "overdue" : d === 0 ? "today" : "later", days: d };
 }
 function when(n) { return n === 0 ? "اليوم" : n === 1 ? "باجر" : "بعد " + n + " أيام"; }
+// Reminder repeat: next fire = now + every minutes, but never at night (22:00–07:00 Baghdad, UTC+3) — then it waits for 07:00.
+function nextRemind(nowMs, everyMin) {
+  var next = nowMs + everyMin * 60000, local = next + 3 * 3600000, day = Math.floor(local / 86400000), h = (local % 86400000) / 3600000;
+  if (h >= 22) return (day + 1) * 86400000 + 7 * 3600000 - 3 * 3600000;
+  if (h < 7) return day * 86400000 + 7 * 3600000 - 3 * 3600000;
+  return next;
+}
 function buildDigest(kind, d, today) {
   var setup = d.setup || {}, prefs = setup.push || {}, fam = setup.family || {};
   if (kind === "review") {
     if (prefs.review === false || !fam.role || dow(today) !== 4 || fam.reviewed === weekStart(today)) return null;
     return { title: "مراجعة الأسبوع", body: "كيف راح الأسبوع؟ دقيقتين نراجع الأولاد وشغل البيت.", url: "#/family/review", tag: "dafter-review" };
+  }
+  if (kind === "evening") {
+    if (prefs.evening === false) return null;
+    var left = (d.tasks || []).filter(function (t) { return !t.deleted_at && (t.status === "todo" || t.status === "in_progress") && t.scheduled_date && t.scheduled_date <= today; });
+    if (!left.length) return null;
+    var onlyToday = left.every(function (t) { return t.scheduled_date === today; });
+    var nm = left.slice(0, 3).map(function (t) { return "• " + (t.title || "مهمة"); });
+    if (left.length > 3) nm.push("… و" + (left.length - 3) + " غيرها");
+    return { title: "عندك " + left.length + (left.length === 1 ? " مهمة" : left.length <= 10 ? " مهام" : " مهمة") + " ما انجزتها", body: nm.join("\n") + "\nاضغط وراجعها.", url: onlyToday ? "#/daily?f=today" : "#/daily?f=overdue", tag: "dafter-evening" };
   }
   if (kind !== "morning" || prefs.morning === false) return null;
   var lines = [], tasks = (d.household || []).filter(function (t) { return !t.deleted_at; }).map(function (t) { return { t: t, s: hStatus(t, today) }; });
@@ -70,6 +86,29 @@ Deno.serve(async (req) => {
   if (subsRes.error) return json({ error: subsRes.error.message }, 500);
   const byUser: Record<string, any[]> = {};
   for (const s of subsRes.data || []) (byUser[s.user_id] ||= []).push(s);
+  if (kind === "tick") {
+    const nowMs = Date.now(), nowIso = new Date(nowMs).toISOString();
+    const due = await sb.from("tasks").select("id,user_id,title,status,remind_every_minutes").is("deleted_at", null).not("remind_at", "is", null).lte("remind_at", nowIso).limit(200);
+    if (due.error) return json({ error: due.error.message }, 500);
+    const o = { kind, due: (due.data || []).length, sent: 0, cleared: 0, skipped: 0, removed: 0, failed: 0, preview: [] as unknown[] };
+    for (const t of due.data || []) {
+      if (t.status !== "todo" && t.status !== "in_progress") { if (!dry) await sb.from("tasks").update({ remind_at: null }).eq("id", t.id); o.cleared++; continue; }
+      const subs = byUser[t.user_id] || [];
+      if (!subs.length) { o.skipped++; continue; }
+      const payload = { title: "تذكير بمهمة", body: t.title || "مهمة", url: "#/daily/" + t.id, tag: "dafter-task-" + t.id };
+      if (dry) { o.preview.push(payload); continue; }
+      let ok = 0;
+      for (const s of subs) {
+        try { await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(payload), { TTL: 3600 }); ok++; o.sent++; }
+        catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) { await sb.from("push_subscriptions").delete().eq("id", s.id); o.removed++; } else o.failed++; }
+      }
+      if (ok > 0) {
+        const next = t.remind_every_minutes ? new Date(nextRemind(nowMs, +t.remind_every_minutes)).toISOString() : null;
+        await sb.from("tasks").update({ remind_at: next, remind_last_sent: nowIso }).eq("id", t.id);
+      }
+    }
+    return json(o);
+  }
   const out = { kind, today, users: 0, sent: 0, skipped: 0, removed: 0, failed: 0, preview: [] as unknown[] };
   for (const uid of Object.keys(byUser)) {
     out.users++;
