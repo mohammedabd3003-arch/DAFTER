@@ -16,19 +16,29 @@
     var ymd = D.now().ymd, nowMs = Date.now();
     var picks = [["h1", "بعد ساعة", new Date(nowMs + 3600000).toISOString()], ["h3", "بعد 3 ساعات", new Date(nowMs + 3 * 3600000).toISOString()],
       ["tonight", "الليلة 8:00 م", new Date(ymd + "T17:00:00Z").toISOString()], ["tomorrow", "باجر 9:00 ص", new Date(D.addDays(ymd, 1) + "T06:00:00Z").toISOString()]].filter(function (p) { return new Date(p[2]).getTime() > nowMs + 60000; });
-    var picked = null, custom = el("input", { type: "datetime-local", id: "rmCustom", class: "num", "aria-label": "وقت التذكير" });
-    if (pickIso) { var l = new Date(new Date(pickIso).getTime() + 3 * 3600000).toISOString().slice(0, 16); custom.value = l; picked = "custom"; }
+    var picked = null, dayPick = "today", autoTom = false, timeIn = el("input", { type: "time", id: "rmTime", class: "num", "aria-label": "ساعة التذكير" }), resolved = el("p", { class: "muted small", id: "rmResolved", "aria-live": "polite" }), dayRow = el("div", { class: "chips", role: "group", "aria-label": "اليوم" });
+    var custom = el("div", { class: "stack", id: "rmCustomBox" }, [el("label", { for: "rmTime", text: "الساعة (مثلاً 1:55 م)" }), timeIn, dayRow, resolved]);
+    if (pickIso) { var l = new Date(new Date(pickIso).getTime() + 3 * 3600000).toISOString(); timeIn.value = l.slice(11, 16); dayPick = l.slice(0, 10) === ymd ? "today" : "tom"; picked = "custom"; resolved.textContent = "راح أذكّرك " + remindWhen(pickIso); }
+    function resolveCustom() {
+      if (!timeIn.value) { pickIso = null; resolved.textContent = ""; return; }
+      var ms = new Date((dayPick === "tom" ? D.addDays(ymd, 1) : ymd) + "T" + timeIn.value + ":00+03:00").getTime();
+      if (ms <= Date.now() + 60000 && dayPick === "today") { dayPick = "tom"; autoTom = true; ms = new Date(D.addDays(ymd, 1) + "T" + timeIn.value + ":00+03:00").getTime(); }
+      pickIso = new Date(ms).toISOString(); resolved.textContent = "راح أذكّرك " + remindWhen(pickIso);
+    }
     var whenRow = el("div", { class: "chips", role: "group", "aria-label": "متى" }), repRow = el("div", { class: "chips", role: "group", "aria-label": "تكرار" });
     var reps = [[0, "بدون تكرار"], [60, "كل ساعة"], [120, "كل ساعتين"], [180, "كل 3 ساعات"], [360, "كل 6 ساعات"]];
     function chip(label, on, fn, id) { return el("button", { type: "button", class: "chip" + (on ? " on" : ""), "aria-pressed": String(!!on), text: label, id: id || null, onclick: fn }); }
     function draw() {
       whenRow.textContent = ""; repRow.textContent = "";
       picks.forEach(function (p) { whenRow.appendChild(chip(p[1], picked === p[0], function () { picked = p[0]; pickIso = p[2]; draw(); }, "rm_" + p[0])); });
-      whenRow.appendChild(chip("وقت آخر", picked === "custom", function () { picked = "custom"; pickIso = custom.value ? new Date(custom.value + ":00+03:00").toISOString() : null; draw(); custom.focus(); }, "rm_custom"));
+      whenRow.appendChild(chip("حدد الساعة", picked === "custom", function () { picked = "custom"; resolveCustom(); draw(); timeIn.focus(); }, "rm_custom"));
       custom.style.display = picked === "custom" ? "" : "none";
+      dayRow.textContent = "";
+      dayRow.appendChild(chip("اليوم", dayPick === "today", function () { dayPick = "today"; autoTom = false; resolveCustom(); draw(); }, "rmDay_today"));
+      dayRow.appendChild(chip("باجر", dayPick === "tom", function () { dayPick = "tom"; autoTom = false; resolveCustom(); draw(); }, "rmDay_tom"));
       reps.forEach(function (r) { repRow.appendChild(chip(r[1], every === r[0], function () { every = r[0]; draw(); }, "rr_" + r[0])); });
     }
-    custom.addEventListener("input", function () { pickIso = custom.value ? new Date(custom.value + ":00+03:00").toISOString() : null; });
+    timeIn.addEventListener("input", function () { if (autoTom) { dayPick = "today"; autoTom = false; } resolveCustom(); draw(); });
     var note = el("p", { class: "muted small", id: "rmNote" });
     function setNote(on) { note.textContent = on ? "التكرار يشتغل من الساعة 7 صباحاً حتى 10 مساءً فقط، ويتوقف إذا أنجزت المهمة." : "فعّل التنبيهات حتى توصلك التذكيرات."; }
     setNote(true);
