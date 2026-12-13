@@ -256,6 +256,8 @@
     var keys = [], re = new RegExp("^" + pattern.replace(/:([a-z]+)/g, function (_, k) { keys.push(k); return "([^/]+)"; }) + "$");
     routes.push({ re: re, keys: keys, def: def });
   };
+  /* where a freshly saved task shows up: its own list filter, so the person sees it right away */
+  D.taskListFor = function (ymd) { var today = D.now().ymd; if (!ymd) return "/daily?f=all"; return ymd === today ? "/daily?f=today" : ymd > today ? "/daily?f=soon" : "/daily?f=overdue"; };
   D.go = function (h) { if (location.hash === "#" + h) D.render(); else location.hash = h; };
   D.back = function (fallback) { if (navCount > 1) history.back(); else D.go(fallback || "/"); };
   D.parse = function () {

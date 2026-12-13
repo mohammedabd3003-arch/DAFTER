@@ -106,7 +106,7 @@
     var form = el("form", { class: "stack", onsubmit: function (e) {
       e.preventDefault(); if (!title.value.trim()) return D.msg(form, "اكتب عنوان المهمة.", true);
       D.db.insert("tasks", { title: title.value.trim(), description: desc.value.trim() || null, category: cat.value, priority: +pri.value, scheduled_date: date.value || null, scheduled_time: time.value || null, estimated_minutes: est.value ? +est.value : null })
-        .then(function (t) { try { sessionStorage.removeItem(key); } catch (e) {} D.toast("انحفظت المهمة"); D.go("/daily/" + t.id); }).catch(function (x) { D.msg(form, "ما انحفظت: " + x.message, true); });
+        .then(function (t) { try { sessionStorage.removeItem(key); } catch (e) {} D.toast("تم حفظ مهمة جديدة"); D.go(D.taskListFor(date.value)); }).catch(function (x) { D.msg(form, "ما انحفظت: " + x.message, true); });
     } }, [field("العنوان", title, "tt"), field("الوصف (اختياري)", desc, "td"), el("div", { class: "row2" }, [field("التصنيف", cat, "tc"), field("الأولوية", pri, "tp")]), el("div", { class: "row2" }, [field("التاريخ", date, "tdt"), field("الوقت (اختياري)", time, "ttm")]), field("الوقت المتوقع بالدقائق (اختياري)", est, "te"), el("button", { class: "btn primary", type: "submit", text: "حفظ المهمة" })]);
     form.addEventListener("input", function () { try { sessionStorage.setItem(key, JSON.stringify({ t: title.value, d: desc.value, c: cat.value, p: pri.value, dt: date.value, tm: time.value, e: est.value })); } catch (e) {} });
     return el("div", { class: "page-in" }, [el("h1", { text: "مهمة جديدة" }), form]);

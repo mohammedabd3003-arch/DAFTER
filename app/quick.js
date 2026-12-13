@@ -39,10 +39,10 @@
       di.addEventListener("change", function () { state.date = di.value; paint(); }); paint();
       return el("div", null, [el("label", { text: "التاريخ" }), chips, el("div", { style: "margin-top:8px" }, [di])]);
     }
-    function success(text, amt) {
+    function success(text, amt, go) {
       body.textContent = "";
       body.appendChild(el("div", { class: "ok" }, [el("div", { class: "ok-mark" }, [D.icon("check", 34)]), el("h2", { class: "h2", text: text }), amt ? el("bdi", { dir: "ltr", class: "amt num", text: D.fmt(amt) + " د.ع" }) : null]));
-      setTimeout(function () { try { dlg.close(); } catch (e) {} D.render(); }, D.reduceMotion() ? 200 : 1000);
+      setTimeout(function () { try { dlg.close(); } catch (e) {} if (go) D.go(go); else D.render(); }, D.reduceMotion() ? 200 : 1000);
     }
 
     function expense(host, cats) {
@@ -100,7 +100,7 @@
       var t = el("input", { type: "text", placeholder: "شنو المهمة؟", "aria-label": "عنوان المهمة" });
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ المهمة", onclick: function () {
         if (!t.value.trim()) return D.msg(host, "اكتب عنوان المهمة.", true); save.disabled = true;
-        D.db.insert("tasks", { title: t.value.trim(), scheduled_date: state.date || null }).then(function () { success("تم حفظ المهمة"); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظت: " + x.message, true); });
+        D.db.insert("tasks", { title: t.value.trim(), scheduled_date: state.date || null }).then(function () { success("تم حفظ مهمة جديدة", null, D.taskListFor(state.date)); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظت: " + x.message, true); });
       } });
       [el("div", null, [el("label", { text: "العنوان" }), t]), dateRow(), save].forEach(function (n) { host.appendChild(n); });
       setTimeout(function () { t.focus(); }, 40);
