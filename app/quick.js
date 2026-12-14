@@ -65,11 +65,13 @@
       var sf = el("form", { class: "smart", onsubmit: function (e) {
         e.preventDefault(); if (!smart.value.trim()) return;
         var p = W.DafterParse.parseEntry(smart.value.trim(), D.now().ymd); hint.textContent = "";
-        if (p.intent === "income") { tab = "income"; opts.amount = p.amount; return draw(cats, SRC); }
+        if (p.intent === "income") { tab = "income"; opts.amount = p.amount ? D.amount.compound(W.DafterParse.normalize(smart.value), p.amount) : p.amount; return draw(cats, SRC); }
         if (p.intent === "saving_goal" || p.intent === "appointment") return D.msg(hint, "هذا النوع يُدعم بمرحلة لاحقة.", true);
+        if (p.amount) p.amount = D.amount.compound(W.DafterParse.normalize(smart.value), p.amount);
+        if (p.alternatives && p.amount < 1000) { var ch = [p.amount * 1000, p.amount]; p.amount = null; amt.input.value = ""; p.unitQ = ch; p.reasons = []; }
         if (p.amount) amt.set(p.amount); if (p.description) note.value = p.description; if (p.date) { state.date = p.date; }
         var c = p.category && byName[p.category]; if (c) state.cat = c.id; paintGrid();
-        var rs = (p.reasons || []).map(function (x) { return REASONS[x]; }).filter(Boolean); if (rs.length) D.msg(hint, rs.join(" "), false); else D.msg(hint, "");
+        var rs = (p.reasons || []).map(function (x) { return REASONS[x]; }).filter(Boolean); if (p.unitQ) hint.replaceChildren(D.unitChoice(p.unitQ, function (v) { amt.set(v); })); else if (rs.length) D.msg(hint, rs.join(" "), false); else D.msg(hint, "");
         draw2();
       } }, [smart, el("button", { class: "btn secondary sm", type: "submit", text: "فهِّم" })]);
       var dr = dateRow(); function draw2() { var n = dateRow(); dr.replaceWith(n); dr = n; }

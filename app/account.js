@@ -22,7 +22,7 @@
       } }, "download", "تصدير بياناتي (JSON)"));
       rows.push(rb("button", { type: "button", onclick: function () { D.sb.auth.signOut().then(function () { D.user = null; D.go("/"); D.boot(); }); } }, "logout", "تسجيل الخروج"));
       var ok = el("input", { type: "checkbox", id: "delOk" }), del = el("button", { class: "btn danger", type: "button", text: "حذف حسابي نهائياً", disabled: true, onclick: function () {
-        D.sb.rpc("delete_my_account").then(function (r) { if (r.error) return D.toast("تعذّر الحذف: " + r.error.message, true); D.sb.auth.signOut().then(function () { D.user = null; D.go("/"); D.boot(); }); });
+        D.sb.rpc("delete_my_account").then(function (r) { if (r.error) return D.toast("تعذّر الحذف: " + r.error.message, true); D.forgetCatMemory && D.forgetCatMemory(); D.sb.auth.signOut().then(function () { D.user = null; D.go("/"); D.boot(); }); });
       } });
       ok.addEventListener("change", function () { del.disabled = !ok.checked; });
       rows.push(el("section", { class: "card" }, [el("h2", { class: "h2", text: "منطقة الخطر" }), el("p", { class: "muted small", text: "حذف الحساب يزيل كل بياناتك نهائياً ولا يمكن التراجع." }), el("label", { class: "check", for: "delOk" }, [ok, document.createTextNode(" أفهم أن الحذف نهائي")]), del]));

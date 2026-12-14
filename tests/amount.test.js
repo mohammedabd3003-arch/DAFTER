@@ -50,4 +50,22 @@ r = S.classify("12.50", ctx); eq([r.kind, r.ok], ["expense", false], "bare 12.50
 r = S.classify("استلمت 2.5 مليون", ctx); eq([r.fields.amount, r.warn.length], [2500000, 0], "2.5 مليون has no warning");
 eq(A.compound("بنزين 25 الف", 25000), 25000, "no compound -> unchanged");
 eq(A.fmt(2200000), "2,200,000", "fmt");
+// Iraqi spoken thousands (bug from iPhone: "حلاقة ٥ لاف" was read as 5 dinars)
+eq(amt("حلاقة ٥ لاف"), 5000, "٥ لاف");
+eq(amt("حلاقة 5 الاف"), 5000, "5 الاف");
+eq(amt("تكسي خمس تلاف"), 5000, "خمس تلاف");
+eq(amt("تكسي 5k"), 5000, "5k");
+eq(amt("رز 5kg 10 الاف"), 10000, "5kg is not 5,000");
+eq(amt("حلاقة ٥ آلاف"), 5000, "آلاف");
+// R02: a bare small number asks, never guesses
+r = S.classify("حلاقة 5", ctx); eq([r.ok, r.needs.includes("amount_unit"), r.fields.amountChoices], [false, true, [5000, 5]], "حلاقة 5 asks 5,000 or 5");
+r = S.classify("استلمت 750", ctx); eq([r.kind, r.fields.amountChoices], ["income", [750000, 750]], "income 750 asks");
+r = S.classify("بنزين 25 الف", ctx); eq([r.needs.includes("amount_unit"), r.fields.amountChoices], [false, undefined], "unit given: no question");
+r = S.classify("بنزين 2500", ctx); eq(r.fields.amountChoices, undefined, "2500 needs no question");
+// remembered category for a word the keyword list doesn't know
+r = S.classify("حلاقة ٥ لاف", Object.assign({}, ctx, { categories: ctx.categories.concat([{ id: "o", name: "مصاريف أخرى" }]), catMemory: { "حلاقه": "o" } }));
+eq([r.fields.categoryName, r.ok], ["مصاريف أخرى", true], "remembered category used");
+r = S.classify("حلاقة ٥ لاف", Object.assign({}, ctx, { catMemory: { "حلاقه": "deleted-cat" } }));
+eq(r.needs.includes("category"), true, "memory pointing to a missing category is ignored");
+eq(S.memKeys("صرفت حلاقة ٥ لاف اليوم"), ["حلاقه"], "memory keys skip verbs, numbers, units, dates");
 console.log(bad ? `${bad}/${n} FAILED` : `amount: ${n}/${n} passed`); process.exit(bad ? 1 : 0);

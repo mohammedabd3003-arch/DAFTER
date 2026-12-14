@@ -11,8 +11,31 @@
     t.appendChild(b); document.body.appendChild(t); setTimeout(function () { t.classList.add("out"); setTimeout(function () { t.remove(); }, 300); }, 6000);
   };
 
+  /* category picks remembered on this device per account ("حلاقة" -> the category you chose last time) */
+  function memKey() { return "dafter-catmem-" + ((D.user && D.user.id) || "local"); }
+  D.catMemory = function () { try { return JSON.parse(localStorage.getItem(memKey()) || "{}") || {}; } catch (e) { return {}; } };
+  D.rememberCat = function (text, catId) {
+    if (!catId) return; var m = D.catMemory(), ks = S.memKeys(text); if (!ks.length) return;
+    ks.forEach(function (k) { delete m[k]; m[k] = catId; });
+    var all = Object.keys(m); all.slice(0, Math.max(0, all.length - 300)).forEach(function (k) { delete m[k]; });
+    try { localStorage.setItem(memKey(), JSON.stringify(m)); } catch (e) {}
+  };
+  D.forgetCatMemory = function () { try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("dafter-catmem-") === 0) localStorage.removeItem(k); }); } catch (e) {} };
+
+  /* "حلاقة 5": 5,000 or 5 dinars? one tap, nothing is guessed */
+  D.unitChoice = function (choices, onPick) {
+    var row = el("div", { class: "chips", role: "radiogroup", "aria-label": "المبلغ" });
+    choices.forEach(function (v) {
+      row.appendChild(el("button", { class: "chip", type: "button", role: "radio", "aria-checked": "false", text: D.fmt(v) + " د.ع", onclick: function () {
+        [].forEach.call(row.children, function (x) { x.classList.remove("on"); x.setAttribute("aria-checked", "false"); });
+        this.classList.add("on"); this.setAttribute("aria-checked", "true"); onPick(v);
+      } }));
+    });
+    return el("div", { class: "unit-q" }, [el("label", { text: "تقصد " + D.fmt(choices[0]) + " لو " + D.fmt(choices[1]) + " دينار؟" }), row]);
+  };
+
   D.smartCtx = function () {
-    return Promise.all([D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments")]).then(function (r) { return { today: D.now().ymd, categories: r[0], commitments: r[1], commitmentPayments: r[2] }; });
+    return Promise.all([D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments")]).then(function (r) { return { today: D.now().ymd, categories: r[0], commitments: r[1], commitmentPayments: r[2], catMemory: D.catMemory() }; });
   };
 
   /* write a confirmed draft. Resolves { table, row, label } so callers can undo. */
@@ -42,7 +65,8 @@
       }
       card.appendChild(head());
       dr.warn.forEach(function (w) { card.appendChild(el("p", { class: "muted small", text: w })); });
-      var f = dr.fields, host = el("div", { class: "stack" });
+      var f = dr.fields, host = el("div", { class: "stack" }), askedCat = dr.needs.indexOf("category") >= 0, unitQ = dr.needs.indexOf("amount_unit") >= 0;
+      if (unitQ) { f.amount = null; host.appendChild(D.unitChoice(f.amountChoices, function (v) { f.amount = v; var b = card.querySelector(".scard-h b"); if (b) b.textContent = dr.summary.replace(/[\d,]+ لو [\d,]+ د\.ع؟/, D.fmt(v) + " د.ع"); })); }
       if (dr.needs.indexOf("amount") >= 0) {
         var a = el("input", { type: "text", inputmode: "numeric", class: "num", placeholder: "شكد المبلغ؟", "aria-label": "المبلغ" }); D.amount.field(a);
         a.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); apply(); } });
@@ -56,9 +80,11 @@
       }
       function apply() {
         if (host.__amount) { var v = host.__amount.num(); if (!(v > 0)) { host.__amount.focus(); return D.msg(host, host.__amount.bad() || "اكتب المبلغ.", true); } f.amount = v; }
+        if (unitQ && !(f.amount > 0)) return D.msg(host, "اختار المبلغ: " + D.fmt(f.amountChoices[0]) + " لو " + D.fmt(f.amountChoices[1]) + " دينار؟", true);
         if (dr.needs.indexOf("occurrence") >= 0 || dr.needs.indexOf("text") >= 0) return;
         save.disabled = true;
         D.smartSave(dr).then(function (r) {
+          if (dr.kind === "expense" && askedCat && f.categoryId) D.rememberCat(dr.raw, f.categoryId);
           D.toastUndo(DONE[dr.kind] + (f.amount ? " · " + D.fmt(f.amount) + " د.ع" : ""), function () { return D.db.remove(r.table, r.row.id); });
           onDone && onDone(r);
         }).catch(function (e) { save.disabled = false; D.msg(host, "ما انحفظ: " + e.message, true); });

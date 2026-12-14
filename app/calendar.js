@@ -151,11 +151,12 @@
       function paintChips() { chips.textContent = ""; cats.forEach(function (c) { var st = D.catStyle(c.name); chips.appendChild(el("button", { class: "chip cc k-" + st.color + (f.cat === c.id ? " on" : ""), type: "button", role: "radio", "aria-checked": String(f.cat === c.id), onclick: function () { f.cat = f.cat === c.id ? "" : c.id; paintChips(); } }, [D.icon(st.icon, 15), document.createTextNode(" " + c.name)])); }); }
       paintChips();
       function reset() { amt.value = ""; note.value = ""; smart.value = ""; f.cat = ""; paintChips(); ui.notice.textContent = ""; amt.focus(); }
+      var lastText = "";
       function save(amount, catId, desc) {
         if (!(amount > 0)) { amt.focus(); return D.toast("اكتب المبلغ أولاً", true); }
         btn.disabled = true;
         D.db.insert("expenses", { amount: amount, category_id: catId || null, description: desc || null, spent_on: y }).then(function (row) {
-          lastSaved = row.id; D.toast("انحفظ " + D.fmt(amount) + " د.ع"); reset(); return refresh().then(drawParts);
+          lastSaved = row.id; if (lastText && catId && D.rememberCat) D.rememberCat(lastText, catId); lastText = ""; D.toast("انحفظ " + D.fmt(amount) + " د.ع"); reset(); return refresh().then(drawParts);
         }).catch(function (e) { D.toast("ما انحفظ: " + e.message, true); }).then(function () { btn.disabled = false; });
       }
       var btn = el("button", { class: "btn primary block", type: "button", text: label, onclick: function () { if (amt.bad()) { amt.focus(); return D.toast(amt.bad(), true); } save(amt.num(), f.cat, note.value.trim()); } });
@@ -164,6 +165,9 @@
         if (e.key !== "Enter") return; e.preventDefault(); var text = smart.value.trim(); if (!text) return;
         D.smartCtx().then(function (ctx) {
           ctx.today = today; var dr = D.smart.classify(text, ctx), fl = dr.fields; ui.notice.textContent = "";
+          if (fl.amountChoices) { amt.value = ""; return ui.notice.replaceChildren(el("div", { class: "scard" }, [D.unitChoice(fl.amountChoices, function (v) { fl.amount = v; dr.needs = dr.needs.filter(function (x) { return x !== "amount_unit"; }); dr.ok = !dr.needs.length; ui.notice.textContent = ""; go(); })])); }
+          go();
+          function go() {
           if (dr.kind === "income") { return notice("هذا دخل (" + (fl.amount ? D.fmt(fl.amount) + " د.ع" : "بدون مبلغ") + "). تسجله كدخل مستلَم لـ" + dayTitle(y) + "؟", "سجّله كدخل", function () { if (!fl.amount) return D.toast("اكتب المبلغ بالجملة", true); D.db.insert("income_transactions", { amount: fl.amount, status: "received", received_date: y, note: fl.description || null }).then(function () { D.toast("انسجل الدخل"); smart.value = ""; ui.notice.textContent = ""; return refresh().then(drawParts); }); }); }
           if (dr.kind === "commitment_payment" || dr.kind === "commitment_missing") return notice("هذا يخص التزام (" + (fl.name || "التزام") + "). حتى ما ينحسب مرتين، سجّله من صفحة الالتزامات.", "افتح الالتزامات", null, "#/money/commitments");
           if (dr.kind === "task") return notice("هذي تبين مهمة: «" + fl.title + "». تضيفها لهذا اليوم؟", "أضفها كمهمة", function () { D.db.insert("tasks", { title: fl.title, scheduled_date: y, scheduled_time: fl.time || null }).then(function () { D.toast("انضافت المهمة"); smart.value = ""; ui.notice.textContent = ""; return refresh().then(drawParts); }); });
@@ -172,7 +176,9 @@
           var moved = fl.date && fl.date !== y;
           if (fl.amount) amt.value = D.fmt(fl.amount); if (fl.description) note.value = fl.description; if (fl.categoryId) { f.cat = fl.categoryId; paintChips(); }
           if (moved) D.toast("كتبت تاريخ ثاني، حفظته على " + dayTitle(y));
+          lastText = text;
           if (dr.ok) save(fl.amount, fl.categoryId, fl.description); else { amt.focus(); notice(dr.needs.indexOf("amount") >= 0 ? "شكد المبلغ؟ اكتبه بالخانة." : "اختر التصنيف من الشريط، أو احفظه بدون تصنيف.", "تمام", function () { ui.notice.textContent = ""; }); }
+          }
         });
       });
       [amt, note].forEach(function (i) { i.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); btn.click(); } }); });

@@ -109,7 +109,7 @@
       body.appendChild(el("button", { class: "btn quiet", type: "button", text: "إغلاق", onclick: close }));
       function txForm() {
         var inp = el("input", { type: "text", placeholder: "مثال: صرفت 15 ألف غداء", autocomplete: "off", "aria-label": "اكتب الحركة بلهجتك" });
-        var f = el("form", { class: "stack", onsubmit: function (e) { e.preventDefault(); var t = inp.value.trim(); if (t) confirmTx(W.DafterParse.parseEntry(t, D.now().ymd)); } }, [inp, el("button", { class: "btn primary", type: "submit", text: "فهِّم" })]);
+        var f = el("form", { class: "stack", onsubmit: function (e) { e.preventDefault(); var t = inp.value.trim(); if (t) { var pe = W.DafterParse.parseEntry(t, D.now().ymd); if (pe.amount) pe.amount = D.amount.compound(W.DafterParse.normalize(t), pe.amount); confirmTx(pe); } } }, [inp, el("button", { class: "btn primary", type: "submit", text: "فهِّم" })]);
         holder.appendChild(f); setTimeout(function () { inp.focus(); }, 30);
       }
       function taskForm() {

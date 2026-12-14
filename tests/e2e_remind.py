@@ -25,8 +25,21 @@ with sync_playwright() as p:
     pg.click(B); pg.wait_for_timeout(300)
     ok(n+" reopen shows clear button + repeat chip on", pg.locator("#rmClear").count()==1 and pg.locator("#rr_120.on").count()==1)
     pg.screenshot(path=f"/home/claude/ux/after/remind-sheet-{theme}.png")
-    pg.click("#rm_custom"); pg.fill("#rmCustom","2020-01-01T10:00"); pg.click("#rmSave"); pg.wait_for_timeout(300)
-    ok(n+" past custom time rejected", pg.locator("dialog.sheet[open]").count()==1)
+    pg.click("#rm_custom"); pg.wait_for_timeout(150)
+    ok(n+" time picker + day chips appear", pg.locator("#rmTime").is_visible() and pg.locator("#rmDay_today").count()==1)
+    import datetime as _dt
+    bg=_dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)+_dt.timedelta(hours=3)
+    past=(bg-_dt.timedelta(hours=1)).strftime("%H:%M") if bg.hour>=1 else "00:00";  # just after midnight "an hour ago" is still ahead today fut=(bg+_dt.timedelta(hours=2)).strftime("%H:%M")
+    pg.fill("#rmTime",past); pg.wait_for_timeout(150)
+    ok(n+" past time today rolls to tomorrow automatically", pg.locator("#rmDay_tom.on").count()==1 and "راح أذكّرك" in pg.inner_text("#rmResolved"))
+    if bg.hour>=2 and bg.hour<=20:
+      pg.fill("#rmTime",fut); pg.wait_for_timeout(150)
+      ok(n+" future time today stays today", pg.locator("#rmDay_today.on").count()==1)
+    pg.click("#rmSave"); pg.wait_for_timeout(500)
+    t2=pg.evaluate("()=>Dafter.db.all('tasks').then(a=>a.filter(x=>x.title==='تذكير تجريبي')[0])")
+    import time as _t
+    ok(n+" custom time saved in the future and within 36h", t2["remind_at"] and 0 < (__import__('datetime').datetime.fromisoformat(t2["remind_at"].replace('Z','+00:00')).timestamp()-_t.time()) < 36*3600)
+    pg.click(B); pg.wait_for_timeout(300)
     pg.click("#rmClear"); pg.wait_for_timeout(500)
     t=pg.evaluate("()=>Dafter.db.all('tasks').then(a=>a.filter(x=>x.title==='تذكير تجريبي')[0])")
     ok(n+" cleared", t["remind_at"] is None and t["remind_every_minutes"] is None)

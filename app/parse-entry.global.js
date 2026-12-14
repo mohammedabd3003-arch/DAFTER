@@ -29,7 +29,7 @@ const SMALL = {
     مئه: 100, ميه: 100, مايه: 100, مائه: 100,
 };
 const WORDS = Object.keys(SMALL).sort((a, b) => b.length - a.length).join('|');
-const UNIT = 'مليون|ملايين|الف|الاف';
+const UNIT = 'مليون|ملايين|الاف|الوف|الف|تالاف|تلاف|لاف|k(?![A-Za-z])|K(?![A-Za-z])'; // Iraqi spoken forms: "5 لاف", "خمس تلاف", "5k"
 const UNIT_RE = new RegExp(`${NOT_AR}(?:(\\d[\\d,]*(?:\\.\\d+)?|${WORDS})\\s*)?(${UNIT})${NOT_AR_AFTER}(?:\\s*و\\s*(نص|نصف|ربع))?`);
 const FRACTION_UNIT_RE = new RegExp(`${NOT_AR}(نص|نصف|ربع)\\s+(مليون|الف)${NOT_AR_AFTER}`);
 const BARE_RE = /(?<![\d.,])\d[\d,]*(?:\.\d+)?(?![\d,]*\d)/;
