@@ -61,6 +61,12 @@ with sync_playwright() as p:
   # smart sentence on the calendar day sheet path uses the same rules (unit check via classify)
   r=pg.evaluate("()=>Dafter.smart.classify('استلمت 2 مليون و200 الف',{today:Dafter.now().ymd,categories:[],commitments:[],commitmentPayments:[]}).fields.amount")
   ok("browser: '2 مليون و200 الف' = 2,200,000", r==2200000)
+  # home smart entry with Arabic digits: the category chips must not widen the page (bug seen on iPhone)
+  pg.evaluate("()=>{location.hash='#/'}"); pg.wait_for_timeout(600)
+  si=pg.locator("#view .smartbar input"); si.fill("٢٥٠٠٠"); si.press("Enter"); pg.wait_for_timeout(600)
+  ok("home smart: ٢٥٠٠٠ understood as 25,000", "25,000" in pg.inner_text("#view .scard"))
+  ok("home smart: no sideways overflow with category chips", pg.evaluate("()=>document.documentElement.scrollWidth<=innerWidth"))
+  ok("home smart: save button fully on screen", pg.evaluate("()=>{const b=[...document.querySelectorAll('#view .scard .btn.primary')].pop().getBoundingClientRect();return b.left>=0&&b.right<=innerWidth}"))
   ok("no page errors", not errs); 
   if errs: print(errs)
   b.close()

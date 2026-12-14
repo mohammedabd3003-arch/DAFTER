@@ -493,3 +493,7 @@ a.item:active,.catbtn:active,.icbtn:active{transform:scale(.97)}
   .view{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   .shell:has(#view .page-in>form.stack) .fab{display:none}
 }
+/* a scrolling chips row must never widen its card (home smart entry: category chips) */
+.scard,.smart-out{grid-template-columns:minmax(0,1fr)} .scard>*,.smart-out>*,.scard .stack>*,.scard .stack>*>*,.scroll-x{min-width:0;max-width:100%}
+/* safety net: nothing may make the page wider than the phone (pinch-out showed a wide card on iPhone) */
+html{overflow-x:hidden} body{overflow-x:clip;max-width:100%}
