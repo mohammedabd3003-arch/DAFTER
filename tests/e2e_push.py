@@ -16,7 +16,7 @@ with sync_playwright() as p:
   pg.click("button:has-text('ابدأ رحلتك')"); pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("button:has-text('طالب جامعي')")
   pg.click("button:has-text('التالي')"); pg.click("button:has-text('تخطَّ هذه الخطوة')"); pg.click("button:has-text('راتب حكومي')"); pg.fill("#f_salary","1000000")
   for _ in range(5):
-    try: pg.click("button:has-text('التالي'),button:has-text('خلّص وافتح دفترك')",timeout=1500)
+    try: pg.click("button:has-text('التالي'),button:has-text('خلّص وابدأ')",timeout=1500)
     except Exception: break
     pg.wait_for_timeout(100)
   pg.wait_for_timeout(1800)

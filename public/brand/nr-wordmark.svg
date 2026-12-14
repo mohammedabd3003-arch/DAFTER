@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="58 446 524 190" role="img" aria-label="نرتّبها"><defs>
+  <linearGradient id="navy-surface" x1="401" y1="84" x2="192" y2="404" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#203757" />
+    <stop offset="0.37" stop-color="#142740" />
+    <stop offset="0.78" stop-color="#0D1B31" />
+    <stop offset="1" stop-color="#142740" />
+  </linearGradient>
+  <linearGradient id="cyan-inlay" x1="350" y1="147" x2="312" y2="349" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#00C3DE" />
+    <stop offset="0.5" stop-color="#08B5D0" />
+    <stop offset="1" stop-color="#00B3CB" />
+  </linearGradient>
+  <linearGradient id="blue-face" x1="69" y1="335" x2="370" y2="221" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#173A83" />
+    <stop offset="0.37" stop-color="#1C57CF" />
+    <stop offset="0.73" stop-color="#2563F4" />
+    <stop offset="1" stop-color="#286CFF" />
+  </linearGradient>
+  <linearGradient id="blue-fold" x1="83" y1="271" x2="146" y2="143" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#2458E5" />
+    <stop offset="1" stop-color="#2B72FF" />
+  </linearGradient>
+  <linearGradient id="cyan-dot" x1="240" y1="52" x2="273" y2="117" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#03C5DF" />
+    <stop offset="0.65" stop-color="#02BBD6" />
+    <stop offset="1" stop-color="#03ACCA" />
+  </linearGradient>
+  <linearGradient id="wordmark-ink" x1="480" y1="525" x2="480" y2="695" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#0D1B32" />
+    <stop offset="1" stop-color="#0B1930" />
+  </linearGradient>
+  <filter id="mark-shadow" x="-20%" y="-18%" width="145%" height="155%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="soft" />
+    <feOffset in="soft" dy="15" result="offset" />
+    <feFlood flood-color="#16314F" flood-opacity="0.20" result="ink" />
+    <feComposite in="ink" in2="offset" operator="in" result="shadow" />
+    <feMerge><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
+  </filter>
+  <filter id="layer-shadow" x="-12%" y="-14%" width="135%" height="145%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.3" result="blur" />
+    <feOffset in="blur" dx="1.5" dy="2.6" result="offset" />
+    <feFlood flood-color="#071426" flood-opacity="0.34" result="ink" />
+    <feComposite in="ink" in2="offset" operator="in" result="shadow" />
+    <feMerge><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
+  </filter>
+  <filter id="dot-shadow" x="-40%" y="-40%" width="180%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur" />
+    <feOffset in="blur" dy="5" result="offset" />
+    <feFlood flood-color="#14314B" flood-opacity="0.18" result="ink" />
+    <feComposite in="ink" in2="offset" operator="in" result="shadow" />
+    <feMerge><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
+  </filter>
+</defs><g id="arabic-placement" transform="translate(66.500000 458.000000) scale(1.00000000)"><g id="arabic-wordmark" aria-label="نرتّبها" fill="#0D1B32" transform="translate(-235 -528)">
+    <g id="arabic-noon-and-raa">
+      <path id="arabic-noon-raa-body" d="M715 574 L742 574 L742 617 C742 641 729 654 704 654 L691 654 C684 654 677 652 671 648 C668 679 649 693 612 693 L612 669 L621 669 C638 669 644 659 644 641 L644 575 L671 575 L671 611 C671 621 676 627 687 627 L704 627 C711 627 715 623 715 613 Z" />
+      <path id="arabic-noon-dot" d="M742 544 A14 14 0 1 1 714 544 A14 14 0 1 1 742 544 Z" />
+    </g>
+    <g id="arabic-taa-baa-haa-alif">
+      <path id="arabic-connected-taa-baa-haa-alif-body" fill-rule="evenodd" d="M235 528 L263 528 L263 605 C263 621 268 627 284 627 L315 627 C309 615 313 601 322 592 C329 585 337 581 345 579 L344 568 C364 558 386 559 403 567 C425 578 438 600 438 625 L438 627 L477 627 C489 627 497 622 497 611 L497 575 L524 575 L524 611 C524 621 529 627 540 627 L557 627 C564 627 568 623 568 613 L568 574 L595 574 L595 617 C595 641 582 654 557 654 L282 654 C253 654 235 636 235 610 Z M350 601 C342.54 601 336.5 607.05 336.5 614.5 C336.5 621.96 342.54 628 350 628 C357.46 628 363.5 621.96 363.5 614.5 C363.5 607.05 357.46 601 350 601 Z M374 587 C395 588 412 605 412 627 L384 627 C391 613 385 598 374 587 Z" />
+      <path id="arabic-taa-dot-left" fill="#06B9D4" d="M559 560 A9 9 0 1 1 541 560 A9 9 0 1 1 559 560 Z" />
+      <path id="arabic-taa-dot-right" fill="#06B9D4" d="M585 560 A9 9 0 1 1 567 560 A9 9 0 1 1 585 560 Z" />
+      <path id="arabic-taa-shadda" d="M545 534.2 L552 533 L552 539.6 C552 542 557 541.4 557 539 L557 531.2 L565 530 L565 537.8 C565 540.8 570 539.6 570 537.2 L570 529.4 L579 528.2 L579 538.4 C579 543.8 571 546.2 564 543.8 C560 547.4 545 548.6 545 541.4 Z" />
+      <path id="arabic-baa-dot" fill="#06B9D4" d="M514 678 A13 13 0 1 1 488 678 A13 13 0 1 1 514 678 Z" />
+    </g>
+  </g>
+</g></svg>

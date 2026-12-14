@@ -6,7 +6,7 @@ def boot(p, vp, theme=None, hash="#/", dsf=1):
   pg.goto("file:///home/claude/dafter/index.html"); pg.wait_for_timeout(800)
   pg.click("button:has-text('ابدأ رحلتك')"); pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("button:has-text('طالب جامعي')")
   pg.click("button:has-text('التالي')"); pg.click("button:has-text('تخطَّ هذه الخطوة')"); pg.click("button:has-text('راتب حكومي')"); pg.fill("#f_salary","1150000"); pg.fill("#f_payDay","29")
-  for _ in range(4): pg.click("button:has-text('التالي'),button:has-text('خلّص وافتح دفترك')"); pg.wait_for_timeout(100)
+  for _ in range(4): pg.click("button:has-text('التالي'),button:has-text('خلّص وابدأ')"); pg.wait_for_timeout(100)
   pg.wait_for_timeout(1800)
   pg.evaluate("""async()=>{const D=Dafter,t=D.now().ymd,cats=await D.db.categories(),c=n=>(cats.find(x=>x.name===n)||{}).id;
    const src=(await D.db.all('income_sources'))[0]; await D.db.insert('income_transactions',{source_id:src.id,amount:1150000,status:'received',received_date:t.slice(0,8)+'01'});

@@ -3,7 +3,7 @@
   var D = W.Dafter, el = D.el;
   var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight", "finance", "overview", "family"];
   var TILE4 = [["goals", "أهدافي"], ["safe", "تكدر تصرف اليوم"], ["upcoming", "القادم هذا الأسبوع"]];
-  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من دَفتر"]];
+  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
   D.SECTIONS = SECTIONS;
   var CATL = { work: "عمل", study: "دراسة", home: "منزل", family: "عائلة", health: "صحة", projects: "مشاريع", personal: "شخصي" };
   D.TASKCAT = CATL;
@@ -54,7 +54,7 @@
     return load().then(function (d) {
       var wrap = el("div", { class: "page-in" });
       wrap.appendChild(el("header", { class: "hello" }, [el("div", { class: "av", "aria-hidden": "true", text: (name || "د").trim().charAt(0) }), el("div", null, [el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : ""))]), el("p", { class: "muted", text: "خلّينا نشوف شنو صار بيومك" })]), ringEl(D.fin.dayProgress(d.tasks, d.today)), el("span", { class: "date num", text: D.arDate() })]));
-      if (!st.done) wrap.appendChild(el("div", { class: "msg" }, [document.createTextNode("إعداد دفترك لسه ما اكتمل. "), el("a", { href: "#/account", text: "كمّله من حسابي" })]));
+      if (!st.done) wrap.appendChild(el("div", { class: "msg" }, [document.createTextNode("إعداد حسابك لسه ما اكتمل. "), el("a", { href: "#/account", text: "كمّله من حسابي" })]));
       wrap.appendChild(smartBar());
       var cfg = (st.setup.dashboard) || {}, hidden = cfg.hidden || DEFAULT_HIDDEN, order = (cfg.order && cfg.order.length ? cfg.order : SECTIONS.map(function (s) { return s[0]; }));
       SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else order.push(s[0]); } });
@@ -268,7 +268,7 @@
       if (over) { msg = "عندك " + over + " مهام متأخرة. تريد تراجعها؟"; link = ["/daily?f=overdue", "راجعها"]; }
       else if (best) { msg = "مصروف " + (d.cats[best] || "بدون تصنيف") + " آخر ٧ أيام (" + D.fmt(cur[best]) + ") أعلى من الأسبوع اللي قبله (" + D.fmt(prev[best]) + ")."; link = ["/money/expenses?cat=" + encodeURIComponent(best), "شوف التفاصيل"]; }
       else if (tom) { msg = "عندك " + tom + " مهام باچر. رتّبها من هسه."; link = ["/daily?f=soon", "افتحها"]; }
-      return sec("ملاحظة من دَفتر", null, [el("p", { text: msg || "ما عندي ملاحظة هسه. كل ما تسجل أكثر، تظهر ملاحظات مبنية على بياناتك." }), msg ? el("div", { class: "muted small", text: "مبنية على بياناتك المسجَّلة (آخر ١٤ يوماً)، وليست توقعاً." }) : null, link ? el("a", { class: "btn secondary sm", href: "#" + link[0], text: link[1] }) : null], "insight");
+      return sec("ملاحظة من نرتّبها", null, [el("p", { text: msg || "ما عندي ملاحظة هسه. كل ما تسجل أكثر، تظهر ملاحظات مبنية على بياناتك." }), msg ? el("div", { class: "muted small", text: "مبنية على بياناتك المسجَّلة (آخر ١٤ يوماً)، وليست توقعاً." }) : null, link ? el("a", { class: "btn secondary sm", href: "#" + link[0], text: link[1] }) : null], "insight");
     }
   };
 

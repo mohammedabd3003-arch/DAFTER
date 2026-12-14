@@ -1,6 +1,6 @@
 {
-  "name": "دَفتر — دفتر حياتك",
-  "short_name": "دَفتر",
+  "name": "نرتّبها — خلّينا نرتّب يومك",
+  "short_name": "نرتّبها",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -10,17 +10,17 @@
   "theme_color": "#F8FAFC",
   "icons": [
     {
-      "src": "public/brand/icon-192.png",
+      "src": "public/brand/nr-icon-192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "public/brand/icon-512.png",
+      "src": "public/brand/nr-icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "public/brand/icon-maskable-512.png",
+      "src": "public/brand/nr-icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
@@ -34,5 +34,5 @@
     "lifestyle"
   ],
   "prefer_related_applications": false,
-  "description": "دفتر حياتك: مصاريفك ومهامك وعائلتك بمكان واحد"
+  "description": "مصاريفك ومهامك وعائلتك بمكان واحد. خلّينا نرتّبها سوا."
 }

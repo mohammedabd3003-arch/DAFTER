@@ -44,7 +44,7 @@
   S.mount = function () {
     var app = D.$("app"); app.textContent = ""; S.active = true;
     var side = el("nav", { class: "side", "aria-label": "التنقل الرئيسي" }, [
-      el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/dafter-mark.png", width: "34", height: "34", alt: "" }), el("span", { text: "دَفتر" })])
+      el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/nr-mark.svg", width: "34", height: "32", alt: "" }), el("span", { text: "نرتّبها" })])
     ].concat(NAV.map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
     side.appendChild(el("button", { class: "btn primary side-add", type: "button", onclick: S.quick }, [D.icon("plus", 18), document.createTextNode(" إضافة سريعة")]));
     side.appendChild(el("button", { class: "btn quiet sm", type: "button", id: "themeBtn", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }));
@@ -73,14 +73,14 @@
     var fc = el("div", { class: "chips font-chips", id: "fontChips" }); function paint() { fc.textContent = ""; Object.keys(FONTS).forEach(function (k) { fc.appendChild(el("button", { type: "button", class: "chip" + (D.fontKey() === k ? " on" : ""), "data-font": k, style: "font-family:'" + FONTS[k][0] + "',sans-serif", text: FONTS[k][1] === "IBM Plex" ? "IBM Plex (الحالي)" : FONTS[k][1], onclick: function () { D.setFont(k); paint(); } })); }); } paint();
     return el("div", { class: "page-in" }, [el("h1", { text: "المزيد" }), el("ul", { class: "more-list" }, items.map(function (x) {
       return el("li", null, [el("a", { class: "more-i k-" + x[4], href: x[3], "data-more": x[0] }, [el("span", { class: "cbadge k-" + x[4] }, [D.icon(x[0], 20)]), el("span", { class: "grow" }, [el("div", { class: "t", text: x[1] }), el("div", { class: "muted small", text: x[2] })]), D.icon("next", 16)])]);
-    })), el("section", { class: "card stack", style: "margin-top:16px" }, [el("h2", { class: "h2", text: "شكل الخط" }), el("p", { class: "muted small", text: "اختر اللي يريّح عينك. ينحفظ على هذا الجهاز." }), fc, el("p", { class: "font-sample", text: "دفتر حياتك: مصروفي اليوم 25,000 د.ع" })])]);
+    })), el("section", { class: "card stack", style: "margin-top:16px" }, [el("h2", { class: "h2", text: "شكل الخط" }), el("p", { class: "muted small", text: "اختر اللي يريّح عينك. ينحفظ على هذا الجهاز." }), fc, el("p", { class: "font-sample", text: "نرتّبها سوا: مصروفي اليوم 25,000 د.ع" })])]);
   };
   S.unmount = function () { S.active = false; };
   S.setRoute = function (def, params) {
     S.parent = typeof def.parent === "function" ? def.parent(params) : def.parent;
     var back = D.$("backBtn"); if (back) back.hidden = !S.parent;
     var c = D.$("crumbs"); if (c) { c.textContent = ""; if (!S.parent) { /* top-level: no crumb */ } else if (def.parentTitle) { c.appendChild(el("a", { href: "#" + S.parent, text: def.parentTitle })); c.appendChild(el("span", { text: " ‹ " })); } if (S.parent) c.appendChild(el("strong", { text: def.title || "" })); }
-    document.title = (def.title ? def.title + " — " : "") + "دَفتر";
+    document.title = (def.title ? def.title + " — " : "") + "نرتّبها";
     var all = document.querySelectorAll("[data-nav]");
     var moreOn = UNDER_MORE.indexOf(def.nav) >= 0;
     for (var i = 0; i < all.length; i++) { var on = all[i].dataset.nav === def.nav || (moreOn && all[i].dataset.nav === "more"); all[i].classList.toggle("on", on); if (on) all[i].setAttribute("aria-current", "page"); else all[i].removeAttribute("aria-current"); }

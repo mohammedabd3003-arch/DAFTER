@@ -7,7 +7,7 @@
     w.appendChild(el("h1", { text: "حسابي" }));
     w.appendChild(el("section", { class: "card" }, [el("div", { class: "t", text: st.name || a.name || "بدون اسم" }), el("div", { class: "muted", text: D.LIVE && D.user ? D.user.email : "وضع المعاينة (بدون حساب)" })]));
     var rows = [
-      rb("button", { type: "button", onclick: function () { try { sessionStorage.removeItem("dafter-skip-setup"); } catch (e) {} D.entry.onboarding(st.setup, st.done ? 0 : undefined); } }, st.done ? "pencil" : "play", st.done ? "تعديل إجاباتي (مهنتي وأهدافي)" : "كمّل إعداد دفترك"),
+      rb("button", { type: "button", onclick: function () { try { sessionStorage.removeItem("dafter-skip-setup"); } catch (e) {} D.entry.onboarding(st.setup, st.done ? 0 : undefined); } }, st.done ? "pencil" : "play", st.done ? "تعديل إجاباتي (مهنتي وأهدافي)" : "كمّل إعداد حسابك"),
       rb("a", { href: "#/customize" }, "sliders", "تخصيص الصفحة الرئيسية"),
       rb("button", { type: "button", onclick: function () { D.setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }, "moon", "تبديل الوضع الفاتح/الداكن")
     ];

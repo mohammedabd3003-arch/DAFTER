@@ -45,7 +45,7 @@
     });
   };
   P.localTest = function () {
-    return P.env.reg().then(function (r) { return r.showNotification("دَفتر", { body: "هذا تنبيه تجريبي. إذا وصلك، موبايلك يسمح بالتنبيهات.", dir: "rtl", lang: "ar", icon: r.scope + "public/brand/icon-192.png" }); });
+    return P.env.reg().then(function (r) { return r.showNotification("نرتّبها", { body: "هذا تنبيه تجريبي. إذا وصلك، موبايلك يسمح بالتنبيهات.", dir: "rtl", lang: "ar", icon: r.scope + "public/brand/icon-192.png" }); });
   };
 
   var MSG = {

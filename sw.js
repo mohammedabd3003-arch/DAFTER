@@ -5,9 +5,9 @@ self.addEventListener("push", function (e) {
   var d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : "" }; }
   var base = self.registration.scope;
-  e.waitUntil(self.registration.showNotification(d.title || "دَفتر", {
+  e.waitUntil(self.registration.showNotification(d.title || "نرتّبها", {
     body: d.body || "", dir: "rtl", lang: "ar", tag: d.tag || "dafter", renotify: false,
-    icon: base + "public/brand/icon-192.png", badge: base + "public/brand/icon-192.png", data: { url: d.url || "" }
+    icon: base + "public/brand/nr-icon-192.png", badge: base + "public/brand/nr-icon-192.png", data: { url: d.url || "" }
   }));
 });
 self.addEventListener("notificationclick", function (e) {

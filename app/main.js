@@ -40,7 +40,7 @@
   function splash() {
     var seen = false; try { seen = sessionStorage.getItem("dafter-splash") === "1"; sessionStorage.setItem("dafter-splash", "1"); } catch (e) {}
     if (seen || D.reduceMotion()) return;
-    var sp = D.el("div", { class: "splash", "aria-hidden": "true" }, [D.el("h1", null, [D.el("span", { class: "wd", text: "دفتر" }), D.el("span", { class: "wd", text: "حياتك" })])]);
+    var sp = D.el("div", { class: "splash", "aria-hidden": "true" }, [D.el("h1", null, [D.el("span", { class: "wd", text: "نرتّبها" }), D.el("span", { class: "wd", text: "سوا" })])]);
     document.body.appendChild(sp); setTimeout(function () { sp.remove(); }, 1700);
   }
   function enter() {

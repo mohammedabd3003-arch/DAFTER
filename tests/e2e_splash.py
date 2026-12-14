@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(500); pg.screenshot(path="/tmp/sp2.png")
     pg.wait_for_timeout(700); pg.screenshot(path="/tmp/sp3.png")
     pg.wait_for_timeout(900); pg.screenshot(path="/tmp/sp4.png")
-    ok("all 3 layers+name rendered", pg.locator("#splash .sp-l").count()==3 and pg.locator("#splash .sp-name").count()==1)
+    ok("all 4 layers+name rendered", pg.locator("#splash .sp-l").count()==4 and pg.locator("#splash .sp-name").count()==1)
     pg.wait_for_timeout(1500)
     ok("splash removed after ~3.5s", pg.locator("#splash").count()==0)
     ok("app mounted under splash", pg.locator("#app").inner_html().strip()!="")

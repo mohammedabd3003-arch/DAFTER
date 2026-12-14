@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="34 60 444 410"><defs>
+  <linearGradient id="navy-surface" x1="401" y1="84" x2="192" y2="404" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#203757" />
+    <stop offset="0.37" stop-color="#142740" />
+    <stop offset="0.78" stop-color="#0D1B31" />
+    <stop offset="1" stop-color="#142740" />
+  </linearGradient>
+  <linearGradient id="cyan-inlay" x1="350" y1="147" x2="312" y2="349" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#00C3DE" />
+    <stop offset="0.5" stop-color="#08B5D0" />
+    <stop offset="1" stop-color="#00B3CB" />
+  </linearGradient>
+  <linearGradient id="blue-face" x1="69" y1="335" x2="370" y2="221" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#173A83" />
+    <stop offset="0.37" stop-color="#1C57CF" />
+    <stop offset="0.73" stop-color="#2563F4" />
+    <stop offset="1" stop-color="#286CFF" />
+  </linearGradient>
+  <linearGradient id="blue-fold" x1="83" y1="271" x2="146" y2="143" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#2458E5" />
+    <stop offset="1" stop-color="#2B72FF" />
+  </linearGradient>
+  <linearGradient id="cyan-dot" x1="240" y1="52" x2="273" y2="117" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#03C5DF" />
+    <stop offset="0.65" stop-color="#02BBD6" />
+    <stop offset="1" stop-color="#03ACCA" />
+  </linearGradient>
+  <linearGradient id="wordmark-ink" x1="480" y1="525" x2="480" y2="695" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#0D1B32" />
+    <stop offset="1" stop-color="#0B1930" />
+  </linearGradient>
+  <filter id="mark-shadow" x="-20%" y="-18%" width="145%" height="155%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="10" result="soft" />
+    <feOffset in="soft" dy="15" result="offset" />
+    <feFlood flood-color="#16314F" flood-opacity="0.20" result="ink" />
+    <feComposite in="ink" in2="offset" operator="in" result="shadow" />
+    <feMerge><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
+  </filter>
+  <filter id="layer-shadow" x="-12%" y="-14%" width="135%" height="145%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.3" result="blur" />
+    <feOffset in="blur" dx="1.5" dy="2.6" result="offset" />
+    <feFlood flood-color="#071426" flood-opacity="0.34" result="ink" />
+    <feComposite in="ink" in2="offset" operator="in" result="shadow" />
+    <feMerge><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
+  </filter>
+  <filter id="dot-shadow" x="-40%" y="-40%" width="180%" height="190%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="blur" />
+    <feOffset in="blur" dy="5" result="offset" />
+    <feFlood flood-color="#14314B" flood-opacity="0.18" result="ink" />
+    <feComposite in="ink" in2="offset" operator="in" result="shadow" />
+    <feMerge><feMergeNode in="shadow" /><feMergeNode in="SourceGraphic" /></feMerge>
+  </filter>
+</defs><g transform="translate(0 24)"><g filter="url(#mark-shadow)"><path id="navy-outer-ribbon" fill="url(#navy-surface)" d="M338 86 C382 89 427 121 447 158 C461 183 462 213 456 244 C448 297 419 342 377 370 C338 396 292 405 236 405 C174 405 123 394 94 370 C73 353 62 328 54 268 L143 278 L235 278 C291 278 338 239 338 180 Z" /><path id="navy-edge-highlight" d="M339 87 C383 90 426 122 446 159" fill="none" stroke="#456080" stroke-opacity="0.3" stroke-width="1.1" stroke-linecap="round" /><path id="cyan-interlayer" filter="url(#layer-shadow)" fill="url(#cyan-inlay)" d="M338 136 C372 156 396 189 396 227 C397 281 365 324 318 341 C294 349 267 349 237 346 L223 344 C289 324 338 279 338 217 Z" /><path id="folded-left-tip" fill="url(#blue-fold)" d="M54 268 L143 136 L143 278 Z" /><path id="fold-highlight" d="M55 268 L142.5 138" fill="none" stroke="#72A5FF" stroke-opacity="0.36" stroke-width="1" /><path id="blue-front-ribbon" filter="url(#layer-shadow)" fill="url(#blue-face)" d="M54 268 C85 274 115 278 143 278 L235 278 C289 278 338 240 338 181 L338 136 C360 151 376 179 378 209 C382 253 363 293 330 320 C307 339 278 346 237 346 L85 346 C71 329 61 303 54 268 Z" /><path id="blue-upper-highlight" d="M54.8 268.5 C85 274 115 278.3 143 278.3 L235 278.3 C289 278.3 338.3 240 338.3 181" fill="none" stroke="#8BB8FF" stroke-opacity="0.30" stroke-width="1" /><path id="cyan-edge-highlight" d="M340 137.6 C373 158 395 190 395 227 C396 281 364 323 318 340" fill="none" stroke="#75E9F5" stroke-opacity="0.32" stroke-width="1" /></g><g id="noon-dot" filter="url(#dot-shadow)">
+    <circle cx="255" cy="85" r="34" fill="#0298B8" />
+    <circle cx="255" cy="84.1" r="33.65" fill="url(#cyan-dot)" />
+    <path d="M225 70 C232 53 250 47 266 52" fill="none" stroke="#74E8F3" stroke-opacity="0.42" stroke-width="0.9" stroke-linecap="round" />
+  </g></g></svg>

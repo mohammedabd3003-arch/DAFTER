@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
   for (const uid of Object.keys(byUser)) {
     out.users++;
     let payload: any;
-    if (kind === "test") payload = { title: "دَفتر", body: "تنبيه تجريبي من السيرفر ✅", url: "", tag: "dafter-test" };
+    if (kind === "test") payload = { title: "نرتّبها", body: "تنبيه تجريبي من السيرفر ✅", url: "", tag: "dafter-test" };
     else {
       const q = (t: string, cols: string) => sb.from(t).select(cols).eq("user_id", uid).is("deleted_at", null);
       const [ht, sj, fm, tk, up] = await Promise.all([q("household_tasks", "*"), q("member_subjects", "*"), q("family_members", "id,name"), q("tasks", "id,title,scheduled_date,scheduled_time,priority,status,deleted_at"), sb.from("user_preferences").select("setup").eq("user_id", uid).maybeSingle()]);

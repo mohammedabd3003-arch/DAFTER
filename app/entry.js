@@ -13,7 +13,7 @@
           el("div", { class: "wc wc-a" }, [el("small", { text: "المتبقي" }), el("b", { class: "num", text: "1,485,000" }), el("i")]),
           el("div", { class: "wc wc-b" }, [el("span", { class: "wtick" }), el("span", { text: "مراجعة المحاضرة" })]),
           el("div", { class: "wc wc-c" }, [D.catBadge("المطاعم", 18), el("b", { class: "num", text: "15,000" })])]),
-        el("h1", { class: "w-title", "aria-label": "دفتر حياتك" }, [el("span", { class: "wd", "aria-hidden": "true", text: "دفتر" }), el("span", { class: "wd", "aria-hidden": "true", text: "حياتك" })]),
+        el("h1", { class: "w-title", "aria-label": "نرتّبها سوا" }, [el("span", { class: "wd", "aria-hidden": "true", text: "نرتّبها" }), el("span", { class: "wd", "aria-hidden": "true", text: "سوا" })]),
         el("p", { class: "w-sub r3", text: "كل يوم إله تفاصيله... خلّيها كلها بمكان واحد." }),
         el("div", { class: "stack r4" }, [
           el("button", { class: "btn primary", type: "button", text: "ابدأ رحلتك", onclick: function () { D.LIVE ? E.auth("up") : E.finishWelcome(); } }),
@@ -46,7 +46,7 @@
       mode === "in" ? el("button", { class: "btn quiet", type: "button", id: "forgotBtn", text: "نسيت كلمة المرور؟", onclick: function () { E.forgot(email.value.trim()); } }) : null,
       el("button", { class: "btn quiet sm", type: "button", id: "privBtn", text: "الخصوصية وبياناتك", onclick: function () { E.privacy(mode); } })
     ]);
-    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.png", width: "64", height: "64", alt: "" }), el("h1", { text: mode === "in" ? "أهلاً بعودتك" : "افتح دفترك" })]), form]));
+    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/nr-mark.svg", width: "64", height: "59", alt: "" }), el("h1", { text: mode === "in" ? "أهلاً بعودتك" : "افتح حسابك" })]), form]));
   };
 
   E.privacy = function (back) {
@@ -63,7 +63,7 @@
         D.msg(form, "إذا هذا الإيميل مسجّل، راح يوصله رابط لتغيير كلمة المرور. افتح الإيميل (وشوف الرسائل غير المرغوبة) واضغط الرابط.");
       }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "تعذّر"), true); });
     } }, [el("p", { class: "muted", text: "اكتب إيميلك وندز لك رابط تغيّر بيه كلمة المرور." }), el("div", null, [el("label", { for: "fem", text: "الإيميل" }), email]), el("button", { class: "btn primary", type: "submit", text: "أرسل الرابط" }), el("button", { class: "btn quiet", type: "button", text: "رجوع", onclick: function () { E.auth("in"); } })]);
-    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.png", width: "64", height: "64", alt: "" }), el("h1", { text: "نسيت كلمة المرور" })]), form]));
+    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/nr-mark.svg", width: "64", height: "59", alt: "" }), el("h1", { text: "نسيت كلمة المرور" })]), form]));
   };
   /* shown after the user opens the reset link from the email */
   E.recovery = function () {
@@ -77,7 +77,7 @@
         D.recovering = false; D.toast("تغيّرت كلمة المرور"); D.boot();
       }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "ما تغيّرت"), true); });
     } }, [el("div", null, [el("label", { for: "np1", text: "كلمة المرور الجديدة (٨ أحرف على الأقل)" }), p1]), el("div", null, [el("label", { for: "np2", text: "أعد كتابتها" }), p2]), el("button", { class: "btn primary", type: "submit", text: "غيّر كلمة المرور" })]);
-    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/dafter-mark.png", width: "64", height: "64", alt: "" }), el("h1", { text: "كلمة مرور جديدة" })]), form]));
+    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/nr-mark.svg", width: "64", height: "59", alt: "" }), el("h1", { text: "كلمة مرور جديدة" })]), form]));
   };
 
   /* ---------- onboarding ---------- */
@@ -121,7 +121,7 @@
     { id: "goals", title: "شنو تريد تغيّر بحياتك؟", why: "اختر اللي يهمك، وتكدر تغيّره بعدين.", fields: [
       { k: "goals", type: "chips", multi: true, label: "أهدافك", opts: [["time", "تنظيم الوقت", ""], ["productivity", "زيادة الإنتاجية", ""], ["study", "النجاح بالدراسة", ""], ["work", "تطوير العمل", ""], ["finance", "تحسين وضعي المالي", ""], ["saving", "الادخار", ""], ["spending", "تقليل المصروفات", ""], ["sport", "الرياضة", ""], ["family", "تنظيم الحياة العائلية", ""], ["habits", "بناء عادات جديدة", ""]], opt: true }
     ] },
-    { id: "prefs", title: "كيف تحب يدير دَفترك يومك؟", why: "هذي تفضيلات تُحفظ الآن. التذكيرات والتقارير نفسها تتفعّل بمراحل لاحقة، ولن ننبّهك بشي قبل ما نبنيه.", fields: [
+    { id: "prefs", title: "كيف تحب نرتّب يومك؟", why: "هذي تفضيلات تُحفظ الآن. التذكيرات والتقارير نفسها تتفعّل بمراحل لاحقة، ولن ننبّهك بشي قبل ما نبنيه.", fields: [
       { k: "prefs", type: "chips", multi: true, label: "اختر اللي يناسبك", opts: [["morning", "تذكير صباحي", ""], ["evening", "مراجعة نهاية اليوم", ""], ["weekly", "تقرير أسبوعي", ""], ["spend", "متابعة المصروفات", ""], ["commit", "تنبيهات الالتزامات", ""], ["ai", "مساعد يقترح تنظيم اليوم", ""]], opt: true }
     ] }
   ];
@@ -137,7 +137,7 @@
     function draw() {
       root.textContent = "";
       if (step < 0) {
-        root.appendChild(el("div", { class: "onb-in" }, [el("h1", { text: "خلّينا نتعرف على حياتك" }), el("p", { class: "muted", text: "حتى نرتب دفتر يناسبك، نحتاج نعرف شوية تفاصيل عن يومك وأهدافك." }),
+        root.appendChild(el("div", { class: "onb-in" }, [el("h1", { text: "خلّينا نتعرف على حياتك" }), el("p", { class: "muted", text: "حتى نرتّب يومك على مقاسك، نحتاج نعرف شوية تفاصيل عن يومك وأهدافك." }),
           el("div", { class: "stack" }, [el("button", { class: "btn primary", type: "button", text: "ابدأ رحلتك", onclick: function () { step = 0; draw(); } }), el("button", { class: "btn quiet", type: "button", text: "أكمل لاحقاً", onclick: later })])]));
         return;
       }
@@ -175,7 +175,7 @@
       build(); box.appendChild(form);
       var last = step === STEPS.length - 1;
       box.appendChild(el("div", { class: "stack", style: "margin-top:20px" }, [
-        el("button", { class: "btn primary", type: "button", text: last ? "خلّص وافتح دفترك" : "التالي", onclick: next }),
+        el("button", { class: "btn primary", type: "button", text: last ? "خلّص وابدأ" : "التالي", onclick: next }),
         el("div", { class: "row2" }, [el("button", { class: "btn secondary", type: "button", text: "رجوع", onclick: function () { persist(false); step--; draw(); } }), el("button", { class: "btn quiet", type: "button", text: "تخطَّ هذه الخطوة", onclick: skip })]),
         el("button", { class: "btn quiet sm", type: "button", text: "أكمل لاحقاً", onclick: later })
       ]));

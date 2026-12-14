@@ -10,7 +10,7 @@ with sync_playwright() as p:
     pg.goto("file:///home/claude/dafter/index.html"); pg.wait_for_timeout(800)
     pg.click("button:has-text('ابدأ رحلتك')"); pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("button:has-text('طالب جامعي')")
     pg.click("button:has-text('التالي')"); pg.click("button:has-text('تخطَّ هذه الخطوة')"); pg.click("button:has-text('راتب حكومي')"); pg.fill("#f_salary","1000000"); pg.fill("#f_payDay","28")
-    for _ in range(4): pg.click("button:has-text('التالي'),button:has-text('خلّص وافتح دفترك')"); pg.wait_for_timeout(100)
+    for _ in range(4): pg.click("button:has-text('التالي'),button:has-text('خلّص وابدأ')"); pg.wait_for_timeout(100)
     pg.wait_for_timeout(2000)
     go=lambda h:(pg.evaluate("h=>location.hash=h","#/money"),pg.wait_for_timeout(200),pg.evaluate("h=>location.hash=h",h),pg.wait_for_timeout(500))
     # privacy
