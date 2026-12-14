@@ -170,7 +170,7 @@
         if (warn.children.length) root.appendChild(warn);
 
         f.total = el("input", { id: "scTotal", class: "num", type: "text", inputmode: "numeric", value: rec.total ? D.fmt(rec.total) : "", placeholder: "0" });
-        f.total.addEventListener("input", function () { var d = f.total.value.replace(/[^\d]/g, ""); f.total.value = d ? D.fmt(+d) : ""; refresh(); });
+        D.amount.field(f.total); f.total.addEventListener("input", refresh);
         f.store = el("input", { id: "scStore", type: "text", value: rec.store || "", placeholder: "اسم المحل" });
         f.date = el("input", { id: "scDate", type: "date", class: "num", value: rec.date || D.now().ymd }); f.date.addEventListener("change", refresh);
         f.cat = el("select", { id: "scCat" }); f.cat.appendChild(el("option", { value: "", text: "— اختر التصنيف —" }));
@@ -204,7 +204,7 @@
         var msgHost = el("div"); root.appendChild(msgHost);
 
         var dup = { level: "none" };
-        function cur() { var t = Number(f.total.value.replace(/,/g, "")) || 0; return { store: f.store.value.trim(), date: f.date.value, total: t, serial: f.serial.value.trim() || null, fileHash: pages[0] && pages[0].fileHash, imageHash: pages[0] && pages[0].imageHash }; }
+        function cur() { var t = f.total.num() || 0; return { store: f.store.value.trim(), date: f.date.value, total: t, serial: f.serial.value.trim() || null, fileHash: pages[0] && pages[0].fileHash, imageHash: pages[0] && pages[0].imageHash }; }
         function refresh() {
           dup = R.checkDuplicate(cur(), existing); dupBox.textContent = "";
           if (dup.level !== "none") dupBox.appendChild(el("div", { class: "scan-warn dup-" + dup.level, role: "alert" }, [el("p", { text: DUP[dup.level] }), dup.match ? el("a", { href: "#/money/expenses/" + dup.match.id, text: "افتح المصروف المسجّل" }) : null].filter(Boolean)));
@@ -213,7 +213,7 @@
         refresh();
         save.addEventListener("click", function () {
           var c = cur(); msgHost.textContent = "";
-          if (!(c.total > 0)) return D.msg(msgHost, "اكتب مبلغاً صحيحاً.", true);
+          if (!(c.total > 0)) return D.msg(msgHost, f.total.bad() || "اكتب مبلغاً صحيحاً.", true);
           if (!c.date) return D.msg(msgHost, "اختر التاريخ.", true);
           if (needOk && !must.checked) return D.msg(msgHost, "أكّد انك راجعت المبلغ والتاريخ.", true);
           if (dup.level === "exact" && !override.checked) return D.msg(msgHost, "الفاتورة مكررة. علّم الخيار إذا تريد تسجلها فعلاً.", true);

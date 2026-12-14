@@ -27,9 +27,9 @@
 
     function amountBox(initial) {
       var inp = el("input", { class: "amt-in num", type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "0", "aria-label": "المبلغ بالدينار العراقي", value: initial ? D.fmt(initial) : "" });
-      inp.addEventListener("input", function () { var d = inp.value.replace(/[^\d]/g, ""); inp.value = d ? D.fmt(+d) : ""; });
+      D.amount.field(inp);
       var box = el("div", { class: "amtbox" }, [inp, el("span", { class: "cur", text: "د.ع" })]);
-      box.get = function () { return Number((inp.value || "0").replace(/,/g, "")); }; box.set = function (n) { inp.value = n ? D.fmt(n) : ""; }; box.input = inp;
+      box.get = function () { return inp.num(); }; box.bad = function () { return inp.bad(); }; box.set = function (n) { inp.value = n ? D.fmt(n) : ""; }; box.input = inp;
       return box;
     }
     function dateRow() {
@@ -74,7 +74,7 @@
       } }, [smart, el("button", { class: "btn secondary sm", type: "submit", text: "فهِّم" })]);
       var dr = dateRow(); function draw2() { var n = dateRow(); dr.replaceWith(n); dr = n; }
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ المصروف", onclick: function () {
-        var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, "اكتب المبلغ أولاً.", true); } if (!state.date) return D.msg(host, "اختر التاريخ.", true);
+        var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, amt.bad() || "اكتب المبلغ أولاً.", true); } if (!state.date) return D.msg(host, "اختر التاريخ.", true);
         save.disabled = true;
         D.db.insert("expenses", { amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null })
           .then(function () { success("تم حفظ المصروف", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });
@@ -88,7 +88,7 @@
       var src = el("select", { "aria-label": "المصدر" }, [el("option", { value: "", text: "— بدون مصدر —" })].concat(sources.map(function (x) { return el("option", { value: x.id, text: x.name }); })));
       src.addEventListener("change", function () { var x = sources.filter(function (y) { return y.id === src.value; })[0]; if (x && x.expected_amount && !amt.get()) amt.set(+x.expected_amount); });
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ الدخل", onclick: function () {
-        var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, "اكتب المبلغ أولاً.", true); }
+        var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, amt.bad() || "اكتب المبلغ أولاً.", true); }
         save.disabled = true;
         D.db.insert("income_transactions", { source_id: src.value || null, amount: n, status: "received", received_date: state.date, note: note.value.trim() || null })
           .then(function () { success("تم حفظ الدخل", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });

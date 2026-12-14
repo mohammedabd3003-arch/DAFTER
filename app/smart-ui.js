@@ -44,7 +44,7 @@
       dr.warn.forEach(function (w) { card.appendChild(el("p", { class: "muted small", text: w })); });
       var f = dr.fields, host = el("div", { class: "stack" });
       if (dr.needs.indexOf("amount") >= 0) {
-        var a = el("input", { type: "text", inputmode: "numeric", class: "num", placeholder: "شكد المبلغ؟", "aria-label": "المبلغ", oninput: function (e) { var d = e.target.value.replace(/[^\d]/g, ""); e.target.value = d ? D.fmt(+d) : ""; } });
+        var a = el("input", { type: "text", inputmode: "numeric", class: "num", placeholder: "شكد المبلغ؟", "aria-label": "المبلغ" }); D.amount.field(a);
         a.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); apply(); } });
         host.appendChild(el("div", null, [el("label", { text: "شكد المبلغ؟" }), a]));
         host.__amount = a;
@@ -55,7 +55,7 @@
         host.appendChild(el("div", null, [el("label", { text: "شنو التصنيف؟" }), chips, el("p", { class: "muted small", text: "تكدر تحفظه بدون تصنيف إذا ما تريد." })]));
       }
       function apply() {
-        if (host.__amount) { var v = +host.__amount.value.replace(/[^\d]/g, ""); if (!v) { host.__amount.focus(); return D.msg(host, "اكتب المبلغ.", true); } f.amount = v; }
+        if (host.__amount) { var v = host.__amount.num(); if (!(v > 0)) { host.__amount.focus(); return D.msg(host, host.__amount.bad() || "اكتب المبلغ.", true); } f.amount = v; }
         if (dr.needs.indexOf("occurrence") >= 0 || dr.needs.indexOf("text") >= 0) return;
         save.disabled = true;
         D.smartSave(dr).then(function (r) {

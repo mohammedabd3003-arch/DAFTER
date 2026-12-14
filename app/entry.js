@@ -108,7 +108,7 @@
     ] },
     { id: "money", title: "وضعك المالي", why: "حتى نعرض لك الأرقام الصحيحة. ما نطلب أرقام حسابات ولا بيانات بنكية، وتكدر تتخطى أي سؤال.", fields: [
       { k: "incomeKinds", type: "chips", multi: true, label: "من وين دخلك؟", opts: [["gov_salary", "راتب حكومي", ""], ["private_salary", "راتب خاص", ""], ["clinic", "دخل عيادة", ""], ["freelance", "عمل حر", ""], ["business", "مشروع تجاري", ""], ["daily", "دخل يومي أو أسبوعي", ""], ["none", "ما عندي دخل حالياً", "—"]], opt: true },
-      { k: "salary", type: "number", label: "الراتب الشهري بالدينار (اختياري)", opt: true, showIf: function (a) { return has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"); } },
+      { k: "salary", type: "money", label: "الراتب الشهري بالدينار (اختياري)", opt: true, showIf: function (a) { return has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"); } },
       { k: "payDay", type: "number", label: "يوم استلام الراتب من الشهر (1-31)", opt: true, min: 1, max: 31, showIf: function (a) { return has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"); } },
       { k: "commitments", type: "chips", multi: true, label: "شنو عندك من التزامات؟", opts: [["rent", "إيجار", ""], ["installment", "أقساط", ""], ["debt", "ديون", ""], ["generator", "مولدة أهلية", ""], ["internet", "إنترنت", ""], ["electricity", "كهرباء", ""], ["family", "التزامات عائلية", ""], ["house", "مصروف البيت", ""], ["study", "دراسة وجامعة", ""]], opt: true }
     ] },
@@ -163,8 +163,10 @@
             });
             wrap.appendChild(g);
           } else {
-            var inp = el("input", { id: "f_" + f.k, type: f.type, placeholder: f.ph || null, min: f.min, max: f.max, inputmode: f.type === "number" ? "numeric" : null, class: f.type === "text" ? null : "num", value: ans[f.k] === undefined ? "" : String(ans[f.k]) });
-            inp.addEventListener("input", function () { ans[f.k] = f.type === "number" ? (inp.value === "" ? undefined : Number(inp.value)) : inp.value; });
+            var money = f.type === "money";
+            var inp = el("input", { id: "f_" + f.k, type: money ? "text" : f.type, placeholder: f.ph || null, min: f.min, max: f.max, inputmode: f.type === "number" || money ? "numeric" : null, autocomplete: money ? "off" : null, class: f.type === "text" ? null : "num", value: ans[f.k] === undefined || ans[f.k] !== ans[f.k] ? "" : money ? D.fmt(ans[f.k]) : String(ans[f.k]) });
+            if (money) D.amount.field(inp);
+            inp.addEventListener("input", function () { ans[f.k] = money ? (inp.value.trim() === "" ? undefined : inp.num()) : f.type === "number" ? (inp.value === "" ? undefined : Number(D.amount.digits(inp.value))) : inp.value; });
             wrap.appendChild(inp);
           }
           form.appendChild(wrap);
@@ -184,7 +186,7 @@
     function next() {
       if (step === 0 && !(ans.name || "").trim()) return D.msg(root.querySelector(".onb-in"), "اكتب اسمك، أو اضغط تخطَّ.", true);
       if (ans.payDay !== undefined && (ans.payDay < 1 || ans.payDay > 31)) return D.msg(root.querySelector(".onb-in"), "يوم الراتب يكون من 1 إلى 31.", true);
-      if (ans.salary !== undefined && ans.salary < 0) return D.msg(root.querySelector(".onb-in"), "الراتب لازم يكون رقماً موجباً.", true);
+      if (ans.salary !== undefined && !(ans.salary > 0)) { var si = D.$("f_salary"); return D.msg(root.querySelector(".onb-in"), (si && si.bad && si.bad()) || "الراتب لازم يكون رقماً موجباً.", true); }
       persist(false); step++; if (step >= STEPS.length) return finish(); draw();
     }
     function finish() {

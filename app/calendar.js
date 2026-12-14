@@ -131,9 +131,9 @@
       }
       function edit() {
         li.textContent = ""; li.classList.add("editing");
-        var a = el("input", { type: "text", inputmode: "numeric", class: "num", value: D.fmt(x.amount), "aria-label": "المبلغ", oninput: function (e) { var d = e.target.value.replace(/[^\d]/g, ""); e.target.value = d ? D.fmt(+d) : ""; } }), nt = el("input", { type: "text", value: x.description || "", placeholder: "ملاحظة", "aria-label": "ملاحظة" });
+        var a = D.amount.field(el("input", { type: "text", inputmode: "numeric", class: "num", value: D.fmt(x.amount), "aria-label": "المبلغ" })), nt = el("input", { type: "text", value: x.description || "", placeholder: "ملاحظة", "aria-label": "ملاحظة" });
         var cs = el("select", { "aria-label": "التصنيف" }, [el("option", { value: "", text: "بدون تصنيف" })].concat(state.cats.filter(function (c) { return !D.isCommitCat(c.name) || c.id === x.category_id; }).map(function (c) { return el("option", { value: c.id, text: c.name }); }))); cs.value = x.category_id || "";
-        li.appendChild(el("div", { class: "stack grow" }, [el("div", { class: "row2" }, [a, cs]), nt, el("div", { class: "row2" }, [el("button", { class: "btn primary sm", type: "button", text: "حفظ", onclick: function () { var v = +a.value.replace(/[^\d]/g, ""); if (!v) return D.toast("اكتب المبلغ", true); D.db.update("expenses", x.id, { amount: v, description: nt.value.trim() || null, category_id: cs.value || null }).then(function () { lastSaved = x.id; D.toast("انحفظ التعديل"); return refresh(); }).then(drawParts).catch(function (er) { D.toast("ما انحفظ: " + er.message, true); }); } }), el("button", { class: "btn quiet sm", type: "button", text: "إلغاء", onclick: function () { li.classList.remove("editing"); view(); } })])]));
+        li.appendChild(el("div", { class: "stack grow" }, [el("div", { class: "row2" }, [a, cs]), nt, el("div", { class: "row2" }, [el("button", { class: "btn primary sm", type: "button", text: "حفظ", onclick: function () { var v = a.num(); if (!(v > 0)) return D.toast(a.bad() || "اكتب المبلغ", true); D.db.update("expenses", x.id, { amount: v, description: nt.value.trim() || null, category_id: cs.value || null }).then(function () { lastSaved = x.id; D.toast("انحفظ التعديل"); return refresh(); }).then(drawParts).catch(function (er) { D.toast("ما انحفظ: " + er.message, true); }); } }), el("button", { class: "btn quiet sm", type: "button", text: "إلغاء", onclick: function () { li.classList.remove("editing"); view(); } })])]));
         a.focus();
       }
       view(); return li;
@@ -143,7 +143,7 @@
     function form(y) {
       var f = { cat: "", date: y }, label = y === today ? "سجّل على اليوم" : "سجّل على " + DOW[col(y)];
       var smart = el("input", { type: "text", placeholder: "اكتب: بنزين 25 الف ثم Enter", "aria-label": "إدخال ذكي" });
-      var amt = el("input", { type: "text", inputmode: "numeric", class: "num amt-sm", placeholder: "المبلغ", "aria-label": "المبلغ", oninput: function (e) { var d = e.target.value.replace(/[^\d]/g, ""); e.target.value = d ? D.fmt(+d) : ""; } });
+      var amt = el("input", { type: "text", inputmode: "numeric", class: "num amt-sm", placeholder: "المبلغ", "aria-label": "المبلغ" }); D.amount.field(amt);
       var note = el("input", { type: "text", placeholder: "ملاحظة (اختياري)", "aria-label": "ملاحظة" });
       var chips = el("div", { class: "chips scroll-x", role: "radiogroup", "aria-label": "التصنيف" });
       var freq = {}; (state.data.expenses || []).forEach(function (x) { if (x.category_id) freq[x.category_id] = (freq[x.category_id] || 0) + 1; });
@@ -158,7 +158,7 @@
           lastSaved = row.id; D.toast("انحفظ " + D.fmt(amount) + " د.ع"); reset(); return refresh().then(drawParts);
         }).catch(function (e) { D.toast("ما انحفظ: " + e.message, true); }).then(function () { btn.disabled = false; });
       }
-      var btn = el("button", { class: "btn primary block", type: "button", text: label, onclick: function () { save(+amt.value.replace(/[^\d]/g, ""), f.cat, note.value.trim()); } });
+      var btn = el("button", { class: "btn primary block", type: "button", text: label, onclick: function () { if (amt.bad()) { amt.focus(); return D.toast(amt.bad(), true); } save(amt.num(), f.cat, note.value.trim()); } });
       function notice(text, actionLabel, fn, href) { ui.notice.replaceChildren(el("div", { class: "scard" }, [el("p", { class: "small", text: text }), el("div", { class: "row2" }, [href ? el("a", { class: "btn secondary sm", href: href, onclick: closeSheet, text: actionLabel }) : el("button", { class: "btn secondary sm", type: "button", text: actionLabel, onclick: fn }), el("button", { class: "btn quiet sm", type: "button", text: "إخفاء", onclick: function () { ui.notice.textContent = ""; } })])])); }
       smart.addEventListener("keydown", function (e) {
         if (e.key !== "Enter") return; e.preventDefault(); var text = smart.value.trim(); if (!text) return;

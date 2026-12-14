@@ -8,8 +8,7 @@
   function bar(p) { return el("div", { class: "gbar", role: "progressbar", "aria-valuenow": String(p), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "تقدّم الهدف" }, [el("i", { style: "width:" + p + "%" })]); }
   function amountInput(id, val) {
     var inp = el("input", { id: id, type: "text", inputmode: "numeric", autocomplete: "off", class: "num", placeholder: "0", value: val ? D.fmt(val) : "" });
-    inp.addEventListener("input", function () { var d = inp.value.replace(/[^\d]/g, ""); inp.value = d ? D.fmt(+d) : ""; });
-    inp.num = function () { return Number((inp.value || "0").replace(/,/g, "")); }; return inp;
+    return D.amount.field(inp);
   }
 
   D.goalsView = function () {
@@ -31,7 +30,7 @@
   D.goalNewView = function () {
     var name = el("input", { id: "gn", type: "text", placeholder: "مثال: سيارة، سفرة، طوارئ" }), target = amountInput("gt"), date = el("input", { type: "date", id: "gd", value: "" }), start = amountInput("gs");
     var form = el("form", { class: "stack", onsubmit: function (e) {
-      e.preventDefault(); if (!name.value.trim()) return D.msg(form, "اكتب اسم الهدف.", true); if (!(target.num() > 0)) return D.msg(form, "اكتب المبلغ المطلوب.", true);
+      e.preventDefault(); if (!name.value.trim()) return D.msg(form, "اكتب اسم الهدف.", true); if (!(target.num() > 0)) return D.msg(form, target.bad() || "اكتب المبلغ المطلوب.", true); if (start.bad()) return D.msg(form, start.bad(), true);
       if (date.value && date.value < D.now().ymd) return D.msg(form, "موعد الهدف لازم يكون بالمستقبل.", true);
       var btn = form.querySelector("button[type=submit]"); btn.disabled = true;
       D.db.insert("savings_goals", { name: name.value.trim(), target_amount: target.num(), target_date: date.value || null }).then(function (g) {
@@ -56,7 +55,7 @@
       var amt = amountInput("ga"), when = el("input", { type: "date", id: "gw", value: D.now().ymd }), mode = "add";
       var tabs = el("div", { class: "tabs" }); function paintTabs() { tabs.textContent = ""; [["add", "إضافة مبلغ"], ["take", "سحب مبلغ"]].forEach(function (x) { tabs.appendChild(el("button", { class: "btn quiet sm", type: "button", "aria-selected": String(mode === x[0]), text: x[1], onclick: function () { mode = x[0]; paintTabs(); } })); }); } paintTabs();
       var add = el("form", { class: "card stack", onsubmit: function (e) {
-        e.preventDefault(); var n = amt.num(); if (!(n > 0)) return D.msg(add, "اكتب مبلغاً صحيحاً.", true); if (!when.value) return D.msg(add, "اختر التاريخ.", true);
+        e.preventDefault(); var n = amt.num(); if (!(n > 0)) return D.msg(add, amt.bad() || "اكتب مبلغاً صحيحاً.", true); if (!when.value) return D.msg(add, "اختر التاريخ.", true);
         if (mode === "take" && n > pr.saved) return D.msg(add, "المبلغ أكبر من اللي جامعه بالهدف.", true);
         var btn = add.querySelector("button[type=submit]"); btn.disabled = true;
         D.db.insert("savings_contributions", { savings_goal_id: g.id, amount: mode === "take" ? -n : n, contributed_on: when.value }).then(function () { D.toast(mode === "take" ? "انسحب المبلغ" : "انضاف المبلغ"); D.render(); }).catch(function (x) { btn.disabled = false; D.msg(add, D.friendly(x, "ما انحفظ"), true); });
@@ -69,7 +68,7 @@
 
       var nm = el("input", { id: "ge", type: "text", value: g.name }), tg = amountInput("gte", g.target_amount), dt = el("input", { type: "date", id: "gde", value: g.target_date || "" });
       var edit = el("form", { class: "card stack", onsubmit: function (e) {
-        e.preventDefault(); if (!nm.value.trim()) return D.msg(edit, "اكتب اسم الهدف.", true); if (!(tg.num() > 0)) return D.msg(edit, "اكتب مبلغاً صحيحاً.", true);
+        e.preventDefault(); if (!nm.value.trim()) return D.msg(edit, "اكتب اسم الهدف.", true); if (!(tg.num() > 0)) return D.msg(edit, tg.bad() || "اكتب مبلغاً صحيحاً.", true);
         D.db.update("savings_goals", g.id, { name: nm.value.trim(), target_amount: tg.num(), target_date: dt.value || null }).then(function () { D.toast("انحفظ التعديل"); D.render(); }).catch(function (x) { D.msg(edit, D.friendly(x, "ما انحفظ"), true); });
       } }, [el("h2", { class: "h2", text: "تعديل الهدف" }), field("الاسم", nm, "ge"), field("المبلغ المطلوب", tg, "gte"), field("الموعد (اختياري)", dt, "gde"), el("button", { class: "btn secondary", type: "submit", text: "حفظ التعديل" }),
         el("button", { class: "btn danger", type: "button", id: "goalDel", text: "حذف الهدف", onclick: function () { if (!W.confirm("تحذف هذا الهدف وسجل ادخاره؟")) return; Promise.all(cs.map(function (c) { return D.db.remove("savings_contributions", c.id); })).then(function () { return D.db.remove("savings_goals", g.id); }).then(function () { D.toast("انحذف الهدف"); D.go("/goals"); }).catch(function (x) { D.msg(edit, D.friendly(x, "ما انحذف"), true); }); } })]);

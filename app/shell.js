@@ -134,17 +134,17 @@
         }
         (p.reasons || []).forEach(function (r) { if (REASONS[r]) body.appendChild(el("div", { class: "msg", text: REASONS[r] })); });
         var kind = el("select", { id: "qk" }, [el("option", { value: "expense", text: "صرف" }), el("option", { value: "income", text: "دخل مستلَم" })]); kind.value = p.intent === "income" ? "income" : "expense";
-        var amt = el("input", { type: "number", min: "1", step: "1", inputmode: "numeric", class: "num", value: p.amount ? String(p.amount) : "", id: "qa" });
+        var amt = D.amount.field(el("input", { type: "text", inputmode: "numeric", autocomplete: "off", class: "num", value: p.amount && Math.round(p.amount) === p.amount ? D.fmt(p.amount) : "", id: "qa" }));
         var cat = el("select", { id: "qc" }, [el("option", { value: "", text: "— بدون تصنيف —" })].concat(cats.map(function (c) { return el("option", { value: c.id, text: c.name }); })));
         var want = p.category ? cats.filter(function (c) { return c.name === p.category; })[0] : null; cat.value = want ? want.id : "";
         var desc = el("input", { type: "text", id: "qd", value: p.description || "" });
         var date = el("input", { type: "date", id: "qt", class: "num", value: p.date || D.now().ymd });
         body.appendChild(el("div", { class: "row2" }, [el("div", null, [el("label", { for: "qk", text: "النوع" }), kind]), el("div", null, [el("label", { for: "qa", text: "المبلغ (د.ع)" }), amt])]));
-        if (p.alternatives && p.alternatives.length > 1) body.appendChild(el("div", { class: "alt" }, p.alternatives.map(function (v) { return el("button", { class: "btn secondary sm", type: "button", text: D.fmt(v), onclick: function () { amt.value = String(v); } }); })));
+        if (p.alternatives && p.alternatives.length > 1) body.appendChild(el("div", { class: "alt" }, p.alternatives.map(function (v) { return el("button", { class: "btn secondary sm", type: "button", text: D.fmt(v), onclick: function () { amt.value = D.fmt(v); } }); })));
         var cw = el("div", null, [el("label", { for: "qc", text: "التصنيف" }), cat]); cw.hidden = kind.value === "income"; kind.addEventListener("change", function () { cw.hidden = kind.value === "income"; }); body.appendChild(cw);
         body.appendChild(el("div", { class: "row2" }, [el("div", null, [el("label", { for: "qd", text: "الوصف" }), desc]), el("div", null, [el("label", { for: "qt", text: "التاريخ" }), date])]));
         var sv = el("button", { class: "btn primary", type: "button", text: "حفظ", onclick: function () {
-          var n = Number(amt.value); if (!(n > 0)) return D.msg(body, "اكتب مبلغاً صحيحاً أكبر من صفر.", true); if (!date.value) return D.msg(body, "اختر تاريخاً.", true);
+          var n = amt.num(); if (!(n > 0)) return D.msg(body, amt.bad() || "اكتب مبلغاً صحيحاً أكبر من صفر.", true); if (!date.value) return D.msg(body, "اختر تاريخاً.", true);
           sv.disabled = true;
           var pr = kind.value === "expense"
             ? D.db.insert("expenses", { amount: n, category_id: cat.value || null, description: desc.value.trim() || null, spent_on: date.value })

@@ -63,10 +63,10 @@
   D.expenseView = function (p) {
     return Promise.all([D.db.get("expenses", p.id), catMap()]).then(function (r) {
       var x = r[0]; if (!x) return el("div", { class: "empty" }, [el("p", { text: "العملية غير موجودة." }), el("a", { class: "btn secondary sm", href: "#/money/expenses", text: "رجوع" })]);
-      var amt = el("input", { id: "xa", type: "number", min: "1", class: "num", value: String(x.amount) }), desc = el("input", { id: "xd", type: "text", value: x.description || "" });
+      var amt = D.amount.field(el("input", { id: "xa", type: "text", inputmode: "numeric", autocomplete: "off", class: "num", value: D.fmt(x.amount) })), desc = el("input", { id: "xd", type: "text", value: x.description || "" });
       var cat = sel("xc", [["", "— بدون تصنيف —"]].concat(r[1].list.map(function (c) { return [c.id, c.name]; })), x.category_id || ""), date = el("input", { id: "xt", type: "date", class: "num", value: x.spent_on });
       var form = el("form", { class: "stack", onsubmit: function (e) {
-        e.preventDefault(); var n = Number(amt.value); if (!(n > 0)) return D.msg(form, "اكتب مبلغاً صحيحاً.", true);
+        e.preventDefault(); var n = amt.num(); if (!(n > 0)) return D.msg(form, amt.bad() || "اكتب مبلغاً صحيحاً.", true);
         D.db.update("expenses", x.id, { amount: n, description: desc.value.trim() || null, category_id: cat.value || null, spent_on: date.value }).then(function () { D.toast("انحفظت التعديلات"); D.back("/money/expenses"); }).catch(function (e2) { D.msg(form, "ما انحفظت: " + e2.message, true); });
       } }, [field("المبلغ (د.ع)", amt, "xa"), field("الوصف", desc, "xd"), field("التصنيف", cat, "xc"), field("التاريخ", date, "xt"), el("button", { class: "btn primary", type: "submit", text: "حفظ" }),
         el("button", { class: "btn danger", type: "button", text: "حذف العملية", onclick: function () { if (!W.confirm("تحذف هذه العملية؟")) return; D.db.remove("expenses", x.id).then(function () { D.toast("انحذفت"); D.back("/money/expenses"); }).catch(function (e2) { D.msg(form, e2.message, true); }); } })]);
@@ -87,20 +87,20 @@
 
   D.newSourceView = function () {
     var name = el("input", { id: "sn", type: "text", placeholder: "مثال: راتب الدائرة" }), kind = sel("sk", KINDS, "gov_salary"), fr = sel("sf", FREQ, "monthly");
-    var amt = el("input", { id: "sa", type: "number", min: "0", class: "num", inputmode: "numeric" }), pd = el("input", { id: "sp", type: "number", min: "1", max: "31", class: "num" });
+    var amt = D.amount.field(el("input", { id: "sa", type: "text", class: "num", inputmode: "numeric", autocomplete: "off" })), pd = el("input", { id: "sp", type: "number", min: "1", max: "31", class: "num" });
     var form = el("form", { class: "stack", onsubmit: function (e) {
-      e.preventDefault(); if (!name.value.trim()) return D.msg(form, "اكتب اسم المصدر.", true);
-      D.db.insert("income_sources", { name: name.value.trim(), kind: kind.value, frequency: fr.value, expected_amount: amt.value ? +amt.value : null, pay_day: pd.value ? +pd.value : null }).then(function () { D.toast("انضاف المصدر"); D.back("/money/income"); }).catch(function (x) { D.msg(form, "ما انحفظ: " + x.message, true); });
+      e.preventDefault(); if (!name.value.trim()) return D.msg(form, "اكتب اسم المصدر.", true); if (amt.bad()) return D.msg(form, amt.bad(), true);
+      D.db.insert("income_sources", { name: name.value.trim(), kind: kind.value, frequency: fr.value, expected_amount: amt.num() || null, pay_day: pd.value ? +pd.value : null }).then(function () { D.toast("انضاف المصدر"); D.back("/money/income"); }).catch(function (x) { D.msg(form, "ما انحفظ: " + x.message, true); });
     } }, [field("الاسم", name, "sn"), el("div", { class: "row2" }, [field("النوع", kind, "sk"), field("التكرار", fr, "sf")]), el("div", { class: "row2" }, [field("المبلغ المتوقَّع (اختياري)", amt, "sa"), field("يوم الاستلام بالشهر (اختياري)", pd, "sp")]), el("button", { class: "btn primary", type: "submit", text: "حفظ المصدر" })]);
     return el("div", { class: "page-in" }, [el("h1", { text: "مصدر دخل جديد" }), form]);
   };
 
   D.receiveView = function () {
     return D.db.all("income_sources").then(function (src) {
-      var s = sel("rs", [["", "— بدون مصدر —"]].concat(src.map(function (x) { return [x.id, x.name]; })), ""), amt = el("input", { id: "ra", type: "number", min: "1", class: "num", inputmode: "numeric" }), date = el("input", { id: "rd", type: "date", class: "num", value: D.now().ymd }), note = el("input", { id: "rn", type: "text" });
-      s.addEventListener("change", function () { var x = src.filter(function (y) { return y.id === s.value; })[0]; if (x && x.expected_amount && !amt.value) amt.value = String(x.expected_amount); });
+      var s = sel("rs", [["", "— بدون مصدر —"]].concat(src.map(function (x) { return [x.id, x.name]; })), ""), amt = D.amount.field(el("input", { id: "ra", type: "text", class: "num", inputmode: "numeric", autocomplete: "off" })), date = el("input", { id: "rd", type: "date", class: "num", value: D.now().ymd }), note = el("input", { id: "rn", type: "text" });
+      s.addEventListener("change", function () { var x = src.filter(function (y) { return y.id === s.value; })[0]; if (x && x.expected_amount && !amt.value) amt.value = D.fmt(x.expected_amount); });
       var form = el("form", { class: "stack", onsubmit: function (e) {
-        e.preventDefault(); var n = Number(amt.value); if (!(n > 0)) return D.msg(form, "اكتب مبلغاً صحيحاً.", true); if (!date.value) return D.msg(form, "اختر تاريخ الاستلام.", true);
+        e.preventDefault(); var n = amt.num(); if (!(n > 0)) return D.msg(form, amt.bad() || "اكتب مبلغاً صحيحاً.", true); if (!date.value) return D.msg(form, "اختر تاريخ الاستلام.", true);
         D.db.insert("income_transactions", { source_id: s.value || null, amount: n, status: "received", received_date: date.value, note: note.value.trim() || null }).then(function () { D.toast("تم تسجيل الاستلام ✓"); D.back("/money/income"); }).catch(function (x) { D.msg(form, "ما انحفظ: " + x.message, true); });
       } }, [field("المصدر", s, "rs"), field("المبلغ المستلَم (د.ع)", amt, "ra"), field("تاريخ الاستلام", date, "rd"), field("ملاحظة", note, "rn"), el("button", { class: "btn primary", type: "submit", text: "تسجيل الاستلام" })]);
       return el("div", { class: "page-in" }, [el("h1", { text: "تسجيل دخل مستلَم" }), el("p", { class: "muted small", text: "فقط ما استلمته فعلاً يُحتسب من رصيدك." }), form]);

@@ -2,8 +2,8 @@
    Layers on top of DafterParse.parseEntry (unchanged) and Dafter.fin. Works in the browser and in Node tests. */
 (function (root) {
   "use strict";
-  var P = (root.DafterParse), F = (root.Dafter && root.Dafter.fin);
-  if (typeof module !== "undefined" && module.exports) { P = P || root.DafterParse; F = F || require("./finance.js"); }
+  var P = (root.DafterParse), F = (root.Dafter && root.Dafter.fin), A = root.DafterAmount;
+  if (typeof module !== "undefined" && module.exports) { P = P || root.DafterParse; F = F || require("./finance.js"); A = A || require("./amount.js"); }
   var S = {};
   function n(s) { return P.normalize(String(s || "")); }
   function words(s) { return n(s).split(/[\s,]+/).filter(Boolean); }
@@ -19,13 +19,15 @@
   function fmt(x) { return Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
   S.fmt = fmt;
 
-  /* "مليون ومية" = 1,100,000 ; "مليون و200 الف" = 1,200,000 (the base parser stops at the first unit) */
-  S.adjustAmount = function (norm, amount) {
-    var m = /مليون\s*و\s*(\d[\d,]*|مئه|ميه|مايه|مائه)\s*(الف|الاف)?/.exec(norm);
-    if (!m) return amount;
-    var add = /^\d/.test(m[1]) ? +m[1].replace(/,/g, "") * ((m[2] || +m[1].replace(/,/g, "") < 1000) ? 1000 : 1) : 100000;
-    return 1000000 + add;
-  };
+  /* compound amounts ("2 مليون و200 الف" = 2,200,000, "مليون ومية" = 1,100,000) come from the shared reader (amount.js) */
+  S.adjustAmount = function (norm, amount) { return A.compound(norm, amount); };
+  /* a typed amount that would change value if guessed: "12.50" (IQD has no fractions) or "25.000" (thousands or fraction?) */
+  function amountIssue(norm, amount) {
+    var s = A.digits(norm);
+    if (/(^|[^\d.,])\d+\.\d{3}(?![\d.,])/.test(s) && !/\d\s*(مليون|ملايين|الف|الاف)/.test(s)) return A.MSG.dot3;
+    if (amount && Math.round(amount) !== amount) return A.MSG.fraction;
+    return null;
+  }
 
   function dayLabel(date, today) { if (!date || date === today) return "اليوم"; if (date === F.addD(today, 1)) return "باچر"; if (date === F.addD(today, -1)) return "أمس"; return date; }
   function catByName(cats, name) { if (!name) return null; for (var i = 0; i < cats.length; i++) if (cats[i].name === name) return cats[i]; return null; }
@@ -36,7 +38,8 @@
     var out = { kind: "unknown", raw: raw, fields: {}, needs: [], warn: [], summary: "" };
     if (!raw) return done(Object.assign(out, { needs: ["text"] }));
     var base = P.parseEntry(raw, today), asExp = P.parseEntry("صرفت " + raw, today);   // asExp: lets the base parser find category/description for verb-less phrases
-    var amount = base.amount || asExp.amount; if (amount) amount = S.adjustAmount(norm, amount);
+    var amount = S.adjustAmount(norm, base.amount || asExp.amount), issue = amountIssue(norm, amount);
+    if (issue) { amount = undefined; out.warn.push(issue); }
     var hasPay = toks.some(function (t) { return PAY_VERBS.indexOf(t) >= 0; });
 
     if (base.intent === "appointment" || base.intent === "saving_goal") return done(Object.assign(out, { kind: "unsupported", warn: ["هذا النوع من الإدخال ما مدعوم هنا بعد."] }));
@@ -78,7 +81,7 @@
       out.summary = "مصروف مخطط · " + nm + " · " + fmt(amount) + " د.ع" + (out.fields.date ? " · " + dayLabel(out.fields.date, today) : "") + " (ما ينخصم لحد ما تدفعه)";
       return done(out);
     }
-    if (amount || cat) {
+    if (amount || cat || issue) {
       out.kind = "expense"; var d2 = base.date || asExp.date || today; if (d2 > today) d2 = today;
       out.fields = { amount: amount || null, categoryName: catName || "", categoryId: cat ? cat.id : "", description: asExp.description || "", date: d2 };
       if (!amount) out.needs.push("amount");
