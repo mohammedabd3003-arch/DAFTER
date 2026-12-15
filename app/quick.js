@@ -100,11 +100,12 @@
     }
     function task(host) {
       var t = el("input", { type: "text", placeholder: "شنو المهمة؟", "aria-label": "عنوان المهمة" });
+      var kind = D.taskGroupPicker("personal");
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ المهمة", onclick: function () {
         if (!t.value.trim()) return D.msg(host, "اكتب عنوان المهمة.", true); save.disabled = true;
-        D.db.insert("tasks", { title: t.value.trim(), scheduled_date: state.date || null }).then(function () { success("تم حفظ مهمة جديدة", null, D.taskListFor(state.date)); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظت: " + x.message, true); });
+        D.db.insert("tasks", { title: t.value.trim(), category: kind.value, scheduled_date: state.date || null }).then(function () { success("تم حفظ مهمة جديدة", null, D.taskListFor(state.date)); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظت: " + x.message, true); });
       } });
-      [el("div", null, [el("label", { text: "العنوان" }), t]), dateRow(), save].forEach(function (n) { host.appendChild(n); });
+      [el("div", null, [el("label", { text: "العنوان" }), t]), el("div", null, [el("label", { text: "نوع المهمة" }), kind]), dateRow(), save].forEach(function (n) { host.appendChild(n); });
       setTimeout(function () { t.focus(); }, 40);
     }
     dlg.showModal();

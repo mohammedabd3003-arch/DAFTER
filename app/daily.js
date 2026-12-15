@@ -8,6 +8,27 @@
   var catOpts = Object.keys(D.TASKCAT).map(function (k) { return [k, D.TASKCAT[k]]; });
   var priOpts = [1, 2, 3, 4].map(function (k) { return [String(k), PRI[k]]; });
 
+  /* three task groups: البيت / العمل / عامة. Stored in tasks.category (no new column):
+     home+family -> البيت, work -> العمل, everything else -> عامة */
+  var GROUPS = [["home", "مهام البيت", "house", "home", "البيت"], ["work", "مهام العمل", "briefcase", "work", "العمل"], ["general", "مهام عامة", "daily", "personal", "عامة"]];
+  D.TASK_GROUPS = GROUPS;
+  D.taskGroup = function (cat) { return cat === "home" || cat === "family" ? "home" : cat === "work" ? "work" : "general"; };
+  /* chip picker; .value is the category to save (keeps a finer old category like "study" if its group is re-picked) */
+  D.taskGroupPicker = function (cat) {
+    var orig = cat || "personal", cur = orig, box = el("div", { class: "chips tgroup", role: "radiogroup", "aria-label": "نوع المهمة" });
+    function paint() {
+      box.textContent = "";
+      GROUPS.forEach(function (g) {
+        var on = D.taskGroup(cur) === g[0];
+        box.appendChild(el("button", { class: "chip" + (on ? " on" : ""), type: "button", role: "radio", "aria-checked": String(on), "data-g": g[0], onclick: function () {
+          cur = D.taskGroup(orig) === g[0] ? orig : g[3]; paint(); box.dispatchEvent(new Event("input", { bubbles: true }));
+        } }, [D.icon(g[2], 16), el("span", { text: g[4] })]));
+      });
+    }
+    paint(); Object.defineProperty(box, "value", { get: function () { return cur; } });
+    return box;
+  };
+
 
   /* ---------- per-task reminder sheet (bell) ---------- */
   function remindWhen(iso) { var x = new Date(iso); return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", weekday: "short", hour: "numeric", minute: "2-digit" }).format(x); }
@@ -61,7 +82,8 @@
   }
 
   D.dailyView = function (p, q) {
-    var f = q.f || "today", term = (q.s || "").trim();
+    var f = q.f || "today", term = (q.s || "").trim(), g = q.g || "all";
+    function url(nf, ng) { return "/daily?f=" + nf + (ng && ng !== "all" ? "&g=" + ng : "") + (term ? "&s=" + encodeURIComponent(term) : ""); }
     return D.db.all("tasks").then(function (all) {
       var today = D.now().ymd, t7 = D.addDays(today, 7);
       var filters = [["today", "اليوم"], ["soon", "القادمة"], ["overdue", "المتأخرة"], ["done", "المكتملة"], ["all", "الكل"]];
@@ -73,24 +95,39 @@
         if (f === "done") return t.status === "done";
         return true;
       }).sort(function (a, b) { return (a.scheduled_date || "9") < (b.scheduled_date || "9") ? -1 : (a.priority - b.priority); });
+      var byGroup = {}; GROUPS.forEach(function (x) { byGroup[x[0]] = list.filter(function (t) { return D.taskGroup(t.category) === x[0]; }); });
+      if (g !== "all") list = byGroup[g] || [];
       var todays = all.filter(function (t) { return t.scheduled_date === today && t.status !== "dropped"; });
       var pct = todays.length ? Math.round(todays.filter(function (t) { return t.status === "done"; }).length / todays.length * 100) : 0;
       var w = el("div", { class: "page-in" });
       w.appendChild(el("div", { class: "sec-h" }, [el("h1", { text: "يومي" }), el("a", { class: "btn primary sm", href: "#/daily/new", text: "＋ مهمة جديدة" })]));
       w.appendChild(el("p", { class: "muted", text: todays.length ? "إنجاز اليوم " + pct + "% (" + todays.filter(function (t) { return t.status === "done"; }).length + " من " + todays.length + ")" : "ما عندك مهام مجدولة لليوم." }));
-      w.appendChild(el("div", { class: "chips", role: "group", "aria-label": "تصفية" }, filters.map(function (x) { return el("button", { class: "chip" + (f === x[0] ? " on" : ""), type: "button", "aria-pressed": String(f === x[0]), text: x[1], onclick: function () { D.go("/daily?f=" + x[0] + (term ? "&s=" + encodeURIComponent(term) : "")); } }); })));
+      w.appendChild(el("div", { class: "chips", role: "group", "aria-label": "تصفية" }, filters.map(function (x) { return el("button", { class: "chip" + (f === x[0] ? " on" : ""), type: "button", "aria-pressed": String(f === x[0]), text: x[1], onclick: function () { D.go(url(x[0], g)); } }); })));
+      w.appendChild(el("div", { class: "chips scroll-x tg-filter", role: "group", "aria-label": "نوع المهام" }, [["all", "كل الأنواع", "grid"]].concat(GROUPS).map(function (x) {
+        var n = x[0] === "all" ? GROUPS.reduce(function (s2, y) { return s2 + byGroup[y[0]].length; }, 0) : byGroup[x[0]].length;
+        return el("button", { class: "chip" + (g === x[0] ? " on" : ""), type: "button", "aria-pressed": String(g === x[0]), onclick: function () { D.go(url(f, x[0])); } }, [D.icon(x[2], 16), el("span", { text: (x[4] || x[1]) + " " }), el("b", { class: "num", text: String(n) })]);
+      })));
       var si = el("input", { type: "search", placeholder: "ابحث بالمهام", value: term, "aria-label": "بحث", style: "margin-top:12px" });
-      si.addEventListener("keydown", function (e) { if (e.key === "Enter") D.go("/daily?f=" + f + "&s=" + encodeURIComponent(si.value)); });
+      si.addEventListener("keydown", function (e) { if (e.key === "Enter") D.go("/daily?f=" + f + (g !== "all" ? "&g=" + g : "") + "&s=" + encodeURIComponent(si.value)); });
       w.appendChild(si);
       if (!list.length) { w.appendChild(el("div", { class: "empty", style: "margin-top:16px" }, [el("p", { text: all.length ? "ما في مهام بهذا الفلتر." : "ما أضفت مهام بعد." }), el("a", { class: "btn primary sm", href: "#/daily/new", text: "أضف أول مهمة" })])); return w; }
-      w.appendChild(el("ul", { class: "list" }, list.map(function (t) {
+      function row(t) {
         var done = t.status === "done";
         return el("li", { class: "item task" + (done ? " done" : "") }, [
           el("button", { class: "tick", type: "button", "aria-label": done ? "إلغاء الإكمال" : "إكمال", "aria-pressed": String(done), text: done ? "✓" : "", onclick: function () { D.db.update("tasks", t.id, done ? { status: "todo", completion_pct: 0 } : { status: "done", completion_pct: 100 }).then(function () { if (!done) D.toast("أحسنت ✓"); D.render(); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); } }),
-          el("a", { class: "grow", href: "#/daily/" + t.id }, [el("div", { class: "t", text: t.title }), el("div", { class: "m", text: [D.TASKCAT[t.category], PRI[t.priority], t.scheduled_date ? D.shortDate(t.scheduled_date) : "", t.status !== "todo" && t.status !== "done" ? STL[t.status] : "", t.completion_pct > 0 && !done ? t.completion_pct + "%" : ""].filter(Boolean).join(" · ") })]),
+          el("a", { class: "grow", href: "#/daily/" + t.id }, [el("div", { class: "t", text: t.title }), el("div", { class: "m", text: [PRI[t.priority], t.scheduled_date ? D.shortDate(t.scheduled_date) : "", t.status !== "todo" && t.status !== "done" ? STL[t.status] : "", t.completion_pct > 0 && !done ? t.completion_pct + "%" : ""].filter(Boolean).join(" · ") })]),
           done ? null : bell(t, function () { D.render(); })
         ].filter(Boolean));
-      })));
+      }
+      if (g !== "all") { w.appendChild(el("ul", { class: "list" }, list.map(row))); return w; }
+      /* table of three groups */
+      GROUPS.forEach(function (x) {
+        var items = byGroup[x[0]]; if (!items.length) return;
+        w.appendChild(el("section", { class: "tg-sec", "data-g": x[0] }, [
+          el("h2", { class: "tg-h" }, [el("span", { class: "tg-ic" }, [D.icon(x[2], 18)]), el("span", { class: "grow", text: x[1] }), el("b", { class: "num tg-n", text: String(items.length) })]),
+          el("ul", { class: "list" }, items.map(row))
+        ]));
+      });
       return w;
     });
   };
@@ -99,7 +136,7 @@
     var key = "dafter-draft-task", d = {}; try { d = JSON.parse(sessionStorage.getItem(key) || "{}"); } catch (e) {}
     var title = el("input", { id: "tt", type: "text", value: d.t || "", placeholder: "شنو المهمة؟" });
     var desc = el("input", { id: "td", type: "text", value: d.d || "" });
-    var cat = sel("tc", catOpts, d.c || "personal"), pri = sel("tp", priOpts, d.p || "3");
+    var cat = D.taskGroupPicker(d.c || "personal"), pri = sel("tp", priOpts, d.p || "3");
     var date = el("input", { id: "tdt", type: "date", class: "num", value: d.dt === undefined ? D.now().ymd : d.dt });
     var time = el("input", { id: "ttm", type: "time", class: "num", value: d.tm || "" });
     var est = el("input", { id: "te", type: "number", min: "1", class: "num", inputmode: "numeric", value: d.e || "" });
@@ -107,7 +144,7 @@
       e.preventDefault(); if (!title.value.trim()) return D.msg(form, "اكتب عنوان المهمة.", true);
       D.db.insert("tasks", { title: title.value.trim(), description: desc.value.trim() || null, category: cat.value, priority: +pri.value, scheduled_date: date.value || null, scheduled_time: time.value || null, estimated_minutes: est.value ? +est.value : null })
         .then(function (t) { try { sessionStorage.removeItem(key); } catch (e) {} D.toast("تم حفظ مهمة جديدة"); D.go(D.taskListFor(date.value)); }).catch(function (x) { D.msg(form, "ما انحفظت: " + x.message, true); });
-    } }, [field("العنوان", title, "tt"), field("الوصف (اختياري)", desc, "td"), el("div", { class: "row2" }, [field("التصنيف", cat, "tc"), field("الأولوية", pri, "tp")]), el("div", { class: "row2" }, [field("التاريخ", date, "tdt"), field("الوقت (اختياري)", time, "ttm")]), field("الوقت المتوقع بالدقائق (اختياري)", est, "te"), el("button", { class: "btn primary", type: "submit", text: "حفظ المهمة" })]);
+    } }, [field("العنوان", title, "tt"), field("الوصف (اختياري)", desc, "td"), el("div", null, [el("label", { text: "نوع المهمة" }), cat]), field("الأولوية", pri, "tp"), el("div", { class: "row2" }, [field("التاريخ", date, "tdt"), field("الوقت (اختياري)", time, "ttm")]), field("الوقت المتوقع بالدقائق (اختياري)", est, "te"), el("button", { class: "btn primary", type: "submit", text: "حفظ المهمة" })]);
     form.addEventListener("input", function () { try { sessionStorage.setItem(key, JSON.stringify({ t: title.value, d: desc.value, c: cat.value, p: pri.value, dt: date.value, tm: time.value, e: est.value })); } catch (e) {} });
     return el("div", { class: "page-in" }, [el("h1", { text: "مهمة جديدة" }), form]);
   };
@@ -116,7 +153,7 @@
     return D.db.get("tasks", p.id).then(function (t) {
       if (!t) return el("div", { class: "empty" }, [el("p", { text: "المهمة غير موجودة أو انحذفت." }), el("a", { class: "btn secondary sm", href: "#/daily", text: "رجوع لمهامي" })]);
       var title = el("input", { id: "et", type: "text", value: t.title }), desc = el("input", { id: "ed", type: "text", value: t.description || "" });
-      var cat = sel("ec", catOpts, t.category), pri = sel("ep", priOpts, t.priority);
+      var cat = D.taskGroupPicker(t.category), pri = sel("ep", priOpts, t.priority);
       var date = el("input", { id: "edt", type: "date", class: "num", value: t.scheduled_date || "" }), time = el("input", { id: "etm", type: "time", class: "num", value: t.scheduled_time ? t.scheduled_time.slice(0, 5) : "" });
       var est = el("input", { id: "ee", type: "number", min: "1", class: "num", value: t.estimated_minutes || "" });
       var pct = el("input", { id: "epc", type: "range", min: "0", max: "100", step: "5", value: String(t.completion_pct) }), pv = el("strong", { class: "num", text: t.completion_pct + "%" });
@@ -130,7 +167,7 @@
         var n = +pct.value, s = status; if (n === 100) s = "done"; else if (s === "done") s = "in_progress";
         D.db.update("tasks", t.id, { title: title.value.trim(), description: desc.value.trim() || null, category: cat.value, priority: +pri.value, scheduled_date: date.value || null, scheduled_time: time.value || null, estimated_minutes: est.value ? +est.value : null, completion_pct: n, status: s })
           .then(function () { D.toast("انحفظت التعديلات"); D.back("/daily"); }).catch(function (x) { D.msg(form, "ما انحفظت: " + x.message, true); });
-      } }, [field("العنوان", title, "et"), field("الوصف", desc, "ed"), el("div", { class: "row2" }, [field("التصنيف", cat, "ec"), field("الأولوية", pri, "ep")]), el("div", { class: "row2" }, [field("التاريخ", date, "edt"), field("الوقت", time, "etm")]), field("الوقت المتوقع (دقيقة)", est, "ee"),
+      } }, [field("العنوان", title, "et"), field("الوصف", desc, "ed"), el("div", null, [el("label", { text: "نوع المهمة" }), cat]), field("الأولوية", pri, "ep"), el("div", { class: "row2" }, [field("التاريخ", date, "edt"), field("الوقت", time, "etm")]), field("الوقت المتوقع (دقيقة)", est, "ee"),
         el("div", null, [el("label", { for: "epc" }, [document.createTextNode("نسبة الإنجاز "), pv]), pct]), el("div", null, [el("label", { text: "الحالة" }), stRow]),
         el("button", { class: "btn primary", type: "submit", text: "حفظ" }),
         el("button", { class: "btn secondary row-btn", type: "button", id: "taskRemind", onclick: function () { D.remindSheet(t, function () { D.render(); }); } }, [D.icon("bell", 20), el("span", { text: t.remind_at ? "التذكير: " + remindWhen(t.remind_at) : "أضف تذكير" })]),

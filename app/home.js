@@ -53,6 +53,7 @@
     var st = D.state, a = st.setup.answers || {}, name = st.name || a.name || "";
     return load().then(function (d) {
       var wrap = el("div", { class: "page-in" });
+      wrap.appendChild(D.fx.strip());
       wrap.appendChild(el("header", { class: "hello" }, [el("div", { class: "av", "aria-hidden": "true", text: (name || "د").trim().charAt(0) }), el("div", null, [el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : ""))]), el("p", { class: "muted", text: "خلّينا نشوف شنو صار بيومك" })]), ringEl(D.fin.dayProgress(d.tasks, d.today)), el("span", { class: "date num", text: D.arDate() })]));
       if (!st.done) wrap.appendChild(el("div", { class: "msg" }, [document.createTextNode("إعداد حسابك لسه ما اكتمل. "), el("a", { href: "#/account", text: "كمّله من حسابي" })]));
       wrap.appendChild(smartBar());

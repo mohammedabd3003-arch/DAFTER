@@ -497,3 +497,23 @@ a.item:active,.catbtn:active,.icbtn:active{transform:scale(.97)}
 .scard,.smart-out{grid-template-columns:minmax(0,1fr)} .scard>*,.smart-out>*,.scard .stack>*,.scard .stack>*>*,.scroll-x{min-width:0;max-width:100%}
 /* safety net: nothing may make the page wider than the phone (pinch-out showed a wide card on iPhone) */
 html{overflow-x:hidden} body{overflow-x:clip;max-width:100%}
+/* top strip on home: today's date + Al-Kifah dollar rate */
+.fx-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 0 10px;font-size:var(--t-sm,.8125rem);color:var(--ink-muted)}
+.fx-date{font-weight:500}
+.fx-rate{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;background:var(--surface-200);border:1px solid var(--border);box-shadow:var(--sh1)}
+.fx-rate b{color:var(--ink);font-weight:700;direction:ltr;unicode-bidi:isolate}
+.fx-rate small{font-size:.72rem;color:var(--ink-muted)}
+/* task groups: البيت / العمل / عامة */
+.tg-filter{margin-top:8px} .tg-filter .chip,.tgroup .chip{display:inline-flex;align-items:center;gap:6px}
+.tg-filter .chip b{font-weight:700;opacity:.75}
+.tg-sec{margin-top:18px}
+.tg-h{display:flex;align-items:center;gap:10px;font-size:var(--t-base);margin:0 0 8px}
+.tg-ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--focus) 12%,var(--surface-200));color:var(--focus)}
+.tg-sec[data-g=home] .tg-ic{background:color-mix(in srgb,var(--k-butter,#E7B008) 18%,var(--surface-200));color:var(--k-butter,#B7860B)}
+.tg-sec[data-g=work] .tg-ic{background:color-mix(in srgb,var(--brand-cyan,#06B6D4) 16%,var(--surface-200));color:var(--brand-cyan,#0891B2)}
+.tg-n{min-width:26px;height:24px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:var(--surface-300);font-size:.8rem}
+.fx-rate{flex-wrap:wrap} .fx-credit{font-size:.68rem;color:var(--ink-muted);text-decoration:underline}
+.fx-rate .fx-warn{font-size:.7rem;font-weight:700;color:#92400E;background:#FEF3C7;border-radius:999px;padding:1px 8px}
+[data-theme=dark] .fx-rate .fx-warn{color:#FCD34D;background:rgba(245,158,11,.16)}
+.fx-rate.is-stale b{opacity:.75}
+.fx-credit a{color:inherit;text-decoration:underline}

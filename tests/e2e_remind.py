@@ -29,7 +29,8 @@ with sync_playwright() as p:
     ok(n+" time picker + day chips appear", pg.locator("#rmTime").is_visible() and pg.locator("#rmDay_today").count()==1)
     import datetime as _dt
     bg=_dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)+_dt.timedelta(hours=3)
-    past=(bg-_dt.timedelta(hours=1)).strftime("%H:%M") if bg.hour>=1 else "00:00";  # just after midnight "an hour ago" is still ahead today fut=(bg+_dt.timedelta(hours=2)).strftime("%H:%M")
+    past=(bg-_dt.timedelta(hours=1)).strftime("%H:%M") if bg.hour>=1 else "00:00"  # just after midnight "an hour ago" is still ahead today
+    fut=(bg+_dt.timedelta(hours=2)).strftime("%H:%M")
     pg.fill("#rmTime",past); pg.wait_for_timeout(150)
     ok(n+" past time today rolls to tomorrow automatically", pg.locator("#rmDay_tom.on").count()==1 and "راح أذكّرك" in pg.inner_text("#rmResolved"))
     if bg.hour>=2 and bg.hour<=20:

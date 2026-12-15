@@ -6,6 +6,25 @@
     var st = D.state, a = st.setup.answers || {}, w = el("div", { class: "page-in" });
     w.appendChild(el("h1", { text: "حسابي" }));
     w.appendChild(el("section", { class: "card" }, [el("div", { class: "t", text: st.name || a.name || "بدون اسم" }), el("div", { class: "muted", text: D.LIVE && D.user ? D.user.email : "وضع المعاينة (بدون حساب)" })]));
+    var fxHost = el("div"); w.appendChild(fxHost);
+    D.fx.isAdmin().then(function (isAdmin) {
+      if (!isAdmin) return;
+      var inp = D.amount.field(el("input", { id: "fxIn", type: "text", inputmode: "numeric", class: "num", placeholder: "مثلاً 167,900", "aria-label": "سعر 100 دولار بالدينار" }));
+      var now = el("p", { class: "muted small" }), card;
+      var chk = el("p", { class: "muted small" });
+      function show() {
+        D.fx.latest(true).then(function (r) { now.textContent = r ? "آخر سعر: " + D.fmt(r.per_100_usd) + " د.ع لكل 100$ (" + D.fx.whenRow(r) + (r.source === "auto" ? "، تلقائي" : "، يدوي") + ")" + (D.fx.stale(r) ? " — غير محدّث" : "") : "ما في سعر مسجّل بعد، فما ينعرض شي فوك."; });
+        D.fx.status().then(function (st) { chk.textContent = st ? "آخر فحص تلقائي: " + new Date(st.checked_at).toLocaleString("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", dateStyle: "short", timeStyle: "short" }) + " — " + (st.ok ? "تمام" : "مشكلة") + (st.message ? " (" + st.message + ")" : "") : ""; });
+      }
+      var btn = el("button", { class: "btn primary", type: "button", text: "حدّث السعر", onclick: function () {
+        var v = inp.num(); if (!(v > 0)) return D.msg(card, inp.bad() || "اكتب سعر 100 دولار.", true);
+        btn.disabled = true;
+        D.fx.add(v).then(function () { btn.disabled = false; inp.value = ""; D.msg(card, "انحفظ. يظهر فوك الرئيسية لكل المستخدمين."); show(); })
+          .catch(function (e) { btn.disabled = false; D.msg(card, "ما انحفظ: " + e.message, true); });
+      } });
+      card = el("section", { class: "card stack", id: "fxAdmin", style: "margin-top:16px" }, [el("h2", { class: "h2", text: "سعر الدولار (بغداد، السوق الموازي)" }), el("p", { class: "muted small", text: "السعر يجي تلقائياً من المصدر. إذا وگف أو تأخر، اكتب سعر 100 دولار هنا كاحتياط." }), now, chk, inp, btn]);
+      fxHost.appendChild(card); show();
+    });
     var rows = [
       rb("button", { type: "button", onclick: function () { try { sessionStorage.removeItem("dafter-skip-setup"); } catch (e) {} D.entry.onboarding(st.setup, st.done ? 0 : undefined); } }, st.done ? "pencil" : "play", st.done ? "تعديل إجاباتي (مهنتي وأهدافي)" : "كمّل إعداد حسابك"),
       rb("a", { href: "#/customize" }, "sliders", "تخصيص الصفحة الرئيسية"),
