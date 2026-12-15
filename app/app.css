@@ -517,3 +517,5 @@ html{overflow-x:hidden} body{overflow-x:clip;max-width:100%}
 [data-theme=dark] .fx-rate .fx-warn{color:#FCD34D;background:rgba(245,158,11,.16)}
 .fx-rate.is-stale b{opacity:.75}
 .fx-credit a{color:inherit;text-decoration:underline}
+/* the greeting already shows the date on wide screens; the strip shows it on phones only */
+@media(min-width:601px){.fx-strip .fx-date{display:none}.fx-strip{justify-content:flex-end}.fx-strip:has(.fx-rate[hidden]){display:none}}
