@@ -3,7 +3,7 @@
   var D = W.Dafter, el = D.el;
   var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight", "finance", "overview", "family"];
   var TILE4 = [["goals", "أهدافي"], ["safe", "تكدر تصرف اليوم"], ["upcoming", "القادم هذا الأسبوع"]];
-  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
+  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
   D.SECTIONS = SECTIONS;
   var CATL = { work: "عمل", study: "دراسة", home: "منزل", family: "عائلة", health: "صحة", projects: "مشاريع", personal: "شخصي" };
   D.TASKCAT = CATL;
@@ -58,7 +58,8 @@
       if (!st.done) wrap.appendChild(el("div", { class: "msg" }, [document.createTextNode("إعداد حسابك لسه ما اكتمل. "), el("a", { href: "#/account", text: "كمّله من حسابي" })]));
       wrap.appendChild(smartBar());
       var cfg = (st.setup.dashboard) || {}, hidden = cfg.hidden || DEFAULT_HIDDEN, order = (cfg.order && cfg.order.length ? cfg.order : SECTIONS.map(function (s) { return s[0]; }));
-      SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else order.push(s[0]); } });
+      order = order.slice();
+      SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else if (s[0] === "plan") order.splice(order.indexOf("tiles") + 1, 0, "plan"); else order.push(s[0]); } });
       var n = 0, bento = el("div", { class: "bento" }); wrap.appendChild(bento);
       order.forEach(function (id) {
         if (hidden.indexOf(id) >= 0 || !B[id]) return;
@@ -159,6 +160,40 @@
         })));
       }
       return sec("اليوم", ["/daily", "كل المهام"], kids, "today");
+    },
+    /* جدولة المهام: three columns — عاجلة / العمل / البيت. Each task appears once (urgent wins). */
+    plan: function (d) {
+      var today = d.today, tom = D.addDays(today, 1), open = d.tasks.filter(isOpen);
+      function when(t) {
+        if (!t.scheduled_date) return { text: "بدون موعد", cls: "" };
+        if (t.scheduled_date < today) return { text: "متأخرة · " + D.shortDate(t.scheduled_date), cls: "late" };
+        if (t.scheduled_date === today) return { text: "اليوم", cls: "now" };
+        if (t.scheduled_date === tom) return { text: "باجر", cls: "" };
+        return { text: D.shortDate(t.scheduled_date), cls: "" };
+      }
+      function byDate(a, b) { return (a.scheduled_date || "9999") < (b.scheduled_date || "9999") ? -1 : (a.scheduled_date || "9999") > (b.scheduled_date || "9999") ? 1 : (a.priority - b.priority); }
+      var urgent = open.filter(function (t) { return D.isUrgent(t, today); }).sort(byDate);
+      var rest = open.filter(function (t) { return !D.isUrgent(t, today); });
+      var cols = [
+        ["urgent", "عاجلة", "alert", urgent, "/daily/new?p=1", "ماكو شي عاجل 👌"],
+        ["work", "العمل", "briefcase", rest.filter(function (t) { return D.taskGroup(t.category) === "work"; }).sort(byDate), "/daily/new?c=work", "ماكو مهام عمل"],
+        ["home", "البيت", "home", rest.filter(function (t) { return D.taskGroup(t.category) === "home"; }).sort(byDate), "/daily/new?c=home", "ماكو مهام بيت"]
+      ];
+      var grid = el("div", { class: "plan-grid" }, cols.map(function (c) {
+        var items = c[3];
+        return el("div", { class: "plan-col", "data-k": c[0] }, [
+          el("div", { class: "plan-h" }, [el("span", { class: "plan-ic" }, [D.icon(c[2], 16)]), el("a", { class: "plan-t", href: "#/daily?f=all&g=" + c[0], text: c[1] }), el("b", { class: "num plan-n", text: String(items.length) }),
+            el("a", { class: "plan-add", href: "#" + c[4], "aria-label": "أضف مهمة: " + c[1] }, [D.icon("plus", 16)])]),
+          items.length ? el("ul", { class: "plan-list" }, items.slice(0, 5).map(function (t) {
+            var w = when(t);
+            return el("li", null, [
+              el("button", { class: "tick", type: "button", "aria-label": "إكمال: " + t.title, "aria-pressed": "false", onclick: function () { D.db.update("tasks", t.id, { status: "done", completion_pct: 100 }).then(function () { D.toast("أحسنت ✓"); D.render(); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); } }),
+              el("a", { class: "plan-ti", href: "#/daily/" + t.id }, [el("span", { class: "plan-tt", text: t.title }), el("span", { class: "plan-w " + w.cls, text: w.text })])
+            ]);
+          }).concat(items.length > 5 ? [el("li", { class: "plan-more" }, [el("a", { href: "#/daily?f=all&g=" + c[0], text: "+" + (items.length - 5) + " غيرها" })])] : [])) : el("p", { class: "plan-empty muted small", text: c[5] })
+        ]);
+      }));
+      return sec("جدولة المهام", ["/daily?f=all", "كل المهام"], [grid], "plan");
     },
     safe: function (d, a) {
       var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms), day = +d.today.slice(8);

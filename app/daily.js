@@ -10,8 +10,10 @@
 
   /* three task groups: البيت / العمل / عامة. Stored in tasks.category (no new column):
      home+family -> البيت, work -> العمل, everything else -> عامة */
-  var GROUPS = [["home", "مهام البيت", "house", "home", "البيت"], ["work", "مهام العمل", "briefcase", "work", "العمل"], ["general", "مهام عامة", "daily", "personal", "عامة"]];
+  var GROUPS = [["home", "مهام البيت", "home", "home", "البيت"], ["work", "مهام العمل", "briefcase", "work", "العمل"], ["general", "مهام عامة", "daily", "personal", "عامة"]];
   D.TASK_GROUPS = GROUPS;
+  /* urgent = marked «عاجلة» (priority 1) or already late */
+  D.isUrgent = function (t, today) { return (t.status === "todo" || t.status === "in_progress") && (+t.priority === 1 || (!!t.scheduled_date && t.scheduled_date < today)); };
   D.taskGroup = function (cat) { return cat === "home" || cat === "family" ? "home" : cat === "work" ? "work" : "general"; };
   /* chip picker; .value is the category to save (keeps a finer old category like "study" if its group is re-picked) */
   D.taskGroupPicker = function (cat) {
@@ -96,15 +98,16 @@
         return true;
       }).sort(function (a, b) { return (a.scheduled_date || "9") < (b.scheduled_date || "9") ? -1 : (a.priority - b.priority); });
       var byGroup = {}; GROUPS.forEach(function (x) { byGroup[x[0]] = list.filter(function (t) { return D.taskGroup(t.category) === x[0]; }); });
-      if (g !== "all") list = byGroup[g] || [];
+      var urgentList = list.filter(function (t) { return D.isUrgent(t, today); });
+      if (g === "urgent") list = urgentList; else if (g !== "all") list = byGroup[g] || [];
       var todays = all.filter(function (t) { return t.scheduled_date === today && t.status !== "dropped"; });
       var pct = todays.length ? Math.round(todays.filter(function (t) { return t.status === "done"; }).length / todays.length * 100) : 0;
       var w = el("div", { class: "page-in" });
       w.appendChild(el("div", { class: "sec-h" }, [el("h1", { text: "يومي" }), el("a", { class: "btn primary sm", href: "#/daily/new", text: "＋ مهمة جديدة" })]));
       w.appendChild(el("p", { class: "muted", text: todays.length ? "إنجاز اليوم " + pct + "% (" + todays.filter(function (t) { return t.status === "done"; }).length + " من " + todays.length + ")" : "ما عندك مهام مجدولة لليوم." }));
       w.appendChild(el("div", { class: "chips", role: "group", "aria-label": "تصفية" }, filters.map(function (x) { return el("button", { class: "chip" + (f === x[0] ? " on" : ""), type: "button", "aria-pressed": String(f === x[0]), text: x[1], onclick: function () { D.go(url(x[0], g)); } }); })));
-      w.appendChild(el("div", { class: "chips scroll-x tg-filter", role: "group", "aria-label": "نوع المهام" }, [["all", "كل الأنواع", "grid"]].concat(GROUPS).map(function (x) {
-        var n = x[0] === "all" ? GROUPS.reduce(function (s2, y) { return s2 + byGroup[y[0]].length; }, 0) : byGroup[x[0]].length;
+      w.appendChild(el("div", { class: "chips scroll-x tg-filter", role: "group", "aria-label": "نوع المهام" }, [["all", "كل الأنواع", "grid"], ["urgent", "عاجلة", "alert", "", "عاجلة"]].concat(GROUPS).map(function (x) {
+        var n = x[0] === "all" ? GROUPS.reduce(function (s2, y) { return s2 + byGroup[y[0]].length; }, 0) : x[0] === "urgent" ? urgentList.length : byGroup[x[0]].length;
         return el("button", { class: "chip" + (g === x[0] ? " on" : ""), type: "button", "aria-pressed": String(g === x[0]), onclick: function () { D.go(url(f, x[0])); } }, [D.icon(x[2], 16), el("span", { text: (x[4] || x[1]) + " " }), el("b", { class: "num", text: String(n) })]);
       })));
       var si = el("input", { type: "search", placeholder: "ابحث بالمهام", value: term, "aria-label": "بحث", style: "margin-top:12px" });
@@ -119,7 +122,7 @@
           done ? null : bell(t, function () { D.render(); })
         ].filter(Boolean));
       }
-      if (g !== "all") { w.appendChild(el("ul", { class: "list" }, list.map(row))); return w; }
+      if (g !== "all") { w.appendChild(el("ul", { class: "list" }, list.map(row))); if (!list.length) w.appendChild(el("p", { class: "muted center", text: g === "urgent" ? "ماكو مهام عاجلة. زين!" : "ماكو مهام بهالنوع." })); return w; }
       /* table of three groups */
       GROUPS.forEach(function (x) {
         var items = byGroup[x[0]]; if (!items.length) return;
@@ -132,8 +135,9 @@
     });
   };
 
-  D.newTaskView = function () {
+  D.newTaskView = function (q) {
     var key = "dafter-draft-task", d = {}; try { d = JSON.parse(sessionStorage.getItem(key) || "{}"); } catch (e) {}
+    q = q || {}; if (q.c === "home" || q.c === "work" || q.c === "personal") d.c = q.c; if (q.p === "1") d.p = "1";
     var title = el("input", { id: "tt", type: "text", value: d.t || "", placeholder: "شنو المهمة؟" });
     var desc = el("input", { id: "td", type: "text", value: d.d || "" });
     var cat = D.taskGroupPicker(d.c || "personal"), pri = sel("tp", priOpts, d.p || "3");

@@ -6,7 +6,7 @@
   R("/", { title: "الرئيسية", nav: "home", view: function () { return D.homeView(); } });
   R("/customize", { title: "تخصيص الرئيسية", nav: "home", parent: "/", parentTitle: "الرئيسية", view: function () { return D.customizeView(); } });
   R("/daily", { title: "يومي", nav: "daily", view: function (p, q) { return D.dailyView(p, q); } });
-  R("/daily/new", { title: "مهمة جديدة", nav: "daily", parent: "/daily", parentTitle: "يومي", view: function () { return D.newTaskView(); } });
+  R("/daily/new", { title: "مهمة جديدة", nav: "daily", parent: "/daily", parentTitle: "يومي", view: function (p, q) { return D.newTaskView(q); } });
   R("/daily/:id", { title: "تفاصيل المهمة", nav: "daily", parent: "/daily", parentTitle: "يومي", view: function (p) { return D.taskView(p); } });
   R("/money", { title: "ماليتي", nav: "money", view: function () { return D.moneyView(); } });
   R("/money/expenses", { title: "المصروفات", nav: "money", parent: "/money", parentTitle: "ماليتي", view: function (p, q) { return D.expensesView(p, q); } });
