@@ -54,15 +54,41 @@
     if (!D.LIVE) { if (!welcomed()) return D.entry.welcome(); return enter(); }
     D.sb.auth.getSession().then(function (r) {
       D.user = r.data && r.data.session ? r.data.session.user : null;
-      D.booted = true; if (D.recovering) return D.entry.recovery();
-      if (!D.user) return welcomed() ? D.entry.auth("in") : D.entry.welcome();
+      D.booted = true; cleanAuthUrl(); if (D.recovering) return D.entry.recovery();
+      var note = D.authNotice; D.authNotice = null;
+      if (!D.user) {
+        var pend = D.entry.pending && D.entry.pending();
+        if (pend && !note) return D.entry.code(pend, "in");          // came back from the email/WhatsApp app: keep the code screen
+        return (welcomed() || note) ? D.entry.auth("in", note) : D.entry.welcome();
+      }
       enter();
     }).catch(function (x) { D.$("app").textContent = ""; D.$("app").appendChild(D.errBox(x, D.boot)); });
   };
-  function start() { D.boot(); }
+  /* tokens or errors that Supabase put in the address after an email link must never reach the router (that was the blank/404 page) */
+  function cleanAuthUrl() {
+    var h = location.hash || "", q = location.search || "";
+    if (/(^#|&)(access_token|refresh_token|error|error_code|type)=/.test(h) || /[?&](error|error_code|code)=/.test(q)) {
+      try { history.replaceState(null, "", location.pathname + "#/"); } catch (e) { location.hash = "#/"; }
+    }
+  }
+  function start() {
+    var bad = D.authx && D.authx.urlError(location.hash, location.search);
+    if (bad) { D.authNotice = bad; cleanAuthUrl(); }
+    D.boot();
+  }
   if (D.LIVE) {
     var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
-    s.onload = function () { D.sb = W.supabase.createClient(D.cfg.SUPABASE_URL, D.cfg.SUPABASE_ANON_KEY); D.sb.auth.onAuthStateChange(function (ev) { if (ev === "PASSWORD_RECOVERY") { D.recovering = true; if (D.booted) D.entry.recovery(); } }); start(); };
+    s.onload = function () {
+      /* the session is kept on the phone and refreshed by itself: no code every time the app opens */
+      D.sb = W.supabase.createClient(D.cfg.SUPABASE_URL, D.cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+      D.sb.auth.onAuthStateChange(function (ev, session) {
+        if (ev === "PASSWORD_RECOVERY") { D.recovering = true; if (D.booted) D.entry.recovery(); return; }
+        if (ev === "TOKEN_REFRESHED" || ev === "USER_UPDATED") { if (session) D.user = session.user; return; }
+        /* session ended by itself (expired / revoked on another device), not by the logout button */
+        if (ev === "SIGNED_OUT" && D.booted && D.user && !D.signingOut) { D.user = null; D.entry.auth("in", "انتهت جلسة الدخول. ادخل مرة ثانية برمز جديد."); }
+      });
+      start();
+    };
     s.onerror = function () { D.$("app").textContent = "تعذّر تحميل مكتبة Supabase. تأكد من الإنترنت."; };
     document.head.appendChild(s);
   } else start();

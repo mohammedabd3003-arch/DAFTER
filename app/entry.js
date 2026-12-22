@@ -24,29 +24,152 @@
   };
   E.finishWelcome = function () { try { localStorage.setItem("dafter-welcomed", "1"); } catch (e) {} D.boot(); };
 
-  /* ---------- auth ---------- */
-  E.auth = function (mode) {
+  /* ---------- auth: one screen, a 6-digit code, no password needed ----------
+     Email code is the default (free). WhatsApp code appears only when DAFTER_CONFIG.PHONE_AUTH is true
+     (Supabase Phone provider = Twilio Verify, WhatsApp channel). Old accounts with a password can still use it. */
+  var X = D.authx, PEND = "dafter-otp-pending";
+  function cfg(k, d) { return D.cfg && D.cfg[k] !== undefined && D.cfg[k] !== "" ? D.cfg[k] : d; }
+  function codeLen() { var n = +cfg("OTP_LENGTH", 6); return n >= 6 && n <= 8 ? n : 6; }
+  D.appUrl = function () { return location.origin + location.pathname.replace(/index\.html$/, ""); };
+  function logo(h, sub) { return el("div", { class: "logo" }, [el("img", { src: "public/brand/nr-mark.svg", width: "64", height: "59", alt: "" }), el("h1", { text: h }), sub ? el("p", { class: "muted", text: sub }) : null]); }
+  function savePending(p) { try { if (p) localStorage.setItem(PEND, JSON.stringify(p)); else localStorage.removeItem(PEND); } catch (e) {} }
+  E.pending = function () { try { var p = JSON.parse(localStorage.getItem(PEND) || "null"); return p && Date.now() - p.at < 50 * 60000 ? p : null; } catch (e) { return null; } };
+
+  /* optional Cloudflare Turnstile (free). Needs TURNSTILE_SITEKEY here + the secret in Supabase > Auth > Bot protection. */
+  var ts = { id: null, token: null, waiters: [] };
+  function captchaBox() {
+    var key = cfg("TURNSTILE_SITEKEY", ""); if (!key) return null;
+    var box = el("div", { class: "captcha", "aria-label": "تحقق الأمان" });
+    function render() { try { ts.token = null; ts.id = W.turnstile.render(box, { sitekey: key, language: "ar", callback: function (t) { ts.token = t; ts.waiters.splice(0).forEach(function (f) { f(t); }); }, "expired-callback": function () { ts.token = null; } }); } catch (e) {} }
+    if (W.turnstile) setTimeout(render, 0);
+    else if (!document.getElementById("cf-ts")) { var sc = document.createElement("script"); sc.id = "cf-ts"; sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true; sc.onload = render; document.head.appendChild(sc); }
+    else document.getElementById("cf-ts").addEventListener("load", render);
+    return box;
+  }
+  function captchaToken() {
+    if (!cfg("TURNSTILE_SITEKEY", "")) return Promise.resolve(undefined);
+    if (ts.token) return Promise.resolve(ts.token);
+    return new Promise(function (res) { ts.waiters.push(res); setTimeout(function () { res(ts.token || undefined); }, 8000); });
+  }
+  function captchaReset() { try { if (W.turnstile && ts.id !== null) W.turnstile.reset(ts.id); } catch (e) {} ts.token = null; }
+
+  function sendCode(p) {
+    return captchaToken().then(function (tok) {
+      var o = { shouldCreateUser: true }; if (tok) o.captchaToken = tok;
+      if (p.kind === "phone") { o.channel = "whatsapp"; return D.sb.auth.signInWithOtp({ phone: p.to, options: o }); }
+      o.emailRedirectTo = D.appUrl();
+      return D.sb.auth.signInWithOtp({ email: p.to, options: o });
+    }).then(function (r) { captchaReset(); return r; });
+  }
+
+  E.auth = function (mode, notice) {
+    var a = app(); D.shell.unmount();
+    var phoneOn = !!cfg("PHONE_AUTH", false), kind = phoneOn ? "phone" : "email", busy = false;
+    var tabs = phoneOn ? el("div", { class: "seg", role: "tablist", "aria-label": "طريقة الدخول" }, [["phone", "واتساب"], ["email", "الإيميل"]].map(function (t) {
+      return el("button", { type: "button", role: "tab", class: "seg-b" + (t[0] === kind ? " on" : ""), "aria-selected": String(t[0] === kind), "data-k": t[0], text: t[1], onclick: function () { kind = t[0]; paint(); } });
+    })) : null;
+    var fieldBox = el("div"), cap = captchaBox();
+    var btn = el("button", { class: "btn primary", type: "submit", id: "sendCode", text: "أرسل الرمز" });
+    var form = el("form", { class: "stack", novalidate: "novalidate", onsubmit: function (ev) {
+      ev.preventDefault(); if (busy) return;
+      var inp = fieldBox.querySelector("input"), to = kind === "phone" ? X.normPhone(inp.value) : X.normEmail(inp.value);
+      if (!to) { inp.focus(); return D.msg(form, kind === "phone" ? "اكتب رقم عراقي صحيح، مثل 0770 123 4567." : "اكتب إيميل صحيح، مثل name@gmail.com.", true); }
+      busy = true; btn.disabled = true; btn.textContent = "لحظة…";
+      var p = { kind: kind, to: to, at: Date.now() };
+      sendCode(p).then(function (r) {
+        busy = false; btn.disabled = false; btn.textContent = "أرسل الرمز";
+        if (r.error) return D.msg(form, X.arErr(r.error, "تعذّر إرسال الرمز."), true);
+        savePending(p); E.code(p, mode);
+      }).catch(function (x) { busy = false; btn.disabled = false; btn.textContent = "أرسل الرمز"; D.msg(form, X.arErr(x, "تعذّر إرسال الرمز."), true); });
+    } }, [tabs, fieldBox, cap, btn,
+      el("button", { class: "btn quiet", type: "button", id: "pwBtn", text: "عندي كلمة مرور قديمة", onclick: function () { E.password(); } }),
+      el("button", { class: "btn quiet sm", type: "button", id: "privBtn", text: "الخصوصية وبياناتك", onclick: function () { E.privacy(mode); } })]);
+    function paint() {
+      if (tabs) [].forEach.call(tabs.children, function (b) { var on = b.getAttribute("data-k") === kind; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
+      fieldBox.textContent = "";
+      if (kind === "phone") {
+        var ph = el("input", { type: "tel", id: "ph", autocomplete: "tel-national", inputmode: "tel", dir: "ltr", placeholder: "0770 123 4567", "aria-describedby": "phHint" });
+        fieldBox.appendChild(el("div", null, [el("label", { for: "ph", text: "رقم الواتساب" }), el("div", { class: "cc-row", dir: "ltr" }, [el("span", { class: "cc", text: "🇮🇶 +964" }), ph]), el("p", { class: "muted small", id: "phHint", text: "يوصلك رمز من 6 أرقام على الواتساب." })]));
+      } else {
+        var em = el("input", { type: "email", id: "em", autocomplete: "email", inputmode: "email", dir: "ltr", placeholder: "name@gmail.com" });
+        fieldBox.appendChild(el("div", null, [el("label", { for: "em", text: "الإيميل" }), em, el("p", { class: "muted small", text: "يوصلك رمز من " + codeLen() + " أرقام على الإيميل. ما تحتاج كلمة مرور." })]));
+      }
+      D.msg(form, "");
+    }
+    paint();
+    var title = mode === "up" ? "افتح حسابك بثواني" : "أهلاً بيك";
+    a.appendChild(el("div", { class: "auth page-in" }, [logo(title, "نفس الخطوة للدخول ولفتح حساب جديد."), form]));
+    if (notice) D.msg(form, notice, true);
+    setTimeout(function () { var i = fieldBox.querySelector("input"); if (i) i.focus(); }, 60);
+  };
+
+  /* step 2: type (or paste) the code */
+  E.code = function (p, mode) {
+    var a = app(); D.shell.unmount();
+    var len = p.kind === "phone" ? 6 : codeLen(), busy = false, left = Math.max(0, 60 - Math.round((Date.now() - p.at) / 1000)), timer = null;
+    var code = el("input", { type: "text", id: "otp", class: "otp num", inputmode: "numeric", autocomplete: "one-time-code", dir: "ltr", maxlength: String(len + 6), placeholder: Array(len + 1).join("•"), "aria-label": "الرمز من " + len + " أرقام" });
+    var ok = el("button", { class: "btn primary", type: "submit", text: "تأكيد" });
+    var resend = el("button", { class: "btn quiet", type: "button", id: "resend" });
+    var form = el("form", { class: "stack", novalidate: "novalidate", onsubmit: function (ev) { ev.preventDefault(); verify(); } }, [
+      el("p", { class: "otp-to" }, [document.createTextNode(p.kind === "phone" ? "دزّينا رمز على واتساب الرقم " : "دزّينا رمز على "), el("b", { dir: "ltr", text: p.kind === "phone" ? X.prettyPhone(p.to) : p.to })]),
+      code, ok, resend,
+      p.kind === "email" ? el("p", { class: "muted small center", text: "ما وصلك؟ شوف «الرسائل غير المرغوبة» (Spam)." }) : null,
+      el("button", { class: "btn quiet sm", type: "button", text: p.kind === "phone" ? "غيّر الرقم" : "غيّر الإيميل", onclick: function () { clearInterval(timer); savePending(null); E.auth(mode); } })]);
+    function tick() {
+      resend.disabled = left > 0;
+      resend.textContent = left > 0 ? "إعادة الإرسال بعد " + Math.floor(left / 60) + ":" + ("0" + (left % 60)).slice(-2) : "أعد إرسال الرمز";
+      if (left > 0) left--; else clearInterval(timer);
+    }
+    resend.onclick = function () {
+      if (left > 0 || busy) return; resend.disabled = true;
+      var np = { kind: p.kind, to: p.to, at: Date.now() };
+      sendCode(np).then(function (r) {
+        if (r.error) { resend.disabled = false; return D.msg(form, X.arErr(r.error, "تعذّر إرسال الرمز."), true); }
+        p.at = np.at; savePending(p); left = 60; clearInterval(timer); timer = setInterval(tick, 1000); tick(); D.msg(form, "دزّينا رمز جديد.");
+      }).catch(function (x) { resend.disabled = false; D.msg(form, X.arErr(x, "تعذّر إرسال الرمز."), true); });
+    };
+    function verify() {
+      if (busy) return;
+      var t = X.codeDigits(code.value, len); code.value = t;
+      if (t.length !== len) { code.focus(); return D.msg(form, "الرمز " + len + " أرقام.", true); }
+      busy = true; ok.disabled = true; ok.textContent = "نتأكد…";
+      var q = p.kind === "phone" ? { phone: p.to, token: t, type: "sms" } : { email: p.to, token: t, type: "email" };
+      D.sb.auth.verifyOtp(q).then(function (r) {
+        busy = false; ok.disabled = false; ok.textContent = "تأكيد";
+        if (r.error || !r.data || !r.data.session) { code.select(); return D.msg(form, X.arErr(r.error || {}, "الرمز غلط. تأكد منه وجرّب مرة ثانية."), true); }
+        clearInterval(timer); savePending(null);
+        try { localStorage.setItem("dafter-welcomed", "1"); } catch (e) {}
+        D.boot();
+      }).catch(function (x) { busy = false; ok.disabled = false; ok.textContent = "تأكيد"; D.msg(form, X.arErr(x, "تعذّر التأكيد."), true); });
+    }
+    code.addEventListener("input", function () { var t = X.codeDigits(code.value, len); if (t !== code.value) code.value = t; D.msg(form, ""); if (t.length === len) verify(); });
+    a.appendChild(el("div", { class: "auth page-in" }, [logo("اكتب الرمز", null), form]));
+    tick(); timer = setInterval(tick, 1000);
+    setTimeout(function () { code.focus(); }, 60);
+  };
+
+  /* old accounts that were made with a password */
+  E.password = function () {
     var a = app(); D.shell.unmount();
     var email = el("input", { type: "email", id: "em", autocomplete: "email", dir: "ltr", required: true });
-    var pw = el("input", { type: "password", id: "pw", autocomplete: mode === "in" ? "current-password" : "new-password", dir: "ltr", minlength: "8", required: true });
+    var pw = el("input", { type: "password", id: "pw", autocomplete: "current-password", dir: "ltr", required: true });
     var form = el("form", { class: "stack", onsubmit: function (ev) {
-      ev.preventDefault(); var btn = form.querySelector("button[type=submit]"); btn.disabled = true;
-      var p = mode === "in" ? D.sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value }) : D.sb.auth.signUp({ email: email.value.trim(), password: pw.value });
-      p.then(function (r) {
-        btn.disabled = false;
-        if (r.error) return D.msg(form, /invalid login/i.test(r.error.message) ? "الإيميل أو كلمة المرور غلط." : /not confirmed/i.test(r.error.message) ? "الإيميل ما تأكد بعد. افتح رسالة التأكيد بإيميلك." : D.friendly(r.error, "تعذّر"), true);
-        if (mode === "up" && !r.data.session) return D.msg(form, "تم إنشاء الحساب. افتح الإيميل وفعّل الحساب ثم سجّل الدخول.");
+      ev.preventDefault(); var btn = form.querySelector("button[type=submit]"); if (btn.disabled) return; btn.disabled = true;
+      var to = X.normEmail(email.value); if (!to) { btn.disabled = false; return D.msg(form, "اكتب إيميل صحيح.", true); }
+      captchaToken().then(function (tok) { var o = { email: to, password: pw.value }; if (tok) o.options = { captchaToken: tok }; return D.sb.auth.signInWithPassword(o); }).then(function (r) {
+        btn.disabled = false; captchaReset();
+        if (r.error) return D.msg(form, X.arErr(r.error, "تعذّر الدخول."), true);
         try { localStorage.setItem("dafter-welcomed", "1"); } catch (e) {} D.boot();
-      }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "خطأ بالاتصال"), true); });
+      }).catch(function (x) { btn.disabled = false; D.msg(form, X.arErr(x, "تعذّر الدخول."), true); });
     } }, [
       el("div", null, [el("label", { for: "em", text: "الإيميل" }), email]),
-      el("div", null, [el("label", { for: "pw", text: "كلمة المرور (٨ أحرف على الأقل)" }), pw]),
-      el("button", { class: "btn primary", type: "submit", text: mode === "in" ? "تسجيل الدخول" : "إنشاء حساب" }),
-      el("button", { class: "btn quiet", type: "button", text: mode === "in" ? "ما عندي حساب" : "عندي حساب", onclick: function () { E.auth(mode === "in" ? "up" : "in"); } }),
-      mode === "in" ? el("button", { class: "btn quiet", type: "button", id: "forgotBtn", text: "نسيت كلمة المرور؟", onclick: function () { E.forgot(email.value.trim()); } }) : null,
-      el("button", { class: "btn quiet sm", type: "button", id: "privBtn", text: "الخصوصية وبياناتك", onclick: function () { E.privacy(mode); } })
+      el("div", null, [el("label", { for: "pw", text: "كلمة المرور" }), pw]),
+      captchaBox(),
+      el("button", { class: "btn primary", type: "submit", text: "تسجيل الدخول" }),
+      el("button", { class: "btn quiet", type: "button", id: "forgotBtn", text: "نسيت كلمة المرور؟", onclick: function () { E.forgot(email.value.trim()); } }),
+      el("button", { class: "btn quiet", type: "button", text: "ادخل برمز بدل كلمة المرور", onclick: function () { E.auth("in"); } })
     ]);
-    a.appendChild(el("div", { class: "auth page-in" }, [el("div", { class: "logo" }, [el("img", { src: "public/brand/nr-mark.svg", width: "64", height: "59", alt: "" }), el("h1", { text: mode === "in" ? "أهلاً بعودتك" : "افتح حسابك" })]), form]));
+    a.appendChild(el("div", { class: "auth page-in" }, [logo("دخول بكلمة المرور", "للحسابات القديمة. الأسهل تدخل برمز."), form]));
   };
 
   E.privacy = function (back) {
@@ -58,7 +181,7 @@
     var email = el("input", { type: "email", id: "fem", autocomplete: "email", dir: "ltr", required: true, value: prefill || "" });
     var form = el("form", { class: "stack", onsubmit: function (ev) {
       ev.preventDefault(); var btn = form.querySelector("button[type=submit]"); btn.disabled = true;
-      D.sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: location.origin + location.pathname }).then(function (r) {
+      D.sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo: D.appUrl() }).then(function (r) {
         btn.disabled = false; if (r.error) return D.msg(form, D.friendly(r.error, "تعذّر"), true);
         D.msg(form, "إذا هذا الإيميل مسجّل، راح يوصله رابط لتغيير كلمة المرور. افتح الإيميل (وشوف الرسائل غير المرغوبة) واضغط الرابط.");
       }).catch(function (x) { btn.disabled = false; D.msg(form, D.friendly(x, "تعذّر"), true); });
