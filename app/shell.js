@@ -7,7 +7,8 @@
     { id: "calendar", label: "التقويم", icon: "calendar", href: "/calendar" },
     { id: "money", label: "ماليتي", icon: "money", href: "/money" },
     { id: "goals", label: "أهدافي", icon: "target", href: "/goals" },
-    { id: "family", label: "عائلتي", icon: "users", href: "/family" }
+    { id: "family", label: "عائلتي", icon: "users", href: "/family" },
+    { id: "nasi", label: "ناسي وأهلي", icon: "nasi", href: "/nasi" }
   ];
   /* phone bottom bar: 5 sections. Daily, Money, Account live under "المزيد" (they keep "المزيد" highlighted). */
   var BOTTOM = [
@@ -17,7 +18,7 @@
     { id: "goals", label: "الأهداف", icon: "target", href: "/goals" },
     { id: "more", label: "المزيد", icon: "grid", href: "/more" }
   ];
-  var UNDER_MORE = ["daily", "money", "account"];
+  var UNDER_MORE = ["daily", "money", "account", "nasi"];
   var S = D.shell = { active: false, navBtns: [], side: [] };
 
   function theme(t) {
@@ -67,7 +68,7 @@
 
   /* "المزيد": everything that is not one of the 4 main tabs */
   D.moreView = function () {
-    var items = [["daily", "يومي", "مهامك وجدول اليوم", "#/daily", "sky"], ["money", "ماليتي", "الدخل والمصروف والالتزامات", "#/money", "sage"], ["sliders", "تخصيص الرئيسية", "رتّب بطاقات الصفحة الأولى", "#/customize", "butter"],
+    var items = [["nasi", "ناسي وأهلي", "الأهل والأقارب والأصدقاء، والديون", "#/nasi", "rose"], ["daily", "يومي", "مهامك وجدول اليوم", "#/daily", "sky"], ["money", "ماليتي", "الدخل والمصروف والالتزامات", "#/money", "sage"], ["sliders", "تخصيص الرئيسية", "رتّب بطاقات الصفحة الأولى", "#/customize", "butter"],
       ["bell", "التنبيهات", "تنبيهات الموبايل", "#/notifications", "orange"], ["lock", "الخصوصية وبياناتك", "تصدير البيانات وحذف الحساب", "#/privacy", "lavender"], ["user", "حسابي", "الاسم والإعدادات", "#/account", "rose"]];
     if (!document.getElementById("fontsX")) { var l = document.createElement("link"); l.id = "fontsX"; l.rel = "stylesheet"; l.href = FONT_URL; document.head.appendChild(l); }
     var fc = el("div", { class: "chips font-chips", id: "fontChips" }); function paint() { fc.textContent = ""; Object.keys(FONTS).forEach(function (k) { fc.appendChild(el("button", { type: "button", class: "chip" + (D.fontKey() === k ? " on" : ""), "data-font": k, style: "font-family:'" + FONTS[k][0] + "',sans-serif", text: FONTS[k][1] === "IBM Plex" ? "IBM Plex (الحالي)" : FONTS[k][1], onclick: function () { D.setFont(k); paint(); } })); }); } paint();

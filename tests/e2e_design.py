@@ -15,7 +15,7 @@ with sync_playwright() as p:
       ok(name+" FAB floats above bar, inside screen", all(box))
       ok(name+" tabs do not overflow", pg.evaluate("[...document.querySelectorAll('.bottom .nav-b')].every(a=>a.scrollWidth<=a.clientWidth+1)"))
     else:
-      ok(name+" sidebar lists 6 sections", pg.locator(".side .nav-i").count()==6)
+      ok(name+" sidebar lists 7 sections (incl. ناسي وأهلي)", pg.locator(".side .nav-i").count()==7)
       ok(name+" FAB hidden on desktop", pg.evaluate("getComputedStyle(document.querySelector('.bottom')).display")=="none")
     ok(name+" ring shown with 1 of 1 done = 100%", pg.locator("#dayRing .ring-n").count()==1 and "100" in pg.inner_text("#dayRing .ring-n") or "%" in pg.inner_text("#dayRing .ring-n"))
     ok(name+" ring aria label", "إنجاز اليوم" in (pg.get_attribute("#dayRing","aria-label") or ""))
@@ -27,7 +27,7 @@ with sync_playwright() as p:
     pct=pg.evaluate("[...document.querySelectorAll('#spendDonut .dn-leg li .small')].map(x=>parseInt(x.textContent)).reduce((a,b)=>a+b,0)"); ok(name+" donut legend adds to 100%", pct==100)
     pg.screenshot(path="/tmp/dz_%s_money.png"%name, full_page=False)
     pg.evaluate("h=>location.hash=h","#/more"); pg.wait_for_timeout(500)
-    ok(name+" more page links", pg.locator(".more-i").count()==6)
+    ok(name+" more page links (incl. ناسي وأهلي)", pg.locator(".more-i").count()==7)
     pg.click("[data-font=cairo]"); pg.wait_for_timeout(200)
     ok(name+" font picker sets Cairo", "Cairo" in pg.evaluate("document.documentElement.style.getPropertyValue('--font-sans')") and pg.evaluate("localStorage.getItem('dafter-font')")=="cairo")
     ok(name+" selected chip marked", pg.locator("[data-font=cairo].on").count()==1)

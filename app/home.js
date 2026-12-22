@@ -3,11 +3,11 @@
   var D = W.Dafter, el = D.el;
   var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight", "finance", "overview", "family"];
   var TILE4 = [["goals", "أهدافي"], ["safe", "تكدر تصرف اليوم"], ["upcoming", "القادم هذا الأسبوع"]];
-  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
+  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
   D.SECTIONS = SECTIONS;
   var CATL = { work: "عمل", study: "دراسة", home: "منزل", family: "عائلة", health: "صحة", projects: "مشاريع", personal: "شخصي" };
   D.TASKCAT = CATL;
-  var SECK = { finance: ["money", "sage"], safe: ["sparkle", "butter"], today: ["daily", "sky"], weekly: ["calendar", "butter"], goals: ["target", "lavender"], family: ["users", "rose"], glance: ["grid", "rose"], myday: ["daily", "sky"], recent: ["receipt", "orange"], upcoming: ["calendar", "teal"], insight: ["sparkle", "lavender"] };
+  var SECK = { nasi: ["nasi", "rose"], finance: ["money", "sage"], safe: ["sparkle", "butter"], today: ["daily", "sky"], weekly: ["calendar", "butter"], goals: ["target", "lavender"], family: ["users", "rose"], glance: ["grid", "rose"], myday: ["daily", "sky"], recent: ["receipt", "orange"], upcoming: ["calendar", "teal"], insight: ["sparkle", "lavender"] };
   function sec(title, link, kids, cls) {
     var k = SECK[cls], badge = k ? el("span", { class: "cbadge k-" + k[1] + " sec-b", "aria-hidden": "true" }, [D.icon(k[0], 18)]) : null;
     return el("section", { class: "blk " + (cls || "") + (k ? " k-" + k[1] : ""), "aria-label": title }, [el("div", { class: "blk-h" }, [el("div", { class: "blk-t" }, [badge, el("h2", { class: "h2", text: title })].filter(Boolean)), link ? el("a", { class: "more", href: "#" + link[0] }, [document.createTextNode(link[1]), D.icon("chev", 16)]) : null].filter(Boolean))].concat(kids));
@@ -18,9 +18,9 @@
 
   function load() {
     var ms = D.monthStart(), from = D.addDays(D.now().ymd, -42); if (from > ms) from = ms;
-    return Promise.all([D.db.all("tasks"), D.db.all("expenses", { gte: ["spent_on", from] }), D.db.all("income_transactions"), D.db.all("income_sources"), D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.all("planned_expenses"), D.db.all("debt_payments").catch(function () { return []; }), D.db.all("savings_goals").catch(function () { return []; }), D.db.all("savings_contributions").catch(function () { return []; }), D.db.all("household_tasks").catch(function () { return []; }), D.db.all("family_members").catch(function () { return []; }), D.db.all("member_subjects").catch(function () { return []; })]).then(function (r) {
+    return Promise.all([D.db.all("tasks"), D.db.all("expenses", { gte: ["spent_on", from] }), D.db.all("income_transactions"), D.db.all("income_sources"), D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.all("planned_expenses"), D.db.all("debt_payments").catch(function () { return []; }), D.db.all("savings_goals").catch(function () { return []; }), D.db.all("savings_contributions").catch(function () { return []; }), D.db.all("household_tasks").catch(function () { return []; }), D.db.all("family_members").catch(function () { return []; }), D.db.all("member_subjects").catch(function () { return []; }), D.db.all("contacts").catch(function () { return []; }), D.db.all("contact_logs", { gte: ["logged_on", D.addDays(D.now().ymd, -70)] }).catch(function () { return []; })]).then(function (r) {
       var cats = {}; r[4].forEach(function (c) { cats[c.id] = c.name; });
-      return { tasks: r[0], exp: r[1], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8], sg: r[9] || [], sc: r[10] || [], ht: r[11] || [], fm: r[12] || [], fs: r[13] || [] };
+      return { tasks: r[0], exp: r[1], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8], sg: r[9] || [], sc: r[10] || [], ht: r[11] || [], fm: r[12] || [], fs: r[13] || [], contacts: r[14] || [], logs: r[15] || [] };
     });
   }
 
@@ -59,7 +59,7 @@
       wrap.appendChild(smartBar());
       var cfg = (st.setup.dashboard) || {}, hidden = cfg.hidden || DEFAULT_HIDDEN, order = (cfg.order && cfg.order.length ? cfg.order : SECTIONS.map(function (s) { return s[0]; }));
       order = order.slice();
-      SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else if (s[0] === "plan") order.splice(order.indexOf("tiles") + 1, 0, "plan"); else order.push(s[0]); } });
+      SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else if (s[0] === "plan") order.splice(order.indexOf("tiles") + 1, 0, "plan"); else if (s[0] === "nasi") order.splice(order.indexOf("plan") + 1, 0, "nasi"); else order.push(s[0]); } });
       var n = 0, bento = el("div", { class: "bento" }); wrap.appendChild(bento);
       order.forEach(function (id) {
         if (hidden.indexOf(id) >= 0 || !B[id]) return;
@@ -162,6 +162,7 @@
       return sec("اليوم", ["/daily", "كل المهام"], kids, "today");
     },
     /* جدولة المهام: three columns — عاجلة / العمل / البيت. Each task appears once (urgent wins). */
+    nasi: function (d) { return sec("ناسي وأهلي", ["/nasi", "الكل"], [D.nasiHome(d)], "nasi"); },
     plan: function (d) {
       var today = d.today, tom = D.addDays(today, 1), open = d.tasks.filter(isOpen);
       function when(t) {
