@@ -68,14 +68,26 @@
     return "دور" + g.h + " بعد " + n(s.days) + (s.days <= 10 ? " أيام" : " يوم") + " · " + lastT;
   };
 
+  /* a short coloured status for the card + a plain "last time" line */
+  function days(k) { return k === 1 ? "يوم" : k <= 10 ? "أيام" : "يوم"; }
+  N.pill = function (s, c) {
+    var g = N.g(c || {});
+    if (s.state === "paused") return { cls: "mute", text: s.reason === "deceased" ? "الله يرحم" + g.h : (N.PAUSE[s.reason] || "موقّف") };
+    if (s.state === "free") return { cls: "mute", text: "بالمناسبات" };
+    if (s.state === "late") return { cls: "late", text: "تأخرت " + s.lateDays + " " + days(s.lateDays) };
+    if (s.state === "today") return { cls: "today", text: s.snoozed ? "أجّلت" + g.h + " لليوم" : "دور" + g.h + " اليوم" };
+    return { cls: s.state === "soon" ? "soon" : "ok", text: s.days === 1 ? "دور" + g.h + " باچر" : "بعد " + s.days + " " + days(s.days) };
+  };
+  N.lastText = function (s) { return s.last === null || s.last === undefined ? "ما تواصلت بعد" : s.since === 0 ? "تواصلت اليوم" : s.since === 1 ? "آخر مرة البارحة" : "آخر مرة قبل " + s.since + " " + days(s.since); };
+
   /* ---------- report over a period [from, to] (inclusive) ---------- */
   function hash(s) { var h = 0; for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
   function pick(arr, key) { return arr[hash(key) % arr.length]; }
   var T = {
     none: {
-      family: ["صار {d} يوم ما سمع{t} صوتك {n}… شنو ناطر؟ الأهل ما ينعوضون، اتصل هسه.", "{n} {y}نطر اتصالك من {d} يوم. دقيقة وحدة تفرّح قلب{h}، لا تأجلها.", "قصّرت ويّا {n} هالفترة، ولا اتصال. الأهل أولى من كلشي."],
-      relatives: ["{n} صار ل{h} {d} يوم ما شايف{a} منك سؤال. صلة الرحم مو بس بالعيد 🙂", "ما تواصلت ويّا {n} هالفترة. اتصال قصير يكفي ويبيّض الوجه.", "{n} {y}نطر سؤالك، صار {d} يوم."],
-      friends: ["{n} اشتاق{t}لك، دگل{h} سلام 😄", "صار {d} يوم ما حاچيت {n}. رسالة صغيرة تكفي.", "لا تنسى {n}، الصداقة تحتاج سقاية 🌱"]
+      family: ["صار {d} {dd} ما سمع{t} صوتك {n}… شنو ناطر؟ الأهل ما ينعوضون، اتصل هسه.", "{n} {y}نطر اتصالك من {d} {dd}. دقيقة وحدة تفرّح قلب{h}، لا تأجلها.", "قصّرت ويّا {n} هالفترة، ولا اتصال. الأهل أولى من كلشي."],
+      relatives: ["{n} صار ل{h} {d} {dd} ما شايف{a} منك سؤال. صلة الرحم مو بس بالعيد 🙂", "ما تواصلت ويّا {n} هالفترة. اتصال قصير يكفي ويبيّض الوجه.", "{n} {y}نطر سؤالك، صار {d} {dd}."],
+      friends: ["{n} اشتاق{t}لك، دگل{h} سلام 😄", "صار {d} {dd} ما حاچيت {n}. رسالة صغيرة تكفي.", "لا تنسى {n}، الصداقة تحتاج سقاية 🌱"]
     },
     short: {
       family: ["تواصلت ويّا {n} {k} من {e}… قصّرت ويّا{h} شوية، زيدها.", "{n}: {k} من {e}. الأهل يستاهلون أكثر."],
@@ -84,7 +96,7 @@
     },
     great: ["عفية عليك، ما قصّرت ويّا {n} 👏", "{n}: كامل وزيادة 💚", "وصلت {n} مثل ما وعدت نفسك 👌"]
   };
-  function fill(t, o) { return t.replace(/\{(n|d|k|e|h|t|y|a)\}/g, function (_, k) { return String(o[k]); }); }
+  function fill(t, o) { return t.replace(/\{(n|dd|d|k|e|h|t|y|a)\}/g, function (_, k) { return String(o[k]); }); }
 
   N.expectedIn = function (every, days) { if (!every || days <= 0) return 0; return Math.max(days >= every ? 1 : 0, Math.round(days / every)); };
 
@@ -96,7 +108,7 @@
       var every = +c.every_days || 0, e = N.expectedIn(every, days);
       var k = (logs || []).filter(function (l) { return l.contact_id === c.id && l.kind !== "postpone" && !l.deleted_at && l.logged_on >= from && l.logged_on <= to; }).length;
       var s = N.status(c, logs, today), circle = N.CIRCLES[c.circle] ? c.circle : "relatives", key = c.id + from;
-      var g = N.g(c), o = { n: c.name, d: s.since === null ? days : s.since, k: k, e: e, h: g.h, t: g.t, y: g.y, a: g.a };
+      var g = N.g(c), dn = s.since === null ? days : s.since, o = { n: c.name, d: dn, dd: dn === 1 ? "يوم" : dn <= 10 ? "أيام" : "يوم", k: k, e: e, h: g.h, t: g.t, y: g.y, a: g.a };
       if (e > 0) { exp += e; got += Math.min(k, e); }
       var kind = null;
       if (e > 0 && k >= e) kind = "great";

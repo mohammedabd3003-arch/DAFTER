@@ -71,10 +71,11 @@
       }
       if (s.state === "late" && !opts.mini) acts.push(el("button", { class: "pc-ic later", type: "button", "aria-label": "أجّل " + c.name, title: "أجّل", onclick: postpone }, [D.icon("clock", 18)]));
       if (s.state !== "paused") acts.push(done);
+      art.classList.toggle("many", acts.length > 2);
       var warm = s.state === "paused" || s.state === "free" ? null : el("div", { class: "pc-warm", "aria-hidden": "true" }, [el("i", { style: "--w:" + (s.state === "late" ? 0 : Math.max(.06, s.warm || 0)).toFixed(2) })]);
       body.replaceChildren(
         el("a", { class: "pc-main", href: "#/nasi/" + c.id }, [el("span", { class: "pc-av", "aria-hidden": "true", text: initial(c.name) }),
-          el("span", { class: "pc-txt" }, [el("span", { class: "pc-n" }, [el("b", { text: c.name }), c.relation ? el("span", { class: "pc-rel", text: c.relation }) : null]), el("span", { class: "pc-when", text: N.whenText(s, c) })])]),
+          el("span", { class: "pc-txt" }, [el("span", { class: "pc-n" }, [el("b", { text: c.name }), c.relation ? el("span", { class: "pc-rel", text: c.relation }) : null]), el("span", { class: "pc-when" }, [el("span", { class: "pc-pill " + N.pill(s, c).cls, text: N.pill(s, c).text }), el("span", { class: "pc-sub", text: (s.state === "paused" ? "" : (c.every_days ? N.cadenceLabel(c.every_days) + " · " : "")) + N.lastText(s) })])])]),
         el("div", { class: "pc-act" }, acts));
       if (warm) body.appendChild(warm);
       if (flash) setTimeout(function () { art.classList.remove("glow"); }, 1200);
@@ -145,7 +146,7 @@
     q = q || {};
     return load().then(function (d) {
       var root = el("div", { class: "page-in nasi" }), sumHost = el("div"), colsHost = el("div"), repHost = el("div"), filter = N.CIRCLES[q.c] ? q.c : "all";
-      root.appendChild(el("div", { class: "nasi-top" }, [el("div", null, [el("h1", { text: "ناسي وأهلي" }), el("p", { class: "muted", text: "لا تصير ناسي لناسك. اضغط ✓ كل ما تتواصل ويّا أحد." })]),
+      root.appendChild(el("div", { class: "nasi-top" }, [el("div", null, [el("h1", { text: "ناسي وأهلي" }), el("p", { class: "muted", text: "لا تصير ناسي لناسك." })]),
         el("a", { class: "btn primary sm", href: "#/nasi/new" + (filter !== "all" ? "?c=" + filter : ""), id: "nasiAdd" }, [D.icon("plus", 18), document.createTextNode(" ضيف شخص")])]));
       function summary() {
         var active = d.contacts.filter(function (c) { return !c.paused; }), st = active.map(function (c) { return N.status(c, d.logs, d.today); });
@@ -159,22 +160,36 @@
       }
       function cols() {
         if (!d.contacts.length) {
-          colsHost.replaceChildren(el("section", { class: "empty nasi-empty" }, [el("span", { class: "nasi-emoji", "aria-hidden": "true", text: "🤍" }), el("p", { text: "ابدأ بأقرب الناس إلك." }),
+          colsHost.replaceChildren(el("section", { class: "empty nasi-empty" }, [el("span", { class: "nasi-emoji", "aria-hidden": "true", text: "🤍" }), el("p", { class: "nasi-steps-t", text: "ثلاث خطوات بس:" }),
+            el("ol", { class: "nasi-steps" }, [el("li", { text: "ضيف الشخص (أمك، خالك، صديقك…)" }), el("li", { text: "اختار شكد تريد تتواصل وياه" }), el("li", { text: "اضغط ✓ كل ما تتصل أو تزوره" })]),
             el("div", { class: "chips" }, ["أمي", "أبوي", "أخوي", "أختي", "خالي", "عمي", "صديق"].map(function (r) { var circ = N.RELATIONS.family.indexOf(r) >= 0 ? "family" : N.RELATIONS.relatives.indexOf(r) >= 0 ? "relatives" : "friends"; return el("a", { class: "chip", href: "#/nasi/new?c=" + circ + "&r=" + encodeURIComponent(r), text: "+ " + r }); }))]));
           return;
         }
+        var all = sorted(d, d.contacts), waiting = all.filter(function (x) { return N.isDue(x.s); }), paused = all.filter(function (x) { return x.s.state === "paused"; });
+        var rest = all.filter(function (x) { return !N.isDue(x.s) && x.s.state !== "paused"; });
+        /* 1) who is waiting for you today (all circles together, most late first) */
+        var due = el("section", { class: "nasi-due", "aria-label": "ينطرون اتصالك" }, [el("div", { class: "nasi-sh" }, [el("h2", { class: "h2", text: "ينطرون اتصالك" }), waiting.length ? el("b", { class: "num nasi-cn", text: String(waiting.length) }) : null]),
+          waiting.length ? el("div", { class: "pc-list" }, waiting.map(function (x) { return card(x.c, d, refresh, { flash: q.new === x.c.id }); })) : el("p", { class: "nasi-allgood", text: "ما أحد ينطرك اليوم، عفية 💚" })]);
+        /* 2) everyone else, by circle */
         var seg = el("div", { class: "seg seg4 nasi-seg", role: "tablist", "aria-label": "المجموعة" }, [["all", "الكل"]].concat(N.CIRCLE_ORDER.map(function (k) { return [k, N.CIRCLES[k].label]; })).map(function (x) {
           return el("button", { class: "seg-b" + (filter === x[0] ? " on" : ""), type: "button", role: "tab", "aria-selected": String(filter === x[0]), text: x[1], onclick: function () { filter = x[0]; cols(); } });
         }));
         var wrap = el("div", { class: "nasi-cols" + (filter !== "all" ? " one" : "") });
         N.CIRCLE_ORDER.forEach(function (k) {
-          var ci = N.CIRCLES[k], list = sorted(d, d.contacts.filter(function (c) { return (N.CIRCLES[c.circle] ? c.circle : "relatives") === k; }));
+          var ci = N.CIRCLES[k], list = rest.filter(function (x) { return (N.CIRCLES[x.c.circle] ? x.c.circle : "relatives") === k; });
+          var total = d.contacts.filter(function (c) { return (N.CIRCLES[c.circle] ? c.circle : "relatives") === k; }).length;
           var col = el("section", { class: "nasi-col k-" + ci.color + (filter !== "all" && filter !== k ? " off" : ""), "data-c": k, "aria-label": ci.label }, [
-            el("div", { class: "nasi-ch" }, [el("span", { class: "cbadge k-" + ci.color }, [D.icon(ci.icon, 16)]), el("h2", { class: "h2", text: ci.label }), el("b", { class: "num nasi-cn", text: String(list.length) }), el("a", { class: "plan-add", href: "#/nasi/new?c=" + k, "aria-label": "ضيف " + ci.label }, [D.icon("plus", 16)])]),
-            list.length ? el("div", { class: "pc-list" }, list.map(function (x) { return card(x.c, d, refresh, { flash: q.new === x.c.id }); })) : el("p", { class: "muted small nasi-none", text: k === "family" ? "ضيف أهلك هنا." : k === "relatives" ? "الأعمام والأخوال والأقارب." : "أصدقائك وزملائك." })]);
+            el("div", { class: "nasi-ch" }, [el("span", { class: "cbadge k-" + ci.color }, [D.icon(ci.icon, 16)]), el("h3", { class: "h2", text: ci.label }), el("b", { class: "num nasi-cn", text: String(total) }), el("a", { class: "plan-add", href: "#/nasi/new?c=" + k, "aria-label": "ضيف " + ci.label }, [D.icon("plus", 16)])]),
+            list.length ? el("div", { class: "pc-list" }, list.map(function (x) { return card(x.c, d, refresh, { flash: q.new === x.c.id }); }))
+              : el("p", { class: "muted small nasi-none", text: total ? "كلهم فوك بـ «ينطرون اتصالك» أو موقّفين." : k === "family" ? "ضيف أهلك هنا." : k === "relatives" ? "الأعمام والأخوال والأقارب." : "أصدقائك وزملائك." })]);
           wrap.appendChild(col);
         });
-        colsHost.replaceChildren(seg, wrap);
+        var kids = [due, el("div", { class: "nasi-sh nasi-sh2" }, [el("h2", { class: "h2", text: "كل ناسك" })]), seg, wrap];
+        /* 3) paused people, tucked away */
+        if (paused.length) kids.push(el("details", { class: "nasi-paused" }, [el("summary", null, [el("span", { text: "موقّفين مؤقتاً" }), el("b", { class: "num nasi-cn", text: String(paused.length) })]),
+          el("div", { class: "pc-list" }, paused.map(function (x) { return card(x.c, d, refresh, {}); }))]));
+        kids.push(el("p", { class: "nasi-legend small muted" }, [el("i", { class: "lg-bar", "aria-hidden": "true" }), document.createTextNode(" الشريط يبرد كل ما طوّلت، ويرجع يمتلي لمن تضغط ✓.")]));
+        colsHost.replaceChildren.apply(colsHost, kids);
       }
       function refresh() { summary(); repHost.replaceChildren(reportBox(d)); }
       root.appendChild(sumHost); root.appendChild(colsHost); root.appendChild(repHost);

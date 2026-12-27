@@ -10,15 +10,16 @@
     { id: "family", label: "عائلتي", icon: "users", href: "/family" },
     { id: "nasi", label: "ناسي وأهلي", icon: "nasi", href: "/nasi" }
   ];
-  /* phone bottom bar: 5 sections. Daily, Money, Account live under "المزيد" (they keep "المزيد" highlighted). */
+  /* phone bottom bar: 6 sections (icons; the open one shows its name). Daily, Money, Account live under "المزيد" (they keep "المزيد" highlighted). */
   var BOTTOM = [
     { id: "home", label: "الرئيسية", icon: "home", href: "/" },
+    { id: "nasi", label: "ناسي", icon: "nasi", href: "/nasi" },
     { id: "family", label: "العائلة", icon: "users", href: "/family" },
     { id: "calendar", label: "التقويم", icon: "calendar", href: "/calendar" },
     { id: "goals", label: "الأهداف", icon: "target", href: "/goals" },
     { id: "more", label: "المزيد", icon: "grid", href: "/more" }
   ];
-  var UNDER_MORE = ["daily", "money", "account", "nasi"];
+  var UNDER_MORE = ["daily", "money", "account"];
   var S = D.shell = { active: false, navBtns: [], side: [] };
 
   function theme(t) {
@@ -48,6 +49,7 @@
       el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/nr-mark.svg", width: "34", height: "32", alt: "" }), el("span", { text: "نرتّبها" })])
     ].concat(NAV.map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
     side.appendChild(el("button", { class: "btn primary side-add", type: "button", onclick: S.quick }, [D.icon("plus", 18), document.createTextNode(" إضافة سريعة")]));
+    side.appendChild(el("button", { class: "btn secondary side-tasks", type: "button", id: "tasksSide", onclick: function (e) { D.taskPanel(e.currentTarget); } }, [D.icon("checklist", 18), document.createTextNode(" مهامك اليوم "), el("span", { class: "tfab-n num", hidden: "hidden" })]));
     side.appendChild(el("button", { class: "btn quiet sm", type: "button", id: "themeBtn", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }));
     var head = el("header", { class: "head" }, [
       el("button", { class: "back", type: "button", id: "backBtn", "aria-label": "رجوع", onclick: function () { D.back(S.parent); } }, [D.icon("back", 20)]),
@@ -57,9 +59,10 @@
     ]);
     var view = el("main", { id: "view", class: "view", tabindex: "-1" });
     var bottom = el("nav", { class: "bottom", "aria-label": "التنقل السريع" }, BOTTOM.map(navBtn).concat([
-      el("button", { class: "fab", type: "button", "aria-label": "إضافة سريعة", onclick: S.quick }, [D.icon("plus", 26)])
+      el("button", { class: "fab", type: "button", "aria-label": "إضافة سريعة", onclick: S.quick }, [D.icon("plus", 26)]),
+      el("button", { class: "tfab", type: "button", id: "tasksFab", "aria-label": "مهامك اليوم", onclick: function (e) { D.taskPanel(e.currentTarget); } }, [D.icon("checklist", 24), el("span", { class: "tfab-n num", hidden: "hidden" })])
     ]));
-    function navBtn(n) { var a = el("a", { class: "nav-b", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; }
+    function navBtn(n) { var a = el("a", { class: "nav-b", href: "#" + n.href, "aria-label": n.label }, [D.icon(n.icon, 22), el("span", { class: "nb-t", text: n.label })]); a.dataset.nav = n.id; return a; }
     app.appendChild(el("div", { class: "shell" }, [side, el("div", { class: "col" }, [
       D.LIVE ? null : el("div", { class: "banner", role: "status", text: "وضع المعاينة: ما تكتبه يبقى بهذه الصفحة فقط ولا يُحفظ. أضف مفاتيح Supabase بـ app/config.js للتشغيل الفعلي." }),
       head, view]), bottom]));
@@ -78,6 +81,7 @@
   };
   S.unmount = function () { S.active = false; };
   S.setRoute = function (def, params) {
+    if (def.nav === "home" || def.nav === "daily" || !S.badged) { S.badged = true; setTimeout(D.taskBadge, 400); }
     S.parent = typeof def.parent === "function" ? def.parent(params) : def.parent;
     var back = D.$("backBtn"); if (back) back.hidden = !S.parent;
     var c = D.$("crumbs"); if (c) { c.textContent = ""; if (!S.parent) { /* top-level: no crumb */ } else if (def.parentTitle) { c.appendChild(el("a", { href: "#" + S.parent, text: def.parentTitle })); c.appendChild(el("span", { text: " ‹ " })); } if (S.parent) c.appendChild(el("strong", { text: def.title || "" })); }

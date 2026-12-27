@@ -9,8 +9,8 @@ with sync_playwright() as p:
     pg.evaluate("async()=>{const D=Dafter,t=D.now().ymd; await D.db.insert('tasks',{title:'مهمة منجزة',scheduled_date:t,status:'done',priority:2,category:'study'});}")
     pg.evaluate("h=>location.hash=h","#/money"); pg.wait_for_timeout(300); pg.evaluate("h=>location.hash=h","#/"); pg.wait_for_timeout(800)
     if name!="d":
-      ok(name+" bottom bar has 5 tabs", pg.locator(".bottom .nav-b").count()==5)
-      ok(name+" tabs are home/family/calendar/goals/more", pg.evaluate("[...document.querySelectorAll('.bottom .nav-b')].map(a=>a.dataset.nav).join()")=="home,family,calendar,goals,more")
+      ok(name+" bottom bar has 6 tabs", pg.locator(".bottom .nav-b").count()==6)
+      ok(name+" tabs are home/nasi/family/calendar/goals/more", pg.evaluate("[...document.querySelectorAll('.bottom .nav-b')].map(a=>a.dataset.nav).join()")=="home,nasi,family,calendar,goals,more")
       box=pg.evaluate("()=>{const f=document.querySelector('.bottom .fab').getBoundingClientRect(),b=document.querySelector('.bottom').getBoundingClientRect();return [f.bottom<=b.top+4,f.width>40,f.left>=0&&f.right<=innerWidth]}")
       ok(name+" FAB floats above bar, inside screen", all(box))
       ok(name+" tabs do not overflow", pg.evaluate("[...document.querySelectorAll('.bottom .nav-b')].every(a=>a.scrollWidth<=a.clientWidth+1)"))

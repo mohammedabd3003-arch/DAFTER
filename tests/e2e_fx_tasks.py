@@ -32,6 +32,9 @@ with sync_playwright() as p:
     ok(n+" fresh price: no warning", "غير محدّث" not in t)
     old=dict(auto, observed_at=f"{today-timedelta(days=4)}T09:00:00.000Z"); t=fake(old)
     ok(n+" old price kept and flagged «السعر غير محدّث»", "168,250" in t and "السعر غير محدّث" in t)
+    pg.evaluate("()=>{Dafter.fx.isAdmin=()=>Promise.resolve(false)}"); t=fake(old)
+    ok(n+" normal user: old price shown with its date, NO «غير محدّث»", "168,250" in t and "بغداد · سعر" in t and "غير محدّث" not in t)
+    pg.evaluate("()=>{Dafter.fx.isAdmin=()=>Promise.resolve(true)}")
     ok(n+" strip fits the screen", pg.evaluate("()=>document.scrollingElement.scrollWidth<=innerWidth"))
     if n=="m": pg.screenshot(path="/tmp/stale.png",clip={"x":0,"y":0,"width":390,"height":250})
     # tasks

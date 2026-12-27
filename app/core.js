@@ -68,6 +68,12 @@
     var old = parent.querySelector(":scope > .msg"); if (old) old.remove();
     if (text) parent.appendChild(D.el("div", { class: "msg" + (err ? " err" : ""), role: err ? "alert" : "status", text: text }));
   };
+  /* page-shaped placeholder while a page loads: a title, a big card, two tiles and a list (feels faster than a blank or a spinner) */
+  D.skeletonPage = function () {
+    var e = D.el;
+    return e("div", { class: "skp", "aria-busy": "true", "aria-label": "يحمّل…" }, [e("i", { class: "sk sk-h" }), e("i", { class: "sk sk-hero" }),
+      e("div", { class: "sk-2" }, [e("i", { class: "sk sk-tile" }), e("i", { class: "sk sk-tile" })]), e("i", { class: "sk sk-row" }), e("i", { class: "sk sk-row" }), e("i", { class: "sk sk-row short" })]);
+  };
   D.skeleton = function (n) { var a = []; for (var i = 0; i < (n || 3); i++) a.push(D.el("div", { class: "skel" })); return D.el("div", { class: "stack", "aria-busy": "true", "aria-label": "جارٍ التحميل" }, a); };
   /* plain-Arabic error text. Never claims a save worked; says what to do. */
   D.friendly = function (x, what) {
@@ -137,6 +143,7 @@
     book: '<path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v14.5H6.5A1.5 1.5 0 0 0 5 20Z"/><path d="M5 20a1.5 1.5 0 0 0 1.5 1.5H19"/>', sunrise: '<path d="M7 17a5 5 0 0 1 10 0M12 5v3.5M4.6 11.6l1.5 1.5M19.4 11.6l-1.5 1.5M3 17h18M7 20.5h10"/>',
     sunset: '<path d="M7 16.5a5 5 0 0 1 10 0M12 8.5V5M4.6 11.6l1.5 1.5M19.4 11.6l-1.5 1.5M3 16.5h18M7 20h10"/>', scissors: '<circle cx="6.5" cy="7" r="2.5"/><circle cx="6.5" cy="17" r="2.5"/><path d="m8.5 8.5 11 8.5M8.5 15.5 19.5 7"/>',
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>', eyeoff: '<path d="M3.5 3.5l17 17M9.9 5.8A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3.2 3.9M6.3 7.6A15.700 15.700 0 0 0 2.5 12S6 18.5 12 18.5c1.500 0 2.800-.4 4-.9M10 10a2.800 2.800 0 0 0 4 4"/>', bolt: '<path d="m13 3.5-7 10h5l-1 7 7-10h-5Z"/>', chart: '<path d="M5 19.5V5M5 19.5h14.5M9 15.5v-4M13 15.5v-7M17 15.5V10"/>', bot: '<rect x="5" y="8" width="14" height="10.5" rx="3"/><path d="M12 8V5M9.5 13h.01M14.5 13h.01M9.5 16h5"/>', alert: '<path d="M12 4.5 3.8 18.5h16.4Z"/><path d="M12 10v4M12 16.8h.01"/>', smile: '<circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c1 1.3 2.1 1.9 3.4 1.9s2.4-.6 3.4-1.9M9.3 9.8h.01M14.7 9.8h.01"/>',
+    star: '<path d="m12 3.6 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8Z"/>', checklist: '<path d="m4 7 1.6 1.6L8.8 5.4M4 15l1.6 1.6 3.2-3.2M12.5 7H20M12.5 15H20"/>',
     phone: '<path d="M21 16.4v2.9a1.9 1.9 0 0 1-2.1 1.9 18.8 18.8 0 0 1-8.2-2.9 18.5 18.5 0 0 1-5.7-5.7A18.8 18.8 0 0 1 2.1 4.4 1.9 1.9 0 0 1 4 2.3h2.9a1.9 1.9 0 0 1 1.9 1.6c.1.9.3 1.7.6 2.5a1.9 1.9 0 0 1-.4 2L7.8 9.6a15.200 15.200 0 0 0 5.700 5.700l1.200-1.200a1.900 1.900 0 0 1 2-.4c.8.3 1.600.5 2.500.6a1.900 1.900 0 0 1 1.600 1.900Z"/>',
     chat: '<path d="M7.900 19.600A8.700 8.700 0 1 0 4.400 16L3 21Z"/><path d="M8.500 11.500h.01M12 11.500h.01M15.500 11.500h.01"/>', bookmark: '<path d="M6.500 3.500h11a1 1 0 0 1 1 1V21l-6.500-4-6.500 4V4.500a1 1 0 0 1 1-1Z"/>',
     nasi: '<path d="M12 20.500s-7.500-4.400-7.500-10A4.300 4.300 0 0 1 12 7.600a4.300 4.300 0 0 1 7.500 2.900c0 5.600-7.500 10-7.500 10Z"/><path d="M9 11.300h1.600l1-1.800 1.400 3.500 1-1.700H15"/>',
@@ -276,14 +283,15 @@
         var params = {}; routes[i].keys.forEach(function (k, j) { params[k] = decodeURIComponent(m[j + 1]); });
         navCount++;
         D.shell.setRoute(routes[i].def, params);
-        main.textContent = ""; main.appendChild(D.skeleton(3));
-        var token = ++D.renderToken;
+        var token = ++D.renderToken, shown = false;
+        /* keep the old page for a blink; only show the placeholder if loading takes longer (no flash on fast pages) */
+        setTimeout(function () { if (token === D.renderToken && !shown) { main.textContent = ""; main.appendChild(D.skeletonPage()); } }, 90);
         Promise.resolve().then(function () { return routes[i].def.view(params, p.q); }).then(function (node) {
           if (token !== D.renderToken) return;
-          main.textContent = ""; if (node) main.appendChild(node);
+          shown = true; main.textContent = ""; if (node) main.appendChild(node);
           var h = main.querySelector("h1"); if (h) { h.setAttribute("tabindex", "-1"); }
           W.scrollTo(0, 0);
-        }).catch(function (x) { if (token === D.renderToken) { main.textContent = ""; main.appendChild(D.errBox(x, D.render)); } });
+        }).catch(function (x) { if (token === D.renderToken) { shown = true; main.textContent = ""; main.appendChild(D.errBox(x, D.render)); } });
         return;
       }
     }

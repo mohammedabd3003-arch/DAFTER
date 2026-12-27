@@ -17,6 +17,10 @@
 <style id="splash-css">
 #splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;align-content:center;background:#F8FAFC;pointer-events:none;transition:opacity .45s ease,transform .45s ease}
 #splash.out{opacity:0;transform:scale(1.03)}
+#splash::before,#splash::after{content:"";position:absolute;left:50%;top:50%;width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;border:2px solid rgba(37,99,235,.14);opacity:0;animation:sp-ring 2.4s cubic-bezier(.2,.7,.3,1) .7s both;pointer-events:none}
+#splash::after{animation-delay:1.05s;border-color:rgba(8,145,178,.12)}
+@keyframes sp-ring{0%{opacity:0;transform:scale(.35)}25%{opacity:1}100%{opacity:0;transform:scale(1.9)}}
+@media (prefers-reduced-motion:reduce){#splash::before,#splash::after{display:none}}
 #splash .sp-stage{perspective:900px;width:min(46vw,190px);aspect-ratio:444/410}
 #splash .sp-logo{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:sp-sweep 1.5s cubic-bezier(.45,0,.2,1) .95s both}
 #splash .sp-l{position:absolute;inset:0;width:100%;height:100%;backface-visibility:hidden;filter:drop-shadow(0 12px 14px rgba(15,23,42,.22));animation:sp-in .95s cubic-bezier(.17,.9,.25,1) both}
@@ -53,6 +57,7 @@ setTimeout(done,2700);document.addEventListener("pointerdown",done,{capture:true
 <script src="app/smart-ui.js"></script>
 <script src="app/home.js"></script>
 <script src="app/daily.js"></script>
+<script src="app/taskpanel.js"></script>
 <script src="app/money.js"></script>
   <script src="app/finance-ui.js"></script>
 <script src="app/calendar.js"></script>

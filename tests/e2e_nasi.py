@@ -32,7 +32,9 @@ with sync_playwright() as p:
     ut=pg.inner_text(f".pc[data-id='{uncle}']")
     ok(n+" late uncle: 'تأخرت 5 أيام' + red state", "تأخرت 5 أيام" in ut and pg.locator(f".pc[data-id='{uncle}'].st-late").count()==1)
     ok(n+" summary pills: late count", "متأخر 2" in pg.inner_text(".nasi-sum"))
-    ok(n+" late people listed first in their column", pg.locator(".nasi-col[data-c=relatives] .pc").first.get_attribute("data-id")!=None and pg.locator(".nasi-col[data-c=relatives] .pc").first.get_attribute("data-state")=="late")
+    ok(n+" «ينطرون اتصالك» on top: late first, then due today", [x.get_attribute("data-state") for x in pg.locator(".nasi-due .pc").all()][:3]==["late","late","today"])
+    ok(n+" a person shows once on the page", pg.locator(f".pc[data-id='{uncle}']").count()==1)
+    ok(n+" status pill + cadence line", "تأخرت" in pg.inner_text(f".pc[data-id='{uncle}'] .pc-pill.late") and "كل أسبوع" in pg.inner_text(f".pc[data-id='{uncle}'] .pc-sub"))
     # ✓ with after-effect
     btn=pg.locator(f".pc[data-id='{mom['id']}'] .pc-done"); btn.click(); pg.wait_for_timeout(120)
     ok(n+" tap: pop + burst", pg.locator(f".pc[data-id='{mom['id']}'] .pc-done.pop").count()==1 and pg.locator(f".pc[data-id='{mom['id']}'] .burst i").count()==10)

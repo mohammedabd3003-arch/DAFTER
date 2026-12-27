@@ -58,10 +58,10 @@
       if (!r) return;
       var old = FX.stale(r);
       rate.textContent = "";
-      rate.classList.toggle("is-stale", old);
       rate.appendChild(el("b", { class: "num", text: "$100 = " + D.fmt(r.per_100_usd) }));
       rate.appendChild(el("small", { text: "بغداد · " + FX.whenRow(r) }));
-      if (old) rate.appendChild(el("span", { class: "fx-warn", role: "status", text: "السعر غير محدّث" }));
+      /* the "not updated" warning is for the admin only; everyone else just sees the price with its date */
+      if (old) FX.isAdmin().then(function (a) { if (a) rate.classList.add("is-stale"); if (a) rate.appendChild(el("span", { class: "fx-warn", role: "status", text: "السعر غير محدّث" })); });
       /* source credit, as its license asks (CC BY 4.0: name + link + license) */
       if (r.attribution_text && r.attribution_url) {
         var cr = el("small", { class: "fx-credit" }, [el("span", { text: "المصدر: " }), el("a", { href: r.attribution_url, target: "_blank", rel: "noopener", text: r.attribution_text })]);

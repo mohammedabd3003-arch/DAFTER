@@ -4,8 +4,13 @@
   function rb(tag, attrs, ic, label) { attrs.class = (attrs.class || "btn secondary") + " row-btn"; return el(tag, attrs, [D.icon(ic, 20), el("span", { text: label })]); }
   D.accountView = function () {
     var st = D.state, a = st.setup.answers || {}, w = el("div", { class: "page-in" });
-    w.appendChild(el("h1", { text: "حسابي" }));
-    w.appendChild(el("section", { class: "card" }, [el("div", { class: "t", text: st.name || a.name || "بدون اسم" }), el("div", { class: "muted", text: D.LIVE && D.user ? D.user.email : "وضع المعاينة (بدون حساب)" })]));
+    var nm = st.name || a.name || "بدون اسم";
+    function edit() { try { sessionStorage.removeItem("dafter-skip-setup"); } catch (e) {} D.entry.onboarding(st.setup, st.done ? 0 : undefined); }
+    w.appendChild(el("h1", { class: "sr-only", text: "حسابي" }));
+    w.appendChild(el("section", { class: "acc-hero", "aria-label": "ملفك" }, [
+      el("span", { class: "acc-av", "aria-hidden": "true", text: String(nm).trim().charAt(0) || "؟" }),
+      el("div", { class: "acc-id" }, [el("b", { class: "acc-name", text: nm }), el("span", { class: "acc-mail", dir: "ltr", text: D.LIVE && D.user ? (D.user.email || D.user.phone || "") : "وضع المعاينة" })]),
+      el("button", { class: "acc-edit", type: "button", id: "accEdit", onclick: edit }, [D.icon("pencil", 16), el("span", { text: st.done ? "تعديل" : "كمّل الإعداد" })])]));
     /* link a WhatsApp number to THIS account (same user id, same data). Only when phone sign-in is switched on. */
     if (D.cfg && D.cfg.PHONE_AUTH && D.LIVE && D.user) {
       var X = D.authx, cur = D.user.phone ? "+" + String(D.user.phone).replace(/^\+/, "") : "";
@@ -34,7 +39,7 @@
       }
       w.appendChild(pc);
     }
-    var fxHost = el("div"); w.appendChild(fxHost);
+    var fxHost = el("div", { class: "acc-admin" });
     D.fx.isAdmin().then(function (isAdmin) {
       if (!isAdmin) return;
       var inp = D.amount.field(el("input", { id: "fxIn", type: "text", inputmode: "numeric", class: "num", placeholder: "مثلاً 167,900", "aria-label": "سعر 100 دولار بالدينار" }));
@@ -53,28 +58,41 @@
       card = el("section", { class: "card stack", id: "fxAdmin", style: "margin-top:16px" }, [el("h2", { class: "h2", text: "سعر الدولار (بغداد، السوق الموازي)" }), el("p", { class: "muted small", text: "السعر يجي تلقائياً من المصدر. إذا وگف أو تأخر، اكتب سعر 100 دولار هنا كاحتياط." }), now, chk, inp, btn]);
       fxHost.appendChild(card); show();
     });
-    var rows = [
-      rb("button", { type: "button", onclick: function () { try { sessionStorage.removeItem("dafter-skip-setup"); } catch (e) {} D.entry.onboarding(st.setup, st.done ? 0 : undefined); } }, st.done ? "pencil" : "play", st.done ? "تعديل إجاباتي (مهنتي وأهدافي)" : "كمّل إعداد حسابك"),
-      rb("a", { href: "#/customize" }, "sliders", "تخصيص الصفحة الرئيسية"),
-      rb("button", { type: "button", onclick: function () { D.setTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }, "moon", "تبديل الوضع الفاتح/الداكن")
-    ];
-    rows.push(rb("a", { href: "#/notifications", id: "accNotif" }, "bell", "التنبيهات"));
-    rows.push(rb("a", { href: "#/family", id: "accFam" }, "users", "عائلتي"));
-    rows.push(rb("a", { href: "#/privacy", id: "accPriv" }, "shield", "الخصوصية وبياناتك"));
+    /* grouped settings list: tinted icon, label, and a chevron / switch / status on the end */
+    function lrow(tag, attrs, ic, k, label, end) {
+      attrs.class = "lrow" + (attrs.class ? " " + attrs.class : "");
+      return el(tag, attrs, [el("span", { class: "lr-ic k-" + k }, [D.icon(ic, 18)]), el("span", { class: "lr-t", text: label }), end === undefined ? D.icon("next", 16) : end]);
+    }
+    function group(title, cap, rows) { return el("section", { class: "lgroup" }, [el("div", { class: "lg-h" }, [el("h2", { text: title }), cap ? el("span", { text: cap }) : null]), el("div", { class: "lg-box" }, rows)]); }
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    var sw = el("span", { class: "switch" + (dark ? " on" : ""), "aria-hidden": "true" }, [el("i")]);
+    var themeRow = lrow("button", { type: "button", role: "switch", "aria-checked": String(dark), id: "accTheme", onclick: function () {
+      var d = document.documentElement.getAttribute("data-theme") !== "dark"; D.setTheme(d ? "dark" : "light"); sw.classList.toggle("on", d); themeRow.setAttribute("aria-checked", String(d));
+    } }, "moon", "slate", "الوضع الداكن", sw);
+    var g1 = [lrow("button", { type: "button", id: "accSetup", onclick: edit }, st.done ? "pencil" : "play", "sky", st.done ? "تعديل إجاباتي (مهنتي وأهدافي)" : "كمّل الإعداد"),
+      lrow("a", { href: "#/customize" }, "sliders", "butter", "تخصيص الصفحة الرئيسية"), themeRow,
+      lrow("a", { href: "#/notifications", id: "accNotif" }, "bell", "orange", "التنبيهات"),
+      lrow("a", { href: "#/family", id: "accFam" }, "users", "lavender", "عائلتي")];
+    var g2 = [lrow("a", { href: "#/privacy", id: "accPriv" }, "shield", "sage", "الخصوصية وبياناتك")], dangerSec = null, out = null;
     if (D.LIVE) {
-      rows.push(rb("button", { type: "button", id: "chgPw", onclick: function () { D.entry.recovery(true); } }, "key", "كلمة المرور (تغيير أو إضافة)"));
-      rows.push(rb("button", { type: "button", onclick: function () {
+      g2.unshift(lrow("button", { type: "button", id: "chgPw" }, "key", "sky", "كلمة المرور", el("span", { class: "lr-end" }, [el("span", { class: "muted small", text: "تغيير أو إضافة" }), D.icon("next", 16)])));
+      g2[0].addEventListener("click", function () { D.entry.recovery(true); });
+      g2.push(lrow("button", { type: "button", onclick: function () {
         D.sb.rpc("export_my_data").then(function (r) { if (r.error) return D.toast("تعذّر التصدير: " + r.error.message, true);
           var blob = new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" }), l = el("a", { href: URL.createObjectURL(blob), download: "dafter-export.json" }); document.body.appendChild(l); l.click(); l.remove(); });
-      } }, "download", "تصدير بياناتي (JSON)"));
-      rows.push(rb("button", { type: "button", onclick: function () { D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); } }, "logout", "تسجيل الخروج"));
+      } }, "download", "teal", "تصدير بياناتي (JSON)"));
+      out = el("button", { class: "btn acc-out", type: "button", id: "accOut", onclick: function () { D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); } }, [D.icon("logout", 18), el("span", { text: "تسجيل الخروج" })]);
       var ok = el("input", { type: "checkbox", id: "delOk" }), del = el("button", { class: "btn danger", type: "button", text: "حذف حسابي نهائياً", disabled: true, onclick: function () {
         D.sb.rpc("delete_my_account").then(function (r) { if (r.error) return D.toast("تعذّر الحذف: " + r.error.message, true); D.forgetCatMemory && D.forgetCatMemory(); D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); });
       } });
       ok.addEventListener("change", function () { del.disabled = !ok.checked; });
-      rows.push(el("section", { class: "card" }, [el("h2", { class: "h2", text: "منطقة الخطر" }), el("p", { class: "muted small", text: "حذف الحساب يزيل كل بياناتك نهائياً ولا يمكن التراجع." }), el("label", { class: "check", for: "delOk" }, [ok, document.createTextNode(" أفهم أن الحذف نهائي")]), del]));
+      dangerSec = el("section", { class: "card" }, [el("h2", { class: "h2", text: "منطقة الخطر" }), el("p", { class: "muted small", text: "حذف الحساب يزيل كل بياناتك نهائياً ولا يمكن التراجع." }), el("label", { class: "check", for: "delOk" }, [ok, document.createTextNode(" أفهم أن الحذف نهائي")]), del]);
     }
-    w.appendChild(el("div", { class: "stack", style: "margin-top:16px" }, rows));
+    w.appendChild(group("الإعدادات", "رتّب التطبيق على كيفك", g1));
+    w.appendChild(group("الأمان والبيانات", "بياناتك إلك", g2));
+    if (out) w.appendChild(out);
+    if (dangerSec) w.appendChild(el("div", { style: "margin-top:16px" }, [dangerSec]));
+    w.appendChild(fxHost);
     w.appendChild(el("p", { class: "muted small", text: "الواجهة بالعربية حالياً. دعم الإنجليزية لم يُبنَ بعد." }));
     return w;
   };
