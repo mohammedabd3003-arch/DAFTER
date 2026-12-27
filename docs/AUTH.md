@@ -50,3 +50,22 @@ select tablename from pg_tables where schemaname = 'public' and rowsecurity = fa
 ## Not done yet (next phases)
 - Fingerprint / app lock.
 - Short onboarding (name only) for new users — the current onboarding stays.
+
+## تحديث كانون الأول 2026: إيميل + كلمة مرور
+- **حساب جديد:** إيميل + كلمة مرور (٨ أحرف أو أكثر) ← يوصله رمز تأكيد من ٦ أرقام ← يكتبه ويدخل مباشرة.
+- **دخول:** إيميل + كلمة مرور، وما ينرسل أي إيميل. هذا يقلّل الرسائل وفرص الـ Spam.
+  - إذا الحساب ما تأكد بعد، يرجع ينرسل رمز التأكيد ويطلع مربع الرمز.
+  - إذا الإيميل عنده حساب من قبل، يحوّله لـ «تسجيل دخول» ويطلع له تنبيه.
+- **نسيت كلمة المرور:** رمز من ٦ أرقام ← كلمة مرور جديدة ← دخول. روابط الاستعادة القديمة بعدها تشتغل.
+- **الحسابات القديمة اللي انفتحت بالرمز بدون كلمة مرور:** صاحب الحساب يضغط «نسيت كلمة المرور» ويسوي كلمة مرور. أو يروح «حسابي ← كلمة المرور» إذا هو داخل أصلاً.
+- **قالب «Reset Password»** بـ Supabase لازم يكون بيه `{{ .Token }}`، مثل قالب «Confirm signup».
+- **إعدادات Supabase** تبقى مثل ما هي: Confirm email شغّال، وEmail OTP length = 6.
+
+### تقليل الـ Spam (مجاني): الإرسال من Gmail نفسه
+Supabase ← Authentication ← Emails ← SMTP Settings:
+- Host `smtp.gmail.com`، Port `465`
+- Username: إيميلك الـ Gmail كامل
+- Password: «App password» من myaccount.google.com/apppasswords. يحتاج التحقق بخطوتين، و**لا يتحط بأي ملف**.
+- Sender email: نفس الـ Gmail. Sender name: نرتّبها.
+- الحد بحدود ٥٠٠ إيميل باليوم.
+- **الحل الدائم:** دومين خاص، وتوثيقه (DKIM وDMARC) بـ Brevo.

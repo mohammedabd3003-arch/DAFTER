@@ -39,9 +39,12 @@
     if (/phone.*(already|exists|registered)|already.*(registered|exists)|phone_exists|email_exists/i.test(m + " " + code)) return "هذا الرقم أو الإيميل مربوط بحساب ثاني.";
     if (/invalid.*phone|phone.*invalid|validation_failed.*phone/i.test(m + " " + code)) return "رقم الهاتف مو صحيح.";
     if (/unable to validate email|invalid.*email|email_address_invalid/i.test(m + " " + code)) return "الإيميل مو صحيح.";
+    if (/sending.*(confirmation|recovery|magic|email)|email.*send|smtp|mail.*fail/i.test(m + " " + code)) return "تعذّر إرسال الإيميل هسه. جرّب بعد دقيقة.";
     if (/sms|twilio|whatsapp|provider|sending/i.test(m + " " + code)) return "تعذّر إرسال الرمز. جرّب بعد شوية أو ادخل بالإيميل.";
     if (/invalid login|invalid_credentials/i.test(m + " " + code)) return "الإيميل أو كلمة المرور غلط.";
-    if (/not confirmed|email_not_confirmed/i.test(m + " " + code)) return "الإيميل ما تأكد بعد. ادخل برمز الإيميل بدل كلمة المرور.";
+    if (/not confirmed|email_not_confirmed/i.test(m + " " + code)) return "الإيميل ما تأكد بعد. اكتب رمز التأكيد اللي وصلك.";
+    if (/weak_password|password should|password is too|at least \d+ char/i.test(m + " " + code)) return "كلمة المرور ضعيفة. خليها ٨ أحرف أو أكثر.";
+    if (/same_password|different from the old/i.test(m + " " + code)) return "هذي نفس كلمة المرور القديمة. اختار وحدة جديدة.";
     if ((typeof navigator !== "undefined" && navigator.onLine === false) || /failed to fetch|networkerror|network request failed|load failed/i.test(m)) return "ماكو اتصال بالإنترنت. تأكد من النت وجرّب.";
     return fallback || "صار خطأ. جرّب مرة ثانية.";
   };

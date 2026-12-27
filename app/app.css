@@ -671,3 +671,9 @@ html{overflow-x:hidden} body{overflow-x:clip;max-width:100%}
 .nasi-rep .seg-b{font-size:var(--t-sm);padding:9px 4px;white-space:nowrap}
 .nh-d{margin-inline-start:10px;font-weight:400}
 @media(max-width:520px){.tag-pick{grid-template-columns:repeat(2,minmax(0,1fr))}.tp-t small{display:none}.tp{padding:6px 8px}}
+/* auth: email + password */
+.auth-seg{margin-bottom:4px}
+.pw-row{position:relative}
+.pw-row input{padding-left:48px}
+.pw-eye{position:absolute;top:50%;left:6px;transform:translateY(-50%);width:38px;height:38px;border:0;border-radius:10px;background:transparent;color:var(--ink-muted);display:grid;place-items:center;cursor:pointer}
+.pw-eye.on{color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)}

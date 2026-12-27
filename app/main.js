@@ -88,7 +88,7 @@
         if (ev === "PASSWORD_RECOVERY") { D.recovering = true; if (D.booted) D.entry.recovery(); return; }
         if (ev === "TOKEN_REFRESHED" || ev === "USER_UPDATED") { if (session) D.user = session.user; return; }
         /* session ended by itself (expired / revoked on another device), not by the logout button */
-        if (ev === "SIGNED_OUT" && D.booted && D.user && !D.signingOut) { D.user = null; D.entry.auth("in", "انتهت جلسة الدخول. ادخل مرة ثانية برمز جديد."); }
+        if (ev === "SIGNED_OUT" && D.booted && D.user && !D.signingOut) { D.user = null; D.entry.auth("in", "انتهت جلسة الدخول. ادخل مرة ثانية."); }
       });
       start();
     };

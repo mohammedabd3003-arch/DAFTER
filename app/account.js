@@ -62,7 +62,7 @@
     rows.push(rb("a", { href: "#/family", id: "accFam" }, "users", "عائلتي"));
     rows.push(rb("a", { href: "#/privacy", id: "accPriv" }, "shield", "الخصوصية وبياناتك"));
     if (D.LIVE) {
-      rows.push(rb("button", { type: "button", id: "chgPw", onclick: function () { D.sb.auth.resetPasswordForEmail(D.user.email, { redirectTo: location.origin + location.pathname }).then(function (r) { D.toast(r.error ? D.friendly(r.error, "تعذّر") : "أرسلنا رابط تغيير كلمة المرور لإيميلك", !!r.error); }).catch(function (x) { D.toast(D.friendly(x, "تعذّر"), true); }); } }, "key", "تغيير كلمة المرور"));
+      rows.push(rb("button", { type: "button", id: "chgPw", onclick: function () { D.entry.recovery(true); } }, "key", "كلمة المرور (تغيير أو إضافة)"));
       rows.push(rb("button", { type: "button", onclick: function () {
         D.sb.rpc("export_my_data").then(function (r) { if (r.error) return D.toast("تعذّر التصدير: " + r.error.message, true);
           var blob = new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" }), l = el("a", { href: URL.createObjectURL(blob), download: "dafter-export.json" }); document.body.appendChild(l); l.click(); l.remove(); });
