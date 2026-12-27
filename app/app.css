@@ -786,3 +786,85 @@ a,button,[role=button],summary{-webkit-tap-highlight-color:transparent;touch-act
 .pc.many .pc-row{grid-template-columns:minmax(0,1fr)}
 .pc.many .pc-act{justify-content:flex-end}
 @container (min-width:460px){.pc.many .pc-row{grid-template-columns:minmax(0,1fr) auto}}
+
+/* ===================================================================
+   نرتّبها 2027 · هوية عراقية: نهار بغداد (كريمي + أخضر + ذهبي) / ليل الأهوار (كحلي تركوازي + ذهبي)
+   =================================================================== */
+html[data-theme="light"]{--surface-100:#F4EDE1;--surface-200:#FFFCF6;--surface-300:#EEE4D2;--ink:#1D2924;--ink-muted:#6A6152;--border:rgba(70,52,20,.11);--border-strong:rgba(70,52,20,.22);
+  --accent:#0F4D3A;--on-accent:#FFFFFF;--focus:#0F4D3A;--income:#1E7A52;--expense:#B4472F;--danger:#B4472F;--emerald-d:#0B3327;--emerald-m:#0F4D3A;--emerald-l:#1F6B52;--brand-cyan:#C9A04E;
+  --gold:#C9A04E;--gold-ink:#86621C;--hero-img:url("../public/brand/hero-day.webp");--hero-fill:#0B3D2E}
+html[data-theme="dark"]{--surface-100:#0A2129;--surface-200:#0F2E38;--surface-300:#163B46;--ink:#F3EEE2;--ink-muted:#A8B9B6;--border:rgba(243,238,226,.10);--border-strong:rgba(243,238,226,.2);
+  --accent:#D4AF5A;--on-accent:#122126;--focus:#D4AF5A;--income:#6FD3A6;--expense:#F29A87;--danger:#F29A87;--emerald-d:#071B22;--emerald-m:#0F2E38;--emerald-l:#1A4553;--brand-cyan:#D4AF5A;
+  --gold:#D4AF5A;--gold-ink:#E6C77E;--hero-img:url("../public/brand/hero-night.webp");--hero-fill:#0A2A33}
+:root{--sh1:0 1px 2px rgba(70,52,20,.06),0 2px 8px -2px rgba(70,52,20,.08);--sh2:0 1px 2px rgba(70,52,20,.07),0 10px 24px -10px rgba(70,52,20,.22);--sh3:0 2px 4px rgba(70,52,20,.08),0 18px 40px -14px rgba(70,52,20,.32)}
+[data-theme=dark]{--sh1:0 1px 2px rgba(0,0,0,.35);--sh2:0 10px 24px -10px rgba(0,0,0,.55);--sh3:0 18px 40px -14px rgba(0,0,0,.65);--hl:inset 0 1px 0 rgba(255,255,255,.05)}
+body{background:var(--surface-100)}
+/* buttons & nav follow the new accent */
+.btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 86%,#fff),var(--accent))!important;color:var(--on-accent)!important;box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 70%,#000),0 10px 18px -10px var(--accent)!important}
+.fab{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent))!important;color:var(--on-accent)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 6px var(--surface-100),0 14px 22px -8px color-mix(in srgb,var(--accent) 80%,#000)!important}
+@media(max-width:899px){.bottom .nav-b.on{color:var(--on-accent)!important;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 82%,#fff),var(--accent))!important}}
+.tfab{color:var(--accent);border-color:color-mix(in srgb,var(--gold) 55%,transparent)}
+.bottom{background:color-mix(in srgb,var(--surface-200) 94%,transparent)!important;border-color:color-mix(in srgb,var(--gold) 25%,var(--border))!important}
+.mt-i{color:var(--accent)} .chip.on,.seg-b.on{border-color:var(--accent)}
+.side-brand img{filter:none}
+/* the money card further down (when shown) in the same palette */
+.face{background:linear-gradient(160deg,#FFFCF6 0%,#F1E6D0 100%)!important}
+[data-theme=dark] .face{background:linear-gradient(160deg,#123844 0%,#0B2730 100%)!important}
+
+/* ---- home: brand row + greeting + palm ---- */
+.home-page{position:relative}
+html[data-theme="light"] .home-page::before{content:"";position:absolute;top:-56px;inset-inline-end:-26px;width:230px;height:230px;background:url("../public/brand/palm.webp") no-repeat top left/contain;opacity:.55;pointer-events:none;z-index:0;transform:scaleX(1)}
+.home-page>*{position:relative;z-index:1}
+.hello2{display:block!important;margin:0 0 14px!important}
+.brandrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:var(--t-lg);color:var(--ink)}
+.brand img{display:block} .brand-n{padding-inline-start:10px;border-inline-start:1.5px solid color-mix(in srgb,var(--gold) 60%,transparent)}
+.bell{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--surface-200);border:1px solid var(--border);box-shadow:var(--sh1)}
+.hello2 h1{font-size:clamp(24px,6.4vw,32px);margin:0;line-height:1.35}
+.hello2 .date{display:block!important;margin:2px 0 0!important;text-align:start!important;color:var(--ink-muted)}
+/* ---- image hero ---- */
+.tiles2{display:grid!important;grid-template-columns:1fr!important;gap:14px!important}
+.hhero{position:relative;display:flex;flex-direction:column;gap:6px;min-height:200px;padding:18px 20px 16px;border-radius:26px;color:#FBF6EA;overflow:hidden;isolation:isolate;
+  background:var(--hero-fill) var(--hero-img) left center/cover no-repeat;border:1.5px solid color-mix(in srgb,var(--gold) 70%,transparent);box-shadow:0 22px 34px -22px rgba(20,30,20,.7),inset 0 1px 0 rgba(255,255,255,.12)}
+.hhero::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(270deg,color-mix(in srgb,var(--hero-fill) 92%,transparent) 0%,color-mix(in srgb,var(--hero-fill) 55%,transparent) 48%,transparent 72%)}
+[dir=rtl] .hhero::after{background:linear-gradient(90deg,transparent 28%,color-mix(in srgb,var(--hero-fill) 55%,transparent) 52%,color-mix(in srgb,var(--hero-fill) 92%,transparent) 100%)}
+.hh-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hh-l{font-weight:600;font-size:var(--t-md);color:#F1E3BE}
+.hhero .eyebtn{background:rgba(255,255,255,.12)!important;color:#FBF6EA!important;border:1px solid rgba(255,255,255,.22)!important}
+.hh-amt{display:flex;align-items:baseline;gap:6px;color:#FFFDF5!important;text-decoration:none!important;margin-top:auto}
+.hh-amt .num{font-size:clamp(34px,10vw,46px);font-weight:700;letter-spacing:-.5px;text-shadow:0 2px 12px rgba(0,0,0,.35)} .hh-amt small{color:#F1E3BE;font-size:var(--t-md)}
+.hh-amt .num.neg{color:#FFC9B8} .hh-amt.small-v{font-size:var(--t-xl);font-weight:700}
+.hh-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid rgba(241,227,190,.28);font-size:var(--t-sm);color:#F1E3BE}
+.hh-foot .num{font-weight:700;color:#FFFDF5;margin-inline-start:4px} .hh-sep{width:1px;height:18px;background:rgba(241,227,190,.35)}
+.hh-in .svg{color:#8FE0B5} .hh-out .svg{color:#FFB4A0}
+.home-page .fx-strip{margin:-2px auto 0;justify-content:center}
+/* ---- today's checklist card ---- */
+.today2{padding:16px 16px 12px;border-radius:24px;background:var(--surface-200);border:1px solid var(--border);box-shadow:var(--sh1),var(--hl)}
+.t2-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px} .t2-h h2{margin:0;font-size:var(--t-lg)}
+.t2-h .ring{transform:scale(.8);transform-origin:center;margin:-8px -6px}
+.t2-h .ring .ring-l{display:none}
+.t2-list{list-style:none;margin:0;padding:0}
+.t2{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border)} .t2:first-child{border-top:0}
+.t2-t{flex:1;min-width:0;display:grid;color:var(--ink);text-decoration:none!important;line-height:1.5} .t2-t>span{overflow-wrap:anywhere}
+.t2.done .t2-t>span{text-decoration:line-through;color:var(--ink-muted)} .t2.pop .tp-tick{animation:pcPop .45s cubic-bezier(.3,1.6,.5,1)}
+.t2.done .tp-tick{background:var(--income);border-color:var(--income);color:#fff}
+.t2-star{color:#D9A32A;display:grid} .t2-star svg{fill:currentColor}
+.t2-empty{margin:6px 0 4px;color:var(--ink-muted)} .linkbtn{border:0;background:none;padding:0;color:var(--accent);font:inherit;font-weight:700;cursor:pointer}
+.t2-more{margin-top:6px;font-size:var(--t-sm)}
+/* ---- small tiles under it ---- */
+.minis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.minis .mt{min-height:118px;padding:12px;border-radius:20px;gap:6px}
+.minis .mt-v{font-size:var(--t-lg)!important} .minis .mt-v.small-v{font-size:var(--t-md)!important;line-height:1.35}
+.minis .mt-s{font-size:var(--t-xs)} .minis .mt-bar{display:none}
+.minis .mt-i{width:34px;height:34px;border-radius:12px;color:#fff}
+.minis .mt.goal .mt-i{background:linear-gradient(160deg,#A79BE8,#6D5FCF)} .minis .mt.nasi .mt-i{background:linear-gradient(160deg,#F1A1A8,#D65766)}
+.minis .mt.fam .mt-i{background:linear-gradient(160deg,#E8C772,#C1922F)} .minis .mt.safe .mt-i,.minis .mt.up .mt-i{background:linear-gradient(160deg,#7FD3B0,#1E8A62)}
+@media(max-width:360px){.minis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* replace the old blue gradients with the new palette */
+html[data-theme] .btn.primary,html[data-theme] .bottom .fab,html[data-theme] .fab{background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 80%,#fff),var(--accent))!important;color:var(--on-accent)!important}
+html[data-theme] .prog>div,html[data-theme] .mt-bar i{background:linear-gradient(90deg,var(--gold),color-mix(in srgb,var(--accent) 70%,var(--gold)))!important}
+html[data-theme] .ribbon{background:linear-gradient(180deg,color-mix(in srgb,var(--gold) 80%,#fff),var(--gold))!important}
+.bar-on{fill:var(--gold)}
+html[data-theme] .face,html[data-theme] .hero,html[data-theme] .mt.fin{color:#FBF6EA!important;background:radial-gradient(110% 90% at 100% 0%,color-mix(in srgb,var(--gold) 30%,transparent),transparent 55%),linear-gradient(155deg,var(--hero-fill) 0%,color-mix(in srgb,var(--hero-fill) 70%,#000) 100%)!important;border:1.5px solid color-mix(in srgb,var(--gold) 65%,transparent)!important;box-shadow:0 22px 34px -22px rgba(10,20,15,.75)!important}
+html[data-theme] .acc-hero{background:radial-gradient(110% 90% at 100% 0%,color-mix(in srgb,var(--gold) 34%,transparent),transparent 55%),linear-gradient(155deg,var(--hero-fill),color-mix(in srgb,var(--hero-fill) 70%,#000))!important;border:1.5px solid color-mix(in srgb,var(--gold) 65%,transparent)}
+.hhero .eyebtn{width:44px!important;height:44px!important;border-radius:50%!important}

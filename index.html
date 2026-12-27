@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="theme-color" content="#F8FAFC">
+<meta name="theme-color" content="#F4EDE1">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>نرتّبها — خلّينا نرتّب يومك</title>
 <meta name="color-scheme" content="light dark">
@@ -15,10 +15,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style id="splash-css">
-#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;align-content:center;background:#F8FAFC;pointer-events:none;transition:opacity .45s ease,transform .45s ease}
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;align-content:center;background:#F4EDE1;pointer-events:none;transition:opacity .45s ease,transform .45s ease}
 #splash.out{opacity:0;transform:scale(1.03)}
-#splash::before,#splash::after{content:"";position:absolute;left:50%;top:50%;width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;border:2px solid rgba(37,99,235,.14);opacity:0;animation:sp-ring 2.4s cubic-bezier(.2,.7,.3,1) .7s both;pointer-events:none}
-#splash::after{animation-delay:1.05s;border-color:rgba(8,145,178,.12)}
+#splash::before,#splash::after{content:"";position:absolute;left:50%;top:50%;width:70vmin;height:70vmin;margin:-35vmin 0 0 -35vmin;border-radius:50%;border:2px solid rgba(201,160,78,.28);opacity:0;animation:sp-ring 2.4s cubic-bezier(.2,.7,.3,1) .7s both;pointer-events:none}
+#splash::after{animation-delay:1.05s;border-color:rgba(15,77,58,.16)}
 @keyframes sp-ring{0%{opacity:0;transform:scale(.35)}25%{opacity:1}100%{opacity:0;transform:scale(1.9)}}
 @media (prefers-reduced-motion:reduce){#splash::before,#splash::after{display:none}}
 #splash .sp-stage{perspective:900px;width:min(46vw,190px);aspect-ratio:444/410}
@@ -35,7 +35,7 @@
 <link rel="stylesheet" href="app/app.css">
 </head>
 <body>
-<div id="splash" aria-hidden="true"><div class="sp-stage"><div class="sp-logo"><img class="sp-l navy" src="public/brand/nr-layer-navy.svg" alt=""><img class="sp-l cyan" src="public/brand/nr-layer-cyan.svg" alt=""><img class="sp-l blue" src="public/brand/nr-layer-blue.svg" alt=""><img class="sp-l dot" src="public/brand/nr-layer-dot.svg" alt=""></div></div><img class="sp-name" src="public/brand/nr-wordmark.svg" alt="نرتّبها"></div>
+<div id="splash" aria-hidden="true"><div class="sp-stage"><div class="sp-logo"><img class="sp-l navy" src="public/brand/nr-layer-navy-gold.svg" alt=""><img class="sp-l cyan" src="public/brand/nr-layer-cyan-gold.svg" alt=""><img class="sp-l blue" src="public/brand/nr-layer-blue-gold.svg" alt=""><img class="sp-l dot" src="public/brand/nr-layer-dot-gold.svg" alt=""></div></div><img class="sp-name" src="public/brand/nr-wordmark.svg" alt="نرتّبها"></div>
 <script>(function(){var s=document.getElementById("splash");if(!s)return;var skip=false;try{skip=sessionStorage.getItem("dafter-splash")==="1";sessionStorage.setItem("dafter-splash","1")}catch(e){}
 function done(){var e=s;if(!e||!e.parentNode)return;s=null;e.classList.add("out");setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e);var c=document.getElementById("splash-css");if(c&&c.parentNode)c.parentNode.removeChild(c)},500)}
 if(skip){s.parentNode.removeChild(s);return}

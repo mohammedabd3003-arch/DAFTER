@@ -26,7 +26,7 @@
     document.documentElement.setAttribute("data-theme", t); try { localStorage.setItem("dafter-theme", t); } catch (e) {}
     var b = D.$("themeBtn"); if (b) { b.textContent = ""; b.appendChild(D.icon(t === "dark" ? "sun" : "moon", 18)); b.appendChild(document.createTextNode(t === "dark" ? " الوضع الفاتح" : " الوضع الداكن")); }
     var h = D.$("themeBtn2"); if (h) { h.textContent = ""; h.appendChild(D.icon(t === "dark" ? "sun" : "moon", 20)); h.setAttribute("aria-label", t === "dark" ? "التبديل للوضع الفاتح" : "التبديل للوضع الداكن"); h.setAttribute("aria-pressed", String(t === "dark")); h.classList.remove("spin"); void h.offsetWidth; h.classList.add("spin"); }
-    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#0B1220" : "#F8FAFC");
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute("content", t === "dark" ? "#0A2129" : "#F4EDE1");
   }
   D.setTheme = theme;
   (function () { var t = null; try { t = localStorage.getItem("dafter-theme"); } catch (e) {} if (!t) t = W.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; document.documentElement.setAttribute("data-theme", t); })();
@@ -46,7 +46,7 @@
   S.mount = function () {
     var app = D.$("app"); app.textContent = ""; S.active = true;
     var side = el("nav", { class: "side", "aria-label": "التنقل الرئيسي" }, [
-      el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/nr-mark.svg", width: "34", height: "32", alt: "" }), el("span", { text: "نرتّبها" })])
+      el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/nr-mark-gold.svg", width: "34", height: "32", alt: "" }), el("span", { text: "نرتّبها" })])
     ].concat(NAV.map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
     side.appendChild(el("button", { class: "btn primary side-add", type: "button", onclick: S.quick }, [D.icon("plus", 18), document.createTextNode(" إضافة سريعة")]));
     side.appendChild(el("button", { class: "btn secondary side-tasks", type: "button", id: "tasksSide", onclick: function (e) { D.taskPanel(e.currentTarget); } }, [D.icon("checklist", 18), document.createTextNode(" مهامك اليوم "), el("span", { class: "tfab-n num", hidden: "hidden" })]));

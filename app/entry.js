@@ -31,7 +31,7 @@
   function cfg(k, d) { return D.cfg && D.cfg[k] !== undefined && D.cfg[k] !== "" ? D.cfg[k] : d; }
   function codeLen() { var n = +cfg("OTP_LENGTH", 6); return n >= 6 && n <= 8 ? n : 6; }
   D.appUrl = function () { return location.origin + location.pathname.replace(/index\.html$/, ""); };
-  function logo(h, sub) { return el("div", { class: "logo" }, [el("img", { src: "public/brand/nr-mark.svg", width: "64", height: "59", alt: "" }), el("h1", { text: h }), sub ? el("p", { class: "muted", text: sub }) : null]); }
+  function logo(h, sub) { return el("div", { class: "logo" }, [el("img", { src: "public/brand/nr-mark-gold.svg", width: "64", height: "59", alt: "" }), el("h1", { text: h }), sub ? el("p", { class: "muted", text: sub }) : null]); }
   function savePending(p) { try { if (p) localStorage.setItem(PEND, JSON.stringify(p)); else localStorage.removeItem(PEND); } catch (e) {} }
   E.pending = function () { try { var p = JSON.parse(localStorage.getItem(PEND) || "null"); return p && Date.now() - p.at < 50 * 60000 ? p : null; } catch (e) { return null; } };
 

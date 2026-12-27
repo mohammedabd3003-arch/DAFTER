@@ -52,9 +52,13 @@
   D.homeView = function () {
     var st = D.state, a = st.setup.answers || {}, name = st.name || a.name || "";
     return load().then(function (d) {
-      var wrap = el("div", { class: "page-in" });
-      wrap.appendChild(D.fx.strip());
-      wrap.appendChild(el("header", { class: "hello" }, [el("div", { class: "av", "aria-hidden": "true", text: (name || "د").trim().charAt(0) }), el("div", null, [el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : ""))]), el("p", { class: "muted", text: "خلّينا نشوف شنو صار بيومك" })]), ringEl(D.fin.dayProgress(d.tasks, d.today)), el("span", { class: "date num", text: D.arDate() })]));
+      var wrap = el("div", { class: "page-in home-page" }), strip = D.fx.strip();
+      D._dayRing = ringEl(D.fin.dayProgress(d.tasks, d.today));
+      wrap.appendChild(el("header", { class: "hello hello2" }, [
+        el("div", { class: "brandrow" }, [el("span", { class: "brand" }, [el("img", { src: "public/brand/nr-mark-gold.svg", width: "34", height: "31", alt: "" }), el("span", { class: "brand-n", text: "نرتّبها" })]),
+          el("a", { class: "bell", href: "#/notifications", "aria-label": "التنبيهات" }, [D.icon("bell", 20)])]),
+        el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : ""))])]));
+      wrap.appendChild(strip);
       if (!st.done) wrap.appendChild(el("div", { class: "msg" }, [document.createTextNode("إعداد حسابك لسه ما اكتمل. "), el("a", { href: "#/account", text: "كمّله من حسابي" })]));
       wrap.appendChild(smartBar());
       var cfg = (st.setup.dashboard) || {}, hidden = cfg.hidden || DEFAULT_HIDDEN, order = (cfg.order && cfg.order.length ? cfg.order : SECTIONS.map(function (s) { return s[0]; }));
@@ -108,6 +112,49 @@
     else body.push(el("div", { class: "mt-s", text: "سجّل استلام راتبك" }));
     return el("div", { class: "mtw" }, [mt("fin", "#/money", "المتبقي", "money", body), eyeBtn("tile-eye")]);
   }
+  /* the big card on top: this month's money over a Baghdad (day) / marshes (night) picture */
+  function heroImg(d, a) {
+    var hasInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
+    var box = el("section", { class: "hhero", "aria-label": "المتبقي هذا الشهر" });
+    if (!hasInfo) {
+      box.append(el("div", { class: "hh-top" }, [el("span", { class: "hh-l", text: "ماليتك" })]), el("a", { class: "hh-amt small-v", href: "#/money", text: "ابدأ بإضافة دخلك" }), el("div", { class: "hh-foot" }, [el("span", { text: "راتبك ومصاريفك بمكان واحد" })]));
+      return box;
+    }
+    var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms);
+    box.append(el("div", { class: "hh-top" }, [el("span", { class: "hh-l", text: "المتبقي هذا الشهر" }), eyeBtn("hh-eye")]),
+      el("a", { class: "hh-amt", href: "#/money", "aria-label": "تفاصيل ماليتي" }, [mnum(m.actualRemaining, m.actualRemaining < 0 ? "neg" : ""), el("small", { text: " د.ع" })]),
+      el("div", { class: "hh-foot" }, [el("span", { class: "hh-in" }, [D.icon("up", 14), el("span", { text: " الدخل " }), mnum(m.received)]), el("i", { class: "hh-sep", "aria-hidden": "true" }),
+        el("span", { class: "hh-out" }, [D.icon("down", 14), el("span", { text: " المصروف " }), mnum(m.totalOut)])]));
+    return box;
+  }
+  /* today's tasks as a real checklist (today + late ones), with the day ring */
+  function todayCard(d) {
+    var list = D.todayTasks ? D.todayTasks(d.tasks, d.today) : [], done = list.filter(function (t) { return t.status === "done"; }).length;
+    var card = el("section", { class: "today2", "aria-label": "مهام اليوم" }), ul = el("ul", { class: "t2-list" });
+    list.slice(0, 4).forEach(function (t) {
+      var isDone = t.status === "done", late = t.scheduled_date && t.scheduled_date < d.today;
+      var li = el("li", { class: "t2" + (isDone ? " done" : "") + (+t.priority === 1 ? " imp" : "") });
+      var tick = el("button", { class: "tp-tick", type: "button", role: "checkbox", "aria-checked": String(isDone), "aria-label": (isDone ? "رجّع " : "خلّصت ") + t.title }, [D.icon("check", 15)]);
+      tick.addEventListener("click", function () {
+        var now = t.status !== "done"; tick.disabled = true; li.classList.toggle("done", now); li.classList.add("pop");
+        try { if (now && navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+        D.db.update("tasks", t.id, now ? { status: "done", completion_pct: 100 } : { status: "todo", completion_pct: 0 }).then(function () { setTimeout(D.render, 420); }).catch(function (x) { tick.disabled = false; li.classList.toggle("done", !now); D.toast(D.friendly(x, "ما انحفظ"), true); });
+      });
+      li.append.apply(li, [tick, el("a", { class: "t2-t", href: "#/daily/" + t.id }, [el("span", { text: t.title }), late && !isDone ? el("small", { class: "tp-old", text: "متأخرة · " + D.shortDate(t.scheduled_date) }) : null].filter(Boolean)), +t.priority === 1 ? el("span", { class: "t2-star", "aria-label": "مهمّة" }, [D.icon("star", 15)]) : null].filter(Boolean));
+      ul.appendChild(li);
+    });
+    card.append.apply(card, [el("div", { class: "t2-h" }, [el("h2", { text: "مهام اليوم" }), D._dayRing || null].filter(Boolean)),
+      list.length ? ul : el("p", { class: "t2-empty" }, [document.createTextNode("اليوم فاضي. "), el("button", { class: "linkbtn", type: "button", onclick: function (e) { D.taskPanel(e.currentTarget); }, text: "ضيف مهمة" })]),
+      list.length > 4 ? el("button", { class: "linkbtn t2-more", type: "button", onclick: function (e) { D.taskPanel(e.currentTarget); }, text: "+" + (list.length - 4) + " غيرها" }) : null].filter(Boolean));
+    if (list.length) card.dataset.left = String(list.length - done);
+    return card;
+  }
+  function tileNasi(d) {
+    var c = d.contacts || [], N = D.nasi;
+    if (!c.length || !N) return mt("nasi", "#/nasi", "ناسي", "nasi", [el("div", { class: "mt-v small-v", text: "ضيف ناسك" }), el("div", { class: "mt-s", text: "أهلك وأصدقائك" })]);
+    var due = c.filter(function (x) { return N.isDue(N.status(x, d.logs || [], d.today)); }).length;
+    return mt("nasi", "#/nasi", "ناسي", "nasi", [el("div", { class: "mt-v small-v", text: due ? due + " ينطرونك" : "كلهم تمام" }), el("div", { class: "mt-s", text: due ? "اضغط وشوفهم" : "عفية 💚" })]);
+  }
   function tileTasks(d) {
     var ts = d.tasks.filter(function (t) { return t.scheduled_date === d.today && t.status !== "dropped"; }), done = ts.filter(function (t) { return t.status === "done"; }).length;
     var left = ts.filter(isOpen).sort(function (x, y) { return (x.scheduled_time || "99") < (y.scheduled_time || "99") ? -1 : (x.priority - y.priority); });
@@ -142,7 +189,7 @@
   var B = {
     tiles: function (d, a, st) {
       var t4 = ((st.setup.dashboard || {}).tile4) || "goals", fn = { goals: tileGoals, safe: function (x) { return tileSafe(x, a); }, upcoming: tileUpcoming }[t4] || tileGoals;
-      return el("section", { class: "tiles span2", "aria-label": "ملخص سريع" }, [tileFinance(d, a), tileTasks(d), tileFamily(d), fn(d)]);
+      return el("section", { class: "tiles span2 tiles2", "aria-label": "ملخص سريع" }, [heroImg(d, a), todayCard(d), el("div", { class: "minis" }, [fn(d), tileNasi(d), tileFamily(d)])]);
     },
     overview: function (d, a) {
       var todays = d.tasks.filter(function (t) { return t.scheduled_date === d.today && t.status !== "dropped"; });
