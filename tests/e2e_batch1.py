@@ -8,9 +8,8 @@ with sync_playwright() as p:
     pg=br.new_page(viewport=vp); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
     pg.route("**/app/config.js",lambda r:r.fulfill(body='window.DAFTER_CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:""};',content_type="application/javascript"))
     pg.goto("file:///home/claude/dafter/index.html"); pg.wait_for_timeout(800)
-    pg.click("button:has-text('ابدأ رحلتك')"); pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("button:has-text('طالب جامعي')")
-    pg.click("button:has-text('التالي')"); pg.click("button:has-text('تخطَّ هذه الخطوة')"); pg.click("button:has-text('راتب حكومي')"); pg.fill("#f_salary","1000000"); pg.fill("#f_payDay","28")
-    for _ in range(4): pg.click("button:has-text('التالي'),button:has-text('خلّص وابدأ')"); pg.wait_for_timeout(100)
+    pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("#idNext"); pg.click("[data-r=student]"); pg.click("#idNext")
+    pg.evaluate("async()=>{await Dafter.db.insert('income_sources',{name:'راتب حكومي',kind:'gov_salary',frequency:'monthly',expected_amount:1000000,pay_day:28})}"); pg.click("#idNext")
     pg.wait_for_timeout(2000)
     go=lambda h:(pg.evaluate("h=>location.hash=h","#/money"),pg.wait_for_timeout(200),pg.evaluate("h=>location.hash=h",h),pg.wait_for_timeout(500))
     # privacy

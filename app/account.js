@@ -5,12 +5,13 @@
   D.accountView = function () {
     var st = D.state, a = st.setup.answers || {}, w = el("div", { class: "page-in" });
     var nm = st.name || a.name || "بدون اسم";
-    function edit() { try { sessionStorage.removeItem("dafter-skip-setup"); } catch (e) {} D.entry.onboarding(st.setup, st.done ? 0 : undefined); }
+    function edit() { D.identity.start(st.setup, { edit: true }); }
+    var roles = D.identity.roleNames(a);
     w.appendChild(el("h1", { class: "sr-only", text: "حسابي" }));
     w.appendChild(el("section", { class: "acc-hero", "aria-label": "ملفك" }, [
       el("span", { class: "acc-av", "aria-hidden": "true", text: String(nm).trim().charAt(0) || "؟" }),
-      el("div", { class: "acc-id" }, [el("b", { class: "acc-name", text: nm }), el("span", { class: "acc-mail", dir: "ltr", text: D.LIVE && D.user ? (D.user.email || D.user.phone || "") : "وضع المعاينة" })]),
-      el("button", { class: "acc-edit", type: "button", id: "accEdit", onclick: edit }, [D.icon("pencil", 16), el("span", { text: st.done ? "تعديل" : "كمّل الإعداد" })])]));
+      el("div", { class: "acc-id" }, [el("b", { class: "acc-name", text: nm }), el("span", { class: "acc-mail", dir: "ltr", text: D.LIVE && D.user ? (D.user.email || D.user.phone || "") : "وضع المعاينة" }), roles.length ? el("span", { class: "acc-roles", id: "accRoles", text: roles.join(" · ") }) : null]),
+      el("button", { class: "acc-edit", type: "button", id: "accEdit", onclick: edit }, [D.icon("pencil", 16), el("span", { text: roles.length ? "تعديل" : "عرّفنا عليك" })])]));
     /* link a WhatsApp number to THIS account (same user id, same data). Only when phone sign-in is switched on. */
     if (D.cfg && D.cfg.PHONE_AUTH && D.LIVE && D.user) {
       var X = D.authx, cur = D.user.phone ? "+" + String(D.user.phone).replace(/^\+/, "") : "";
@@ -69,7 +70,8 @@
     var themeRow = lrow("button", { type: "button", role: "switch", "aria-checked": String(dark), id: "accTheme", onclick: function () {
       var d = document.documentElement.getAttribute("data-theme") !== "dark"; D.setTheme(d ? "dark" : "light"); sw.classList.toggle("on", d); themeRow.setAttribute("aria-checked", String(d));
     } }, "moon", "slate", "الوضع الداكن", sw);
-    var g1 = [lrow("button", { type: "button", id: "accSetup", onclick: edit }, st.done ? "pencil" : "play", "sky", st.done ? "تعديل إجاباتي (مهنتي وأهدافي)" : "كمّل الإعداد"),
+    var g1 = [lrow("button", { type: "button", id: "accSetup", onclick: edit }, "user", "sky", "هويتي وطبيعة حياتي"),
+      lrow("button", { type: "button", id: "accMore", onclick: function () { D.entry.details(st.setup); } }, "pencil", "sage", "تفاصيل إضافية (اختيارية)"),
       lrow("a", { href: "#/customize" }, "sliders", "butter", "تخصيص الصفحة الرئيسية"), themeRow,
       lrow("a", { href: "#/notifications", id: "accNotif" }, "bell", "orange", "التنبيهات"),
       lrow("a", { href: "#/family", id: "accFam" }, "users", "lavender", "عائلتي")];
@@ -81,9 +83,9 @@
         D.sb.rpc("export_my_data").then(function (r) { if (r.error) return D.toast("تعذّر التصدير: " + r.error.message, true);
           var blob = new Blob([JSON.stringify(r.data, null, 2)], { type: "application/json" }), l = el("a", { href: URL.createObjectURL(blob), download: "dafter-export.json" }); document.body.appendChild(l); l.click(); l.remove(); });
       } }, "download", "teal", "تصدير بياناتي (JSON)"));
-      out = el("button", { class: "btn acc-out", type: "button", id: "accOut", onclick: function () { D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); } }, [D.icon("logout", 18), el("span", { text: "تسجيل الخروج" })]);
+      out = el("button", { class: "btn acc-out", type: "button", id: "accOut", onclick: function () { D.forgetMoneyChoice(); D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); } }, [D.icon("logout", 18), el("span", { text: "تسجيل الخروج" })]);
       var ok = el("input", { type: "checkbox", id: "delOk" }), del = el("button", { class: "btn danger", type: "button", text: "حذف حسابي نهائياً", disabled: true, onclick: function () {
-        D.sb.rpc("delete_my_account").then(function (r) { if (r.error) return D.toast("تعذّر الحذف: " + r.error.message, true); D.forgetCatMemory && D.forgetCatMemory(); D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); });
+        D.sb.rpc("delete_my_account").then(function (r) { if (r.error) return D.toast("تعذّر الحذف: " + r.error.message, true); D.forgetCatMemory && D.forgetCatMemory(); D.forgetMoneyChoice(); D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); });
       } });
       ok.addEventListener("change", function () { del.disabled = !ok.checked; });
       dangerSec = el("section", { class: "card" }, [el("h2", { class: "h2", text: "منطقة الخطر" }), el("p", { class: "muted small", text: "حذف الحساب يزيل كل بياناتك نهائياً ولا يمكن التراجع." }), el("label", { class: "check", for: "delOk" }, [ok, document.createTextNode(" أفهم أن الحذف نهائي")]), del]);

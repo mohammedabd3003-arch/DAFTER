@@ -4,9 +4,8 @@ def boot(p, vp, theme=None, hash="#/", dsf=1):
   b=p.chromium.launch(executable_path="/usr/bin/google-chrome",args=["--no-sandbox"]); ctx=b.new_context(viewport=vp, color_scheme=theme or "light", device_scale_factor=dsf); pg=ctx.new_page()
   pg.route("**/app/config.js",lambda r:r.fulfill(body='window.DAFTER_CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:""};',content_type="application/javascript"))
   pg.goto("file:///home/claude/dafter/index.html"); pg.wait_for_timeout(800)
-  pg.click("button:has-text('ابدأ رحلتك')"); pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("button:has-text('طالب جامعي')")
-  pg.click("button:has-text('التالي')"); pg.click("button:has-text('تخطَّ هذه الخطوة')"); pg.click("button:has-text('راتب حكومي')"); pg.fill("#f_salary","1150000"); pg.fill("#f_payDay","29")
-  for _ in range(4): pg.click("button:has-text('التالي'),button:has-text('خلّص وابدأ')"); pg.wait_for_timeout(100)
+  pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("#idNext"); pg.click("[data-r=student]"); pg.click("#idNext")
+  pg.evaluate("async()=>{await Dafter.db.insert('income_sources',{name:'راتب حكومي',kind:'gov_salary',frequency:'monthly',expected_amount:1150000,pay_day:29})}"); pg.click("#idNext")
   pg.wait_for_timeout(1800)
   pg.evaluate("""async()=>{const D=Dafter,t=D.now().ymd,cats=await D.db.categories(),c=n=>(cats.find(x=>x.name===n)||{}).id;
    const src=(await D.db.all('income_sources'))[0]; await D.db.insert('income_transactions',{source_id:src.id,amount:1150000,status:'received',received_date:t.slice(0,8)+'01'});

@@ -2,7 +2,7 @@
   "use strict";
   var D = W.Dafter, el = D.el;
   var ST = { done: ["تحقّق الهدف", "ok"], on_track: ["ماشي صح", "ok"], behind: ["متأخر شوي", "warn"], overdue: ["فات الموعد", "bad"], no_deadline: ["بدون موعد", ""] };
-  function money(n) { return el("bdi", { dir: "ltr", class: "num", text: D.fmt(n) }); }
+  function money(n) { return D.mnum(n); }
   function field(label, node, id) { return el("div", null, [el("label", { for: id || null, text: label }), node]); }
   function load() { return Promise.all([D.db.all("savings_goals"), D.db.all("savings_contributions")]); }
   function bar(p) { return el("div", { class: "gbar", role: "progressbar", "aria-valuenow": String(p), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": "تقدّم الهدف" }, [el("i", { style: "width:" + p + "%" })]); }
@@ -48,7 +48,7 @@
       var pr = D.fin.goalProgress(g, r[1], D.now().ymd), st = ST[pr.status], w = el("div", { class: "page-in" });
       w.appendChild(el("h1", { text: g.name }));
       var hero = [el("div", { class: "goal-big" }, [money(pr.saved), el("small", { text: " د.ع" })]), bar(pr.pct), el("div", { class: "muted small" }, [document.createTextNode(pr.pct + "٪ من "), money(pr.target), document.createTextNode(" د.ع · باقي "), money(pr.remaining)]), el("span", { class: "tag " + st[1], text: st[0] })];
-      if (pr.status !== "done" && pr.status !== "overdue" && pr.monthlyNeeded) hero.push(el("p", { class: "muted", text: "لتوصل بالموعد (" + pr.daysLeft + " يوم) تحتاج تجمع حوالي " + D.fmt(pr.monthlyNeeded) + " د.ع بالشهر." }));
+      if (pr.status !== "done" && pr.status !== "overdue" && pr.monthlyNeeded) hero.push(D.mtext(function (f) { return "لتوصل بالموعد (" + pr.daysLeft + " يوم) تحتاج تجمع حوالي " + f(pr.monthlyNeeded) + " د.ع بالشهر."; }, "p", { class: "muted" }));
       if (pr.status === "overdue") hero.push(el("p", { class: "muted", text: "فات الموعد. تكدر تغيّر الموعد من التعديل تحت." }));
       w.appendChild(el("section", { class: "card stack" }, hero));
 
@@ -63,7 +63,7 @@
       w.appendChild(add);
 
       if (cs.length) w.appendChild(el("section", { class: "card" }, [el("h2", { class: "h2", text: "السجل" }), el("ul", { class: "rows" }, cs.slice(0, 30).map(function (c) {
-        return el("li", { class: "row" }, [el("span", { class: "grow muted", text: D.shortDate(c.contributed_on) }), el("bdi", { dir: "ltr", class: "amt " + (c.amount < 0 ? "exp" : "inc"), text: (c.amount < 0 ? "-" : "+") + D.fmt(Math.abs(c.amount)) })]);
+        return el("li", { class: "row" }, [el("span", { class: "grow muted", text: D.shortDate(c.contributed_on) }), D.mnum(c.amount, "amt " + (c.amount < 0 ? "exp" : "inc"), { sign: true })]);
       }))]));
 
       var nm = el("input", { id: "ge", type: "text", value: g.name }), tg = amountInput("gte", g.target_amount), dt = el("input", { type: "date", id: "gde", value: g.target_date || "" });

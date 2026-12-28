@@ -7,7 +7,7 @@ MASK="••••••"
 with sync_playwright() as p:
   for theme,w in (("light",390),("dark",360)):
     b,pg=boot(p,{"width":w,"height":844},theme,"#/"); errs=[]; pg.on("pageerror",lambda e:errs.append(str(e)))
-    pg.evaluate("()=>{sessionStorage.removeItem('dafter_show_money'); var s=Dafter.state.setup; s.dashboard=Object.assign({},s.dashboard||{},{hidden:[]}); Dafter.render();}"); pg.wait_for_timeout(900)
+    pg.evaluate("()=>{localStorage.removeItem('dafter_show_money'); var s=Dafter.state.setup; s.dashboard=Object.assign({},s.dashboard||{},{hidden:[]}); Dafter.render();}"); pg.wait_for_timeout(900)
     n=theme+" "+str(w)
     nums=pg.locator(".mny"); cnt=nums.count()
     ok(n+" tile + hero + pills numbers exist (>=4)", cnt>=4)

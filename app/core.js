@@ -35,13 +35,15 @@
     [dd, mm, yy].forEach(function (s) { s.addEventListener("change", function (e) { e.stopPropagation(); wrap.dispatchEvent(new Event("change", { bubbles: true })); }); });
     return wrap;
   };
-  D.fmt = function (n) { return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(n || 0)); };
+  D.fmt = function (n) { return new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.round(n || 0) || 0); };
   D.uuid = function () {
     if (W.crypto && crypto.randomUUID) return crypto.randomUUID();
     return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); });
   };
+  /* the user's own time zone (from the device); Baghdad when the browser does not say */
+  D.tz = function () { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Baghdad"; } catch (e) { return "Asia/Baghdad"; } };
   D.now = function () {
-    var p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Baghdad", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
+    var p = new Intl.DateTimeFormat("en-CA", { timeZone: D.tz(), year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(new Date());
     var o = {}; p.forEach(function (x) { o[x.type] = x.value; });
     return { ymd: o.year + "-" + o.month + "-" + o.day, hour: parseInt(o.hour, 10) % 24, min: parseInt(o.minute, 10) };
   };
@@ -50,7 +52,7 @@
   D.reduceMotion = function () { return W.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; };
   D.greet = function () { var h = D.now().hour; return h < 5 ? "ليلة سعيدة" : h < 12 ? "صباح الخير" : h < 18 ? "مساء الخير" : "مساء النور"; };
   D.arDate = function (ymd) {
-    return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(ymd ? new Date(ymd + "T12:00:00Z") : new Date());
+    return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: D.tz(), weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(ymd ? new Date(ymd + "T12:00:00Z") : new Date());
   };
   D.shortDate = function (ymd) { return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(ymd + "T12:00:00Z")); };
   D.countUp = function (node, to, signed) {
@@ -121,6 +123,7 @@
     bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
     drop: '<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',
     calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>', later: '<rect x="3.5" y="4.5" width="17" height="16" rx="2.5"/><path d="M8 2.8v3.4M16 2.8v3.4M3.5 9.5h17M15 15H9M11.500 12.500 9 15l2.500 2.500"/>',
     next: '<path d="m9.5 6 6 6-6 6"/>', trash: '<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
     pencil: '<path d="M21.2 5.9a2.1 2.1 0 0 0-3-3L3 18l-1 4 4-1Z"/><path d="m15 5 4 4"/>', check: '<path d="m5 12.5 4.5 4.5L19 7"/>', close: '<path d="M6 6l12 12M18 6 6 18"/>',
     grid: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
@@ -219,7 +222,7 @@
     return D.sb.from(t).insert(Object.assign({ client_id: D.uuid() }, row)).select().single().then(ok);
   };
   DB.update = function (t, id, patch) {
-    if (!D.LIVE) { var r = memT(t).filter(function (x) { return x.id === id; })[0]; if (r) Object.assign(r, patch); return Promise.resolve(r); }
+    if (!D.LIVE) { var r = memT(t).filter(function (x) { return x.id === id; })[0]; if (r) Object.assign(r, { updated_at: new Date().toISOString() }, patch); return Promise.resolve(r); }
     return D.sb.from(t).update(patch).eq("id", id).select().single().then(ok);
   };
   DB.remove = function (t, id) { return DB.update(t, id, { deleted_at: new Date().toISOString() }); };
@@ -267,7 +270,7 @@
     routes.push({ re: re, keys: keys, def: def });
   };
   /* where a freshly saved task shows up: its own list filter, so the person sees it right away */
-  D.taskListFor = function (ymd) { var today = D.now().ymd; if (!ymd) return "/daily?f=all"; return ymd === today ? "/daily?f=today" : ymd > today ? "/daily?f=soon" : "/daily?f=overdue"; };
+  D.taskListFor = function (ymd, pri) { var today = D.now().ymd; if (!ymd) return "/daily?f=today"; if (pri === 1 && ymd > today) return "/daily?f=urgent"; return ymd === today ? "/daily?f=today" : ymd > today ? "/daily?f=soon" : "/daily?f=overdue"; };
   D.go = function (h) { if (location.hash === "#" + h) D.render(); else location.hash = h; };
   D.back = function (fallback) { if (navCount > 1) history.back(); else D.go(fallback || "/"); };
   D.parse = function () {
@@ -283,14 +286,14 @@
         var params = {}; routes[i].keys.forEach(function (k, j) { params[k] = decodeURIComponent(m[j + 1]); });
         navCount++;
         D.shell.setRoute(routes[i].def, params);
-        var token = ++D.renderToken, shown = false;
+        var token = ++D.renderToken, shown = false, keepY = D._shownHash === location.hash ? W.scrollY : 0;   // same page refreshed (a tick, a new task): stay where you are
         /* keep the old page for a blink; only show the placeholder if loading takes longer (no flash on fast pages) */
         setTimeout(function () { if (token === D.renderToken && !shown) { main.textContent = ""; main.appendChild(D.skeletonPage()); } }, 90);
         Promise.resolve().then(function () { return routes[i].def.view(params, p.q); }).then(function (node) {
           if (token !== D.renderToken) return;
           shown = true; main.textContent = ""; if (node) main.appendChild(node);
           var h = main.querySelector("h1"); if (h) { h.setAttribute("tabindex", "-1"); }
-          W.scrollTo(0, 0);
+          D._shownHash = location.hash; W.scrollTo(0, keepY); if (D.syncEye) D.syncEye();
         }).catch(function (x) { if (token === D.renderToken) { shown = true; main.textContent = ""; main.appendChild(D.errBox(x, D.render)); } });
         return;
       }

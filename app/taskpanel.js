@@ -4,12 +4,10 @@
   "use strict";
   var D = W.Dafter, el = D.el;
   function today() { return D.now().ymd; }
-  /* today's list = tasks planned for today + older unfinished ones (shown with "من قبل") */
+  /* today's list only (rules in app/tasks.js). Older unfinished tasks stay in «متأخرة» / «السابقة». */
   D.todayTasks = function (all, ymd) {
     return (all || []).filter(function (t) {
-      if (t.deleted_at || t.status === "dropped") return false;
-      if (t.scheduled_date === ymd) return true;
-      return !!t.scheduled_date && t.scheduled_date < ymd && (t.status === "todo" || t.status === "in_progress");
+      return D.task.isToday(t, ymd, D.tz());
     }).sort(function (a, b) {
       var da = a.status === "done" ? 1 : 0, db = b.status === "done" ? 1 : 0;
       return da - db || (+a.priority || 2) - (+b.priority || 2) || String(a.created_at || "").localeCompare(String(b.created_at || ""));
@@ -32,10 +30,11 @@
     var star = false, starBtn = el("button", { class: "tp-star", type: "button", "aria-pressed": "false", "aria-label": "مهمة مهمّة", title: "مهمّة", onclick: function () { star = !star; starBtn.classList.toggle("on", star); starBtn.setAttribute("aria-pressed", String(star)); inp.focus(); } }, [D.icon("star", 18)]);
     var addBtn = el("button", { class: "tp-add", type: "submit", "aria-label": "أضف" }, [D.icon("plus", 20)]);
     var form = el("form", { class: "tp-form", onsubmit: function (e) { e.preventDefault(); add(); } }, [starBtn, inp, addBtn]);
+    var lateLink = el("a", { class: "tp-all tp-late", href: "#/daily?f=overdue", hidden: true, onclick: function () { close(); } }, [D.icon("clock", 14), el("span")]);
     var panel = el("div", { class: "tp-panel", role: "dialog", "aria-modal": "true", "aria-label": "مهامك اليوم" }, [
       el("div", { class: "tp-head" }, [el("div", null, [el("h2", { text: "مهامك اليوم" }), prog]), el("button", { class: "tp-x", type: "button", "aria-label": "سد", onclick: close }, [D.icon("close", 18)])]),
       el("div", { class: "tp-bar", "aria-hidden": "true" }, [bar]), form, list,
-      el("a", { class: "tp-all", href: "#/daily", onclick: function () { close(); } }, [el("span", { text: "كل المهام" }), D.icon("next", 14)])]);
+      lateLink, el("a", { class: "tp-all", href: "#/daily", onclick: function () { close(); } }, [el("span", { text: "كل المهام" }), D.icon("next", 14)])]);
     var wrap = el("div", { class: "tp-wrap" }, [el("div", { class: "tp-back", onclick: close }), panel]);
     document.body.appendChild(wrap);
     requestAnimationFrame(function () { wrap.classList.add("in"); });
@@ -53,15 +52,14 @@
       list.replaceChildren.apply(list, tasks.length ? tasks.map(row) : [el("li", { class: "tp-empty", text: "اكتب فوق أول مهمة، واضغط Enter." })]);
     }
     function row(t) {
-      var done = t.status === "done", old = t.scheduled_date && t.scheduled_date < ymd;
+      var done = t.status === "done", old = false;
       var li = el("li", { class: "tpr" + (done ? " done" : "") + (+t.priority === 1 ? " imp" : ""), "data-id": t.id });
       var tick = el("button", { class: "tp-tick", type: "button", role: "checkbox", "aria-checked": String(done), "aria-label": (done ? "رجّع " : "خلّصت ") + t.title }, [D.icon("check", 16)]);
       tick.addEventListener("click", function () {
         var now = t.status !== "done"; tick.disabled = true;
         li.classList.toggle("done", now); li.classList.add("pop"); tick.setAttribute("aria-checked", String(now));
         try { if (now && navigator.vibrate) navigator.vibrate(10); } catch (e) {}
-        D.db.update("tasks", t.id, now ? { status: "done", completion_pct: 100 } : { status: "todo", completion_pct: 0 }).then(function () {
-          t.status = now ? "done" : "todo"; t.completion_pct = now ? 100 : 0;
+        D.setTaskDone(t, now).then(function () {
           setTimeout(function () { tasks = D.todayTasks(tasks, ymd); paint(); }, 380);
         }).catch(function (x) { tick.disabled = false; li.classList.toggle("done", !now); D.toast(D.friendly(x, "ما انحفظ"), true); });
       });
@@ -84,7 +82,7 @@
       }).catch(function (x) { addBtn.disabled = false; D.toast(D.friendly(x, "ما انضافت"), true); });
     }
     list.appendChild(el("li", { class: "tp-empty", text: "لحظة…" }));
-    D.db.all("tasks").then(function (all) { tasks = D.todayTasks(all, ymd); paint(); }).catch(function (x) { list.replaceChildren(el("li", { class: "tp-empty", text: D.friendly(x, "ما تحمّلت المهام") })); });
+    D.db.all("tasks").then(function (all) { tasks = D.todayTasks(all, ymd); paint(); var n = D.taskDay(all).overdue.length; lateLink.hidden = !n; lateLink.lastChild.textContent = "عندك " + n + " متأخرة"; }).catch(function (x) { list.replaceChildren(el("li", { class: "tp-empty", text: D.friendly(x, "ما تحمّلت المهام") })); });
     setTimeout(function () { if (!("ontouchstart" in W)) inp.focus(); }, 260);
   };
 })(window);

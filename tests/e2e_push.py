@@ -13,12 +13,8 @@ with sync_playwright() as p:
   pg=b.new_page(viewport={"width":390,"height":844}); pg.on("pageerror",lambda e:errs.append(str(e)))
   pg.route("**/app/config.js",lambda r:r.fulfill(body='window.DAFTER_CONFIG={SUPABASE_URL:"",SUPABASE_ANON_KEY:"",VAPID_PUBLIC_KEY:""};',content_type="application/javascript"))
   pg.goto("file:///home/claude/dafter/index.html"); pg.wait_for_timeout(800)
-  pg.click("button:has-text('ابدأ رحلتك')"); pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("button:has-text('طالب جامعي')")
-  pg.click("button:has-text('التالي')"); pg.click("button:has-text('تخطَّ هذه الخطوة')"); pg.click("button:has-text('راتب حكومي')"); pg.fill("#f_salary","1000000")
-  for _ in range(5):
-    try: pg.click("button:has-text('التالي'),button:has-text('خلّص وابدأ')",timeout=1500)
-    except Exception: break
-    pg.wait_for_timeout(100)
+  pg.click("button:has-text('ابدأ رحلتك')"); pg.fill("#f_name","محمد"); pg.click("#idNext"); pg.click("[data-r=student]"); pg.click("#idNext")
+  pg.evaluate("async()=>{await Dafter.db.insert('income_sources',{name:'راتب حكومي',kind:'gov_salary',frequency:'monthly',expected_amount:1000000,pay_day:null})}"); pg.click("#idNext")
   pg.wait_for_timeout(1800)
   pg.evaluate("h=>location.hash=h","#/account"); pg.wait_for_timeout(500)
   ok("account has notifications link", pg.locator("#accNotif").count()==1)

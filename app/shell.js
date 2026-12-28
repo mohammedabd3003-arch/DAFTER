@@ -54,6 +54,7 @@
     var head = el("header", { class: "head" }, [
       el("button", { class: "back", type: "button", id: "backBtn", "aria-label": "رجوع", onclick: function () { D.back(S.parent); } }, [D.icon("back", 20)]),
       el("div", { class: "crumbs", id: "crumbs" }),
+      (function () { var b = D.eyeBtn("head-eye"); b.id = "eyeHead"; b.hidden = true; return b; })(),
       el("button", { class: "head-acc head-theme", type: "button", id: "themeBtn2", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }),
       el("a", { class: "head-acc", href: "#/account", "aria-label": "حسابي", "data-nav": "account" }, [D.icon("user", 20)])
     ]);
@@ -81,6 +82,7 @@
   };
   S.unmount = function () { S.active = false; };
   S.setRoute = function (def, params) {
+    var he = D.$("eyeHead"); if (he) he.hidden = true;
     if (def.nav === "home" || def.nav === "daily" || !S.badged) { S.badged = true; setTimeout(D.taskBadge, 400); }
     S.parent = typeof def.parent === "function" ? def.parent(params) : def.parent;
     var back = D.$("backBtn"); if (back) back.hidden = !S.parent;

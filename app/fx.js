@@ -31,7 +31,7 @@
 
   /* "الثلاثاء، 15 كانون الأول" in Baghdad time */
   FX.todayLabel = function () {
-    try { return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", weekday: "long", day: "numeric", month: "long" }).format(new Date()); }
+    try { return new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: D.tz(), weekday: "long", day: "numeric", month: "long" }).format(new Date()); }
     catch (e) { return D.now().ymd; }
   };
   /* "10:15" today, or "14 كانون الأول" if older */

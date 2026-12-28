@@ -249,10 +249,9 @@
     setTimeout(function () { p1.input.focus(); }, 60);
   };
 
-  /* ---------- onboarding ---------- */
+  /* ---------- more details: optional, opened from the account page (the first questions live in app/identity.js) ---------- */
   var DAYS = [["sat", "السبت"], ["sun", "الأحد"], ["mon", "الاثنين"], ["tue", "الثلاثاء"], ["wed", "الأربعاء"], ["thu", "الخميس"], ["fri", "الجمعة"]];
   var CHIP_IC = {
-    roles: { gov_employee: "building", private_employee: "briefcase", medical: "heart", student: "book", business_owner: "store", freelancer: "laptop", daily_income: "wrench", other: "sparkle" },
     peak: { morning: "sunrise", afternoon: "sun", evening: "sunset", night: "moon" },
     incomeKinds: { gov_salary: "building", private_salary: "briefcase", clinic: "heart", freelance: "laptop", business: "store", daily: "calendar" },
     commitments: { rent: "house", installment: "card", debt: "swap", generator: "zap", internet: "wifi", electricity: "bolt", family: "users", house: "cart", study: "cap" },
@@ -263,11 +262,9 @@
   };
   function chipIcon(field, key) { var n = (CHIP_IC[field] || {})[key]; return n ? D.icon(n, 18) : null; }
   var STEPS = [
-    { id: "who", title: "من أنت؟", why: "نستخدم هذا فقط لنخاطبك باسمك ونرتب لك لوحة تناسب وضعك.", fields: [
-      { k: "name", type: "text", label: "اسمك", ph: "مثال: محمد" },
-      { k: "age", type: "number", label: "العمر (اختياري)", opt: true },
-      { k: "city", type: "text", label: "المدينة (اختياري)", opt: true },
-      { k: "roles", type: "chips", multi: true, label: "شنو وضعك؟ تكدر تختار أكثر من وحد", opts: [["gov_employee", "موظف حكومي", ""], ["private_employee", "موظف قطاع خاص", ""], ["medical", "طبيب أو صاحب عيادة", ""], ["student", "طالب جامعي", ""], ["business_owner", "صاحب مشروع", ""], ["freelancer", "عمل حر", ""], ["daily_income", "أعمال يومية", ""], ["other", "أخرى", ""]] }
+    { id: "about", title: "عنك", why: "معلومات بسيطة تساعدنا بالترتيب. كلها اختيارية.", fields: [
+      { k: "age", type: "number", label: "العمر (اختياري)", opt: true, min: 1, max: 120 },
+      { k: "city", type: "text", label: "المدينة (اختياري)", opt: true }
     ] },
     { id: "day", title: "كيف تقضي يومك؟", why: "حتى نقترح لك أوقاتاً واقعية للمهام. كله اختياري.", fields: [
       { k: "wake", type: "time", label: "وقت الاستيقاظ", opt: true }, { k: "sleep", type: "time", label: "وقت النوم", opt: true },
@@ -296,20 +293,15 @@
   ];
   function has(a, v) { return Array.isArray(a) && a.indexOf(v) !== -1; }
 
-  E.onboarding = function (setup, startStep) {
+  E.details = function (setup) {
     var a = app(); D.shell.unmount();
-    setup = setup || {}; var ans = setup.answers || {}; var step = Math.max(-1, Math.min(startStep === undefined ? (setup.step === undefined ? -1 : setup.step) : startStep, STEPS.length - 1));
+    setup = setup || {}; var ans = setup.answers || {}; var step = 0;
     var root = el("div", { class: "onb page-in" }); a.appendChild(root);
-    function persist(done) { setup.answers = ans; setup.step = step; return D.db.saveSetup(setup, done, ans.name !== undefined ? (ans.name || "").trim() : undefined, occupation()); }
-    function occupation() { var r = ans.roles || []; if (!r.length) return null; return r.length > 1 ? "multi_income" : r[0]; }
-    function later() { try { sessionStorage.setItem("dafter-skip-setup", "1"); } catch (e) {} persist(false).then(D.boot, D.boot); }
+    function persist(done) { setup.answers = ans; return D.db.saveSetup(setup, done); }
+    function leave() { D.go("/account"); D.boot(); }
+    function later() { persist(false).then(leave).catch(function (x) { D.msg(root.querySelector(".onb-in"), "ما انحفظ: " + x.message, true); }); }
     function draw() {
       root.textContent = "";
-      if (step < 0) {
-        root.appendChild(el("div", { class: "onb-in" }, [el("h1", { text: "خلّينا نتعرف على حياتك" }), el("p", { class: "muted", text: "حتى نرتّب يومك على مقاسك، نحتاج نعرف شوية تفاصيل عن يومك وأهدافك." }),
-          el("div", { class: "stack" }, [el("button", { class: "btn primary", type: "button", text: "ابدأ رحلتك", onclick: function () { step = 0; draw(); } }), el("button", { class: "btn quiet", type: "button", text: "أكمل لاحقاً", onclick: later })])]));
-        return;
-      }
       var s = STEPS[step];
       root.appendChild(el("div", { class: "prog", role: "progressbar", "aria-valuemin": "1", "aria-valuemax": String(STEPS.length), "aria-valuenow": String(step + 1), "aria-label": "تقدم الإعداد" }, [el("div", { style: "width:" + Math.round(((step + 1) / STEPS.length) * 100) + "%" })]));
       root.appendChild(el("div", { class: "muted small", text: "الخطوة " + (step + 1) + " من " + STEPS.length }));
@@ -344,16 +336,15 @@
       build(); box.appendChild(form);
       var last = step === STEPS.length - 1;
       box.appendChild(el("div", { class: "stack", style: "margin-top:20px" }, [
-        el("button", { class: "btn primary", type: "button", text: last ? "خلّص وابدأ" : "التالي", onclick: next }),
-        el("div", { class: "row2" }, [el("button", { class: "btn secondary", type: "button", text: "رجوع", onclick: function () { persist(false); step--; draw(); } }), el("button", { class: "btn quiet", type: "button", text: "تخطَّ هذه الخطوة", onclick: skip })]),
-        el("button", { class: "btn quiet sm", type: "button", text: "أكمل لاحقاً", onclick: later })
+        el("button", { class: "btn primary", type: "button", text: last ? "احفظ وارجع" : "التالي", onclick: next }),
+        el("div", { class: "row2" }, [el("button", { class: "btn secondary", type: "button", text: "رجوع", onclick: function () { if (!step) return later(); persist(false); step--; draw(); } }), el("button", { class: "btn quiet", type: "button", text: "تخطَّ هذه الخطوة", onclick: skip })]),
+        el("button", { class: "btn quiet sm", type: "button", text: "احفظ واطلع", onclick: later })
       ]));
       root.appendChild(box);
       var first = form.querySelector("input"); if (first && !D.reduceMotion()) setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) {} }, 60);
     }
     function skip() { persist(false); step++; if (step >= STEPS.length) return finish(); draw(); }
     function next() {
-      if (step === 0 && !(ans.name || "").trim()) return D.msg(root.querySelector(".onb-in"), "اكتب اسمك، أو اضغط تخطَّ.", true);
       if (ans.payDay !== undefined && (ans.payDay < 1 || ans.payDay > 31)) return D.msg(root.querySelector(".onb-in"), "يوم الراتب يكون من 1 إلى 31.", true);
       if (ans.salary !== undefined && !(ans.salary > 0)) { var si = D.$("f_salary"); return D.msg(root.querySelector(".onb-in"), (si && si.bad && si.bad()) || "الراتب لازم يكون رقماً موجباً.", true); }
       persist(false); step++; if (step >= STEPS.length) return finish(); draw();
@@ -363,8 +354,8 @@
       if (ans.salary > 0 && !setup.salaryCreated) {
         jobs.push(D.db.insert("income_sources", { name: has(ans.incomeKinds, "gov_salary") ? "راتب حكومي" : "راتب", kind: has(ans.incomeKinds, "gov_salary") ? "gov_salary" : "private_salary", frequency: "monthly", expected_amount: ans.salary, pay_day: ans.payDay || null }).then(function () { setup.salaryCreated = true; }));
       }
-      setup.answers = ans; setup.step = STEPS.length - 1;
-      Promise.all(jobs).then(function () { return persist(true); }).then(function () { try { sessionStorage.removeItem("dafter-skip-setup"); } catch (e) {} D.go("/"); D.boot(); })
+      setup.answers = ans;
+      Promise.all(jobs).then(function () { return persist(false); }).then(leave)
         .catch(function (x) { D.msg(root.querySelector(".onb-in"), "ما انحفظ: " + x.message, true); });
     }
     draw();

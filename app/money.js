@@ -49,11 +49,11 @@
       var cs = sel("fc", [["", "كل التصنيفات"]].concat(r[1].list.map(function (c) { return [c.id, c.name]; })), cat); cs.setAttribute("aria-label", "تصفية بالتصنيف"); cs.addEventListener("change", function () { go({ cat: cs.value }); });
       var so = sel("fo", [["date", "الأحدث"], ["amount", "الأعلى مبلغاً"]], sort); so.setAttribute("aria-label", "ترتيب"); so.addEventListener("change", function () { go({ o: so.value }); });
       w.appendChild(el("div", { class: "filters" }, [si, cs, so]));
-      w.appendChild(el("p", { class: "muted small" }, [document.createTextNode(rows.length + " عملية · المجموع "), el("bdi", { dir: "ltr", text: D.fmt(total) }), document.createTextNode(" د.ع")]));
+      w.appendChild(el("p", { class: "muted small" }, [document.createTextNode(rows.length + " عملية · المجموع "), D.mnum(total), document.createTextNode(" د.ع")]));
       if (!rows.length) { w.appendChild(el("div", { class: "empty" }, [el("p", { text: r[0].length ? "ما في نتائج. جرّب تغيّر البحث." : "ما سجّلت مصروفات بعد. اضغط ＋ وسجّل أول مصروف." })])); return w; }
       w.appendChild(D.table(["التاريخ", "الوصف", "التصنيف", "المبلغ"], rows.slice((pg - 1) * PAGE, pg * PAGE).map(function (x) {
         var n = cm[x.category_id] || "بدون تصنيف";
-        return { href: "/money/expenses/" + x.id, cells: [D.shortDate(x.spent_on), x.description || "—", el("span", { class: "catcell" }, [D.catBadge(n, 16), document.createTextNode(n)]), el("bdi", { dir: "ltr", class: "amt exp", text: "-" + D.fmt(x.amount) })] };
+        return { href: "/money/expenses/" + x.id, cells: [D.shortDate(x.spent_on), x.description || "—", el("span", { class: "catcell" }, [D.catBadge(n, 16), document.createTextNode(n)]), D.mnum(-x.amount, "amt exp")] };
       })));
       if (pages > 1) w.appendChild(el("div", { class: "pager" }, [el("button", { class: "btn secondary sm", type: "button", disabled: pg <= 1, text: "السابق", onclick: function () { go({ p: pg - 1 }); } }), el("span", { class: "muted small", text: "صفحة " + pg + " من " + pages }), el("button", { class: "btn secondary sm", type: "button", disabled: pg >= pages, text: "التالي", onclick: function () { go({ p: pg + 1 }); } })]));
       return w;
@@ -78,9 +78,9 @@
     return Promise.all([D.db.all("income_sources"), D.db.all("income_transactions")]).then(function (r) {
       var sm = {}; r[0].forEach(function (s) { sm[s.id] = s.name; });
       var w = el("div", { class: "page-in" }); w.appendChild(el("div", { class: "sec-h" }, [el("h1", { text: "الدخل" }), el("a", { class: "btn primary sm", href: "#/money/income/receive", text: "＋ تسجيل استلام" })]));
-      w.appendChild(el("section", { class: "card" }, [el("div", { class: "sec-h" }, [el("h2", { class: "h2", text: "مصادر الدخل" }), el("a", { class: "more", href: "#/money/income/new", text: "مصدر جديد ‹" })])].concat(r[0].length ? [D.table(["المصدر", "النوع", "التكرار", "المتوقَّع"], r[0].map(function (s) { return { cells: [s.name, lbl(KINDS, s.kind), lbl(FREQ, s.frequency) + (s.pay_day ? " (يوم " + s.pay_day + ")" : ""), s.expected_amount ? el("bdi", { dir: "ltr", text: D.fmt(s.expected_amount) }) : "—"] }; }))] : [el("div", { class: "empty", text: "ما أضفت مصدر دخل بعد." })])));
+      w.appendChild(el("section", { class: "card" }, [el("div", { class: "sec-h" }, [el("h2", { class: "h2", text: "مصادر الدخل" }), el("a", { class: "more", href: "#/money/income/new", text: "مصدر جديد ‹" })])].concat(r[0].length ? [D.table(["المصدر", "النوع", "التكرار", "المتوقَّع"], r[0].map(function (s) { return { cells: [s.name, lbl(KINDS, s.kind), lbl(FREQ, s.frequency) + (s.pay_day ? " (يوم " + s.pay_day + ")" : ""), s.expected_amount ? D.mnum(s.expected_amount) : "—"] }; }))] : [el("div", { class: "empty", text: "ما أضفت مصدر دخل بعد." })])));
       var rec = r[1].filter(function (x) { return x.status === "received"; }).sort(function (a, b) { return String(b.received_date) < String(a.received_date) ? -1 : 1; });
-      w.appendChild(el("section", { class: "card" }, [el("h2", { class: "h2", text: "المستلَم" })].concat(rec.length ? [D.table(["التاريخ", "المصدر", "ملاحظة", "المبلغ"], rec.slice(0, 20).map(function (x) { return { cells: [D.shortDate(x.received_date), sm[x.source_id] || "—", x.note || "", el("bdi", { dir: "ltr", class: "amt inc", text: "+" + D.fmt(x.amount) })] }; }))] : [el("div", { class: "empty", text: "ما سجّلت أي استلام بعد." })])));
+      w.appendChild(el("section", { class: "card" }, [el("h2", { class: "h2", text: "المستلَم" })].concat(rec.length ? [D.table(["التاريخ", "المصدر", "ملاحظة", "المبلغ"], rec.slice(0, 20).map(function (x) { return { cells: [D.shortDate(x.received_date), sm[x.source_id] || "—", x.note || "", D.mnum(x.amount, "amt inc", { sign: true })] }; }))] : [el("div", { class: "empty", text: "ما سجّلت أي استلام بعد." })])));
       return w;
     });
   };

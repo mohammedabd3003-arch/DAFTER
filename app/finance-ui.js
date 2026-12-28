@@ -14,7 +14,7 @@
   function val(id) { var v = D.$(id) || document.getElementById(id); return v.num ? v.num() : D.amount.parse(v.value).value || 0; }
   function badAmt(form) { for (var i = 1; i < arguments.length; i++) { var x = D.$(arguments[i]); var m = x && x.bad ? x.bad() : ""; if (m) { D.msg(form, m, true); try { x.focus(); } catch (e) {} return true; } } return false; }
   function digits(s) { return D.amount.digits(String(s || "")).replace(/[^\d]/g, ""); }
-  function money(n, cls) { return el("bdi", { dir: "ltr", class: "num " + (cls || ""), text: D.fmt(n) }); }
+  function money(n, cls) { return D.mnum(n, cls); }
   function pct(n) { return Math.max(0, Math.min(100, Math.round(n))); }
   function bar(p, over) { return el("div", { class: "prog" + (over ? " over" : ""), role: "progressbar", "aria-valuenow": String(pct(p)), "aria-valuemin": "0", "aria-valuemax": "100" }, [el("div", { style: "width:" + pct(p) + "%" })]); }
   function ymOf(ymd) { return ymd.slice(0, 7); }
@@ -46,26 +46,26 @@
       var m = F.month(d, ms), w = el("div", { class: "page-in" });
       var daysLeft = (function () { var t = D.now().ymd, last = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7), 0)).getUTCDate(); return last - +t.slice(8); })();
       w.appendChild(el("h1", { text: "ماليتي" })); w.appendChild(el("p", { class: "muted", text: "كل رقم بقسمه المستقل. الدخل المتوقع والالتزام غير المدفوع ما ينحسبون مصروف." }));
-      var n1 = el("bdi", { dir: "ltr", class: "num" }); D.countUp(n1, m.actualRemaining);
+      var n1 = D.mnum(m.actualRemaining);
       w.appendChild(el("section", { class: "hero" }, [
-        el("div", { class: "hero-top" }, [el("span", { class: "badge-m", text: monthName(ms.slice(0, 7)) }), el("span", { class: "badge-m soft", text: "باقي " + daysLeft + " يوم" })]),
+        el("div", { class: "hero-top" }, [el("span", { class: "badge-m", text: monthName(ms.slice(0, 7)) }), el("span", { class: "badge-m soft", text: "باقي " + daysLeft + " يوم" }), D.eyeBtn("hero-eye")]),
         el("div", { class: "f-label", text: "المتبقي الفعلي" }), el("div", { class: "f-amt" }, [n1, el("small", { text: "د.ع" })]),
-        el("div", { class: "hero-bar" }, [bar(m.spentRatio * 100, m.spentRatio >= 1), el("div", { class: "hero-bar-l" }, [el("span", { text: "صرفت " + pct(m.spentRatio * 100) + "% من المستلَم" }), el("span", { class: "num", text: D.fmt(m.totalOut) + " من " + D.fmt(m.received) })])]),
+        el("div", { class: "hero-bar" }, [bar(m.spentRatio * 100, m.spentRatio >= 1), el("div", { class: "hero-bar-l" }, [el("span", { text: "صرفت " + pct(m.spentRatio * 100) + "% من المستلَم" }), D.mtext(function (f) { return f(m.totalOut) + " من " + f(m.received); }, "span", { class: "num" })])]),
         el("div", { class: "pills" }, [el("div", { class: "pill in" }, [D.icon("down", 16), el("span", null, [el("small", { text: "مستلَم" }), money(m.received)])]), el("div", { class: "pill out" }, [D.icon("up", 16), el("span", null, [el("small", { text: "خرج فعلياً" }), money(m.totalOut)])])])]));
-      function tile(href, icon, color, title, amount, sub, tone) {
-        return el("a", { class: "bt k-" + color, href: "#" + href }, [el("span", { class: "cbadge" }, [D.icon(icon, 18)]), el("span", { class: "bt-t", text: title }), el("bdi", { dir: "ltr", class: "bt-n num " + (tone || ""), text: D.fmt(amount) }), el("span", { class: "bt-s", text: sub })]);
+      function tile(href, icon, color, title, amount, sub, tone, count) {
+        return el("a", { class: "bt k-" + color, href: "#" + href }, [el("span", { class: "cbadge" }, [D.icon(icon, 18)]), el("span", { class: "bt-t", text: title }), count ? el("bdi", { dir: "ltr", class: "bt-n num", text: String(amount) }) : D.mnum(amount, "bt-n " + (tone || "")), typeof sub === "function" ? D.mtext(sub, "span", { class: "bt-s" }) : el("span", { class: "bt-s", text: sub })]);
       }
       var unpaidN = m.commitments.filter(function (i) { return i.status === "due"; }).length;
       w.appendChild(el("div", { class: "bgrid" }, [
-        tile("/money/income", "wallet", "sage", "الدخل المستلَم", m.received, m.incomeExpected > 0 ? "متوقَّع " + D.fmt(m.incomeExpected) + " (غير محتسب)" : "فعلي فقط", "inc"),
-        tile("/money/commitments", "house", "clay", "الالتزامات الشهرية", m.commitExpectedTotal, unpaidN ? unpaidN + " غير مدفوعة · " + D.fmt(m.commitUnpaid) : "كلها مدفوعة أو ما في التزامات"),
+        tile("/money/income", "wallet", "sage", "الدخل المستلَم", m.received, m.incomeExpected > 0 ? function (f) { return "متوقَّع " + f(m.incomeExpected) + " (غير محتسب)"; } : "فعلي فقط", "inc"),
+        tile("/money/commitments", "house", "clay", "الالتزامات الشهرية", m.commitExpectedTotal, unpaidN ? function (f) { return unpaidN + " غير مدفوعة · " + f(m.commitUnpaid); } : "كلها مدفوعة أو ما في التزامات"),
         tile("/money/commitments?f=paid", "check", "sky", "المدفوع فعلياً", m.commitPaid, "من الالتزامات (بالمبلغ الفعلي)"),
         tile("/money/expenses", "cart", "orange", "المصروفات المتغيرة", m.variable, m.variableCount + " عملية هذا الشهر", "exp"),
-        tile("/money/planned", "ticket", "lavender", "المصروفات المخطط لها", m.plannedDue, m.plannedPaid > 0 ? "مدفوع منها " + D.fmt(m.plannedPaid) : "غير مخصومة قبل الدفع"),
-        tile("/money/budgets", "target", "butter", "الميزانيات", d.budgets.filter(function (b) { return String(b.month).slice(0, 7) === ms.slice(0, 7); }).length, "قارن الصرف بحدّك", "")]));
+        tile("/money/planned", "ticket", "lavender", "المصروفات المخطط لها", m.plannedDue, m.plannedPaid > 0 ? function (f) { return "مدفوع منها " + f(m.plannedPaid); } : "غير مخصومة قبل الدفع"),
+        tile("/money/budgets", "target", "butter", "الميزانيات", d.budgets.filter(function (b) { return String(b.month).slice(0, 7) === ms.slice(0, 7); }).length, "قارن الصرف بحدّك", "", true)]));
       w.appendChild(el("section", { class: "blk soft-g" }, [
         el("div", { class: "two" }, [el("div", null, [el("span", { class: "label", text: "المتبقي الفعلي" }), money(m.actualRemaining, "big2")]), el("div", null, [el("span", { class: "label", text: "المتبقي المتوقع بعد الالتزامات" }), money(m.expectedRemaining, "big2 " + (m.expectedRemaining < 0 ? "exp" : ""))])]),
-        el("p", { class: "muted small", text: "المتوقع = الفعلي − التزامات ما انسددت بعد. المخطط له (" + D.fmt(m.plannedDue) + ") يبقى منفصل لحد ما تدفعه." })]));
+        D.mtext(function (f) { return "المتوقع = الفعلي − التزامات ما انسددت بعد. المخطط له (" + f(m.plannedDue) + ") يبقى منفصل لحد ما تدفعه."; }, "p", { class: "muted small" })]));
       (function () {
         var sh = D.fin.shares([{ key: "fixed", label: "التزامات مدفوعة", value: m.commitPaid }, { key: "var", label: "مصروفات متغيرة", value: m.variable }, { key: "planned", label: "مخطط له مدفوع", value: m.plannedPaid }, { key: "debt", label: "تسديد ديون", value: m.debtPaid }]);
         if (!sh.items.length) return;
@@ -78,8 +78,8 @@
           c.setAttribute("stroke-dasharray", Math.max(0, len - (sh.items.length > 1 ? 1.2 : 0)).toFixed(2) + " " + C.toFixed(2)); c.setAttribute("stroke-dashoffset", String(-acc)); c.setAttribute("transform", "rotate(-90 50 50)");
           acc += len; svg.appendChild(c);
         });
-        var legend = el("ul", { class: "dn-leg" }, sh.items.map(function (it) { return el("li", null, [el("i", { class: "dn-dot dn-d-" + it.key }), el("span", { class: "grow", text: it.label }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(it.value) }), el("span", { class: "muted small", text: " " + it.pct + "%" })]); }));
-        w.appendChild(el("section", { class: "blk dn", id: "spendDonut" }, [el("h2", { class: "h2", text: "توزيع المصروف هذا الشهر" }), el("div", { class: "dn-row" }, [el("div", { class: "dn-wrap" }, [svg, el("div", { class: "dn-c" }, [el("small", { text: "الإجمالي" }), el("bdi", { dir: "ltr", class: "num", text: D.fmt(sh.total) })])]), legend])]));
+        var legend = el("ul", { class: "dn-leg" }, sh.items.map(function (it) { return el("li", null, [el("i", { class: "dn-dot dn-d-" + it.key }), el("span", { class: "grow", text: it.label }), money(it.value), el("span", { class: "muted small", text: " " + it.pct + "%" })]); }));
+        w.appendChild(el("section", { class: "blk dn", id: "spendDonut" }, [el("h2", { class: "h2", text: "توزيع المصروف هذا الشهر" }), el("div", { class: "dn-row" }, [el("div", { class: "dn-wrap" }, [svg, el("div", { class: "dn-c" }, [el("small", { text: "الإجمالي" }), money(sh.total)])]), legend])]));
       })();
       var ids = Object.keys(m.byCat).sort(function (x, y) { return m.byCat[y] - m.byCat[x]; });
       var blk = el("section", { class: "blk" }, [el("h2", { class: "h2", text: "وين تروح فلوسك" }), el("p", { class: "muted small", text: "المصروفات المتغيرة فقط" })]);
@@ -123,7 +123,7 @@
           el("span", { class: "cbadge" }, [D.icon(KICON[c.kind] || "list", 18)]),
           el("a", { class: "grow", href: "#/money/commitments/" + c.id }, [el("div", { class: "t", text: c.name }), el("div", { class: "m", text: D.shortDate(i.due_date) + " · " + (c.amount_type === "variable" ? "متغير" : "ثابت") + " · " + lbl(FREQ, c.frequency) })]),
           el("div", { class: "cm-r" }, [el("span", { class: "tag " + (st === "paid" ? "ok" : st === "skipped" ? "mute" : late ? "late" : "wait"), text: st === "paid" ? "مدفوع" : st === "skipped" ? "متخطّى" : late ? "متأخر" : "مستحق" }),
-            el("bdi", { dir: "ltr", class: "num amt " + (st === "paid" ? "" : "muted"), text: D.fmt(st === "paid" ? i.actual : i.expected) }),
+            money(st === "paid" ? i.actual : i.expected, "amt " + (st === "paid" ? "" : "muted")),
             st === "due" ? el("button", { class: "btn primary sm", type: "button", text: "تسديد", onclick: function () { payDialog(i); } }) : null])]));
       });
       w.appendChild(ul);
@@ -191,7 +191,7 @@
       if (!list.length) w.appendChild(el("div", { class: "empty" }, [el("p", { text: f === "planned" ? "ما في مصروفات مخطط لها. ضيف صيانة السيارة أو سفرة أو جهاز." : "لا شي هنا." })]));
       var ul = el("ul", { class: "list cm-list" });
       list.forEach(function (x) {
-        ul.appendChild(el("li", { class: "row cm k-lavender" }, [el("span", { class: "cbadge" }, [D.icon("ticket", 18)]), el("div", { class: "grow" }, [el("div", { class: "t", text: x.name }), el("div", { class: "m", text: lbl(PKINDS, x.kind) + (x.expected_date ? " · " + D.shortDate(x.expected_date) : "") + (x.budget_amount ? " · ميزانية " + D.fmt(x.budget_amount) : "") })]),
+        ul.appendChild(el("li", { class: "row cm k-lavender" }, [el("span", { class: "cbadge" }, [D.icon("ticket", 18)]), el("div", { class: "grow" }, [el("div", { class: "t", text: x.name }), D.mtext(function (f) { return lbl(PKINDS, x.kind) + (x.expected_date ? " · " + D.shortDate(x.expected_date) : "") + (x.budget_amount ? " · ميزانية " + f(x.budget_amount) : ""); }, "div", { class: "m" })]),
           el("div", { class: "cm-r" }, [money(x.status === "paid" ? x.paid_amount : x.target_amount, "amt"),
             x.status === "planned" ? el("button", { class: "btn primary sm", type: "button", text: "تم الدفع", onclick: function () { paidPlanned(x); } }) : null,
             x.status === "planned" ? el("button", { class: "icbtn", type: "button", "aria-label": "إلغاء", onclick: function () { D.db.update("planned_expenses", x.id, { status: "cancelled" }).then(function () { D.render(); }); } }, [D.icon("close", 16)]) : null,

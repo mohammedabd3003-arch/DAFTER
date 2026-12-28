@@ -3,8 +3,10 @@
   var D = W.Dafter, el = D.el;
   var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight", "finance", "overview", "family"];
   var TILE4 = [["goals", "أهدافي"], ["safe", "تكدر تصرف اليوم"], ["upcoming", "القادم هذا الأسبوع"]];
-  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
+  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["mine", "على مقاسك (حسب طبيعة حياتك)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
   D.SECTIONS = SECTIONS;
+  /* one place decides order and visibility, for the page itself and for the customise page */
+  D.homeLayout = function (setup) { return D.identity.layout(setup, SECTIONS.map(function (s) { return s[0]; }), DEFAULT_HIDDEN); };
   var CATL = { work: "عمل", study: "دراسة", home: "منزل", family: "عائلة", health: "صحة", projects: "مشاريع", personal: "شخصي" };
   D.TASKCAT = CATL;
   var SECK = { nasi: ["nasi", "rose"], finance: ["money", "sage"], safe: ["sparkle", "butter"], today: ["daily", "sky"], weekly: ["calendar", "butter"], goals: ["target", "lavender"], family: ["users", "rose"], glance: ["grid", "rose"], myday: ["daily", "sky"], recent: ["receipt", "orange"], upcoming: ["calendar", "teal"], insight: ["sparkle", "lavender"] };
@@ -53,17 +55,16 @@
     var st = D.state, a = st.setup.answers || {}, name = st.name || a.name || "";
     return load().then(function (d) {
       var wrap = el("div", { class: "page-in home-page" }), strip = D.fx.strip();
-      D._dayRing = ringEl(D.fin.dayProgress(d.tasks, d.today));
+      var day = D.taskDay(d.tasks); d.late = day.overdue.length;
+      D._dayRing = ringEl(day.total ? { pct: day.pct, done: day.day.done.length, total: day.total } : null);
       wrap.appendChild(el("header", { class: "hello hello2" }, [
         el("div", { class: "brandrow" }, [el("span", { class: "brand" }, [el("img", { src: "public/brand/nr-mark-gold.svg", width: "34", height: "31", alt: "" }), el("span", { class: "brand-n", text: "نرتّبها" })]),
           el("a", { class: "bell", href: "#/notifications", "aria-label": "التنبيهات" }, [D.icon("bell", 20)])]),
         el("h1", null, [document.createTextNode(D.greet() + (name ? "، " + name : ""))])]));
       wrap.appendChild(strip);
-      if (!st.done) wrap.appendChild(el("div", { class: "msg" }, [document.createTextNode("إعداد حسابك لسه ما اكتمل. "), el("a", { href: "#/account", text: "كمّله من حسابي" })]));
       wrap.appendChild(smartBar());
-      var cfg = (st.setup.dashboard) || {}, hidden = cfg.hidden || DEFAULT_HIDDEN, order = (cfg.order && cfg.order.length ? cfg.order : SECTIONS.map(function (s) { return s[0]; }));
-      order = order.slice();
-      SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else if (s[0] === "plan") order.splice(order.indexOf("tiles") + 1, 0, "plan"); else if (s[0] === "nasi") order.splice(order.indexOf("plan") + 1, 0, "nasi"); else order.push(s[0]); } });
+      var inv = D.identity.invite(st); if (inv) wrap.appendChild(inv);
+      var L = D.homeLayout(st.setup), order = L.order, hidden = L.hidden;
       var n = 0, bento = el("div", { class: "bento" }); wrap.appendChild(bento);
       order.forEach(function (id) {
         if (hidden.indexOf(id) >= 0 || !B[id]) return;
@@ -80,31 +81,11 @@
     return el("a", attrs, [el("span", { class: "mt-h" }, [el("span", { class: "mt-i", "aria-hidden": "true" }, [D.icon(icon, 16)]), el("span", { class: "mt-l", text: label })])].concat(body));
   }
   function bar(p, lbl) { return el("div", { class: "mt-bar", role: "progressbar", "aria-valuenow": String(p), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": lbl }, [el("i", { style: "width:" + Math.max(0, Math.min(100, p)) + "%" })]); }
-  /* amounts hidden by default (like a banking app); the eye button reveals them for this session */
-  function hidden() { try { return sessionStorage.getItem("dafter_show_money") !== "1"; } catch (e) { return !D._showMoney; } }
-  function paint(n, anim) {
-    var v = +n.getAttribute("data-v") || 0;
-    if (hidden()) { n.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022"; n.classList.add("masked"); }
-    else { n.classList.remove("masked"); if (anim) D.countUp(n, v); else n.textContent = D.fmt(v); }
-  }
-  function mnum(v, extra) { var n = el("bdi", { dir: "ltr", class: "num mny" + (extra ? " " + extra : ""), "data-v": String(v || 0) }); paint(n, false); return n; }
-  function eyeLabel(b) { var h = hidden(); b.setAttribute("aria-label", h ? "إظهار المبالغ" : "إخفاء المبالغ"); b.setAttribute("aria-pressed", h ? "false" : "true"); b.replaceChildren(D.icon(h ? "eye" : "eyeoff", 18)); }
-  function eyeBtn(cls) {
-    var b = el("button", { type: "button", class: "icbtn eyebtn " + (cls || "") });
-    eyeLabel(b);
-    b.addEventListener("click", function (e) {
-      e.preventDefault(); e.stopPropagation();
-      var show = hidden();
-      try { sessionStorage.setItem("dafter_show_money", show ? "1" : "0"); } catch (x) { D._showMoney = show; }
-      document.querySelectorAll(".mny").forEach(function (n) { paint(n, true); });
-      document.querySelectorAll(".eyebtn").forEach(eyeLabel);
-    });
-    return b;
-  }
-  function money(v) { return mnum(v); }
+  /* amounts: shown or hidden in one place (app/mask.js) */
+  var mnum = D.mnum, money = D.mnum, eyeBtn = D.eyeBtn;
   function tileFinance(d, a) {
     var hasInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
-    var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", month: "long" }).format(new Date());
+    var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: D.tz(), month: "long" }).format(new Date());
     if (!hasInfo) return mt("fin", "#/money", "المالية", "money", [el("div", { class: "mt-v small-v", text: "ابدأ بإضافة دخلك" }), el("div", { class: "mt-s", text: "راتبك ومصاريفك بمكان واحد" })]);
     var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms);
     var pct = Math.round(m.spentRatio * 100), body = [el("div", { class: "mt-v" }, [money(m.actualRemaining), el("small", { text: " د.ع" })])];
@@ -122,30 +103,31 @@
     }
     var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms);
     box.append(el("div", { class: "hh-top" }, [el("span", { class: "hh-l", text: "المتبقي هذا الشهر" }), eyeBtn("hh-eye")]),
-      el("a", { class: "hh-amt", href: "#/money", "aria-label": "تفاصيل ماليتي" }, [mnum(m.actualRemaining, m.actualRemaining < 0 ? "neg" : ""), el("small", { text: " د.ع" })]),
+      el("a", { class: "hh-amt", href: "#/money", "aria-label": "تفاصيل ماليتي" }, [mnum(m.actualRemaining), el("small", { text: " د.ع" })]),
       el("div", { class: "hh-foot" }, [el("span", { class: "hh-in" }, [D.icon("up", 14), el("span", { text: " الدخل " }), mnum(m.received)]), el("i", { class: "hh-sep", "aria-hidden": "true" }),
         el("span", { class: "hh-out" }, [D.icon("down", 14), el("span", { text: " المصروف " }), mnum(m.totalOut)])]));
     return box;
   }
-  /* today's tasks as a real checklist (today + late ones), with the day ring */
+  /* today's tasks as a real checklist, with the day ring. Late ones are one quiet link, not a pile. */
   function todayCard(d) {
     var list = D.todayTasks ? D.todayTasks(d.tasks, d.today) : [], done = list.filter(function (t) { return t.status === "done"; }).length;
     var card = el("section", { class: "today2", "aria-label": "مهام اليوم" }), ul = el("ul", { class: "t2-list" });
     list.slice(0, 4).forEach(function (t) {
-      var isDone = t.status === "done", late = t.scheduled_date && t.scheduled_date < d.today;
+      var isDone = t.status === "done";
       var li = el("li", { class: "t2" + (isDone ? " done" : "") + (+t.priority === 1 ? " imp" : "") });
       var tick = el("button", { class: "tp-tick", type: "button", role: "checkbox", "aria-checked": String(isDone), "aria-label": (isDone ? "رجّع " : "خلّصت ") + t.title }, [D.icon("check", 15)]);
       tick.addEventListener("click", function () {
         var now = t.status !== "done"; tick.disabled = true; li.classList.toggle("done", now); li.classList.add("pop");
         try { if (now && navigator.vibrate) navigator.vibrate(10); } catch (e) {}
-        D.db.update("tasks", t.id, now ? { status: "done", completion_pct: 100 } : { status: "todo", completion_pct: 0 }).then(function () { setTimeout(D.render, 420); }).catch(function (x) { tick.disabled = false; li.classList.toggle("done", !now); D.toast(D.friendly(x, "ما انحفظ"), true); });
+        D.setTaskDone(t, now).then(function () { setTimeout(D.render, 420); }).catch(function (x) { tick.disabled = false; li.classList.toggle("done", !now); D.toast(D.friendly(x, "ما انحفظ"), true); });
       });
-      li.append.apply(li, [tick, el("a", { class: "t2-t", href: "#/daily/" + t.id }, [el("span", { text: t.title }), late && !isDone ? el("small", { class: "tp-old", text: "متأخرة · " + D.shortDate(t.scheduled_date) }) : null].filter(Boolean)), +t.priority === 1 ? el("span", { class: "t2-star", "aria-label": "مهمّة" }, [D.icon("star", 15)]) : null].filter(Boolean));
+      li.append.apply(li, [tick, el("a", { class: "t2-t", href: "#/daily/" + t.id }, [el("span", { text: t.title }), t.scheduled_time && !isDone ? el("small", { class: "muted num", text: t.scheduled_time.slice(0, 5) }) : null].filter(Boolean)), +t.priority === 1 ? el("span", { class: "t2-star", "aria-label": "مهمّة" }, [D.icon("star", 15)]) : null].filter(Boolean));
       ul.appendChild(li);
     });
     card.append.apply(card, [el("div", { class: "t2-h" }, [el("h2", { text: "مهام اليوم" }), D._dayRing || null].filter(Boolean)),
       list.length ? ul : el("p", { class: "t2-empty" }, [document.createTextNode("اليوم فاضي. "), el("button", { class: "linkbtn", type: "button", onclick: function (e) { D.taskPanel(e.currentTarget); }, text: "ضيف مهمة" })]),
-      list.length > 4 ? el("button", { class: "linkbtn t2-more", type: "button", onclick: function (e) { D.taskPanel(e.currentTarget); }, text: "+" + (list.length - 4) + " غيرها" }) : null].filter(Boolean));
+      list.length > 4 ? el("button", { class: "linkbtn t2-more", type: "button", onclick: function (e) { D.taskPanel(e.currentTarget); }, text: "+" + (list.length - 4) + " غيرها" }) : null,
+      d.late ? el("a", { class: "t2-late", href: "#/daily?f=overdue" }, [D.icon("clock", 16), el("span", { class: "grow", text: "عندك " + d.late + " متأخرة" }), D.icon("chev", 14)]) : null].filter(Boolean));
     if (list.length) card.dataset.left = String(list.length - done);
     return card;
   }
@@ -191,8 +173,9 @@
       var t4 = ((st.setup.dashboard || {}).tile4) || "goals", fn = { goals: tileGoals, safe: function (x) { return tileSafe(x, a); }, upcoming: tileUpcoming }[t4] || tileGoals;
       return el("section", { class: "tiles span2 tiles2", "aria-label": "ملخص سريع" }, [heroImg(d, a), todayCard(d), el("div", { class: "minis" }, [fn(d), tileNasi(d), tileFamily(d)])]);
     },
+    mine: function (d, a) { return D.identity.card(d, a); },
     overview: function (d, a) {
-      var todays = d.tasks.filter(function (t) { return t.scheduled_date === d.today && t.status !== "dropped"; });
+      var todays = d.tasks.filter(function (t) { return D.task.isToday(t, d.today, D.tz()); });
       var done = todays.filter(function (t) { return t.status === "done"; }).length, left = todays.filter(isOpen).sort(function (x, y) { return x.priority - y.priority; });
       var pct = todays.length ? Math.round(done / todays.length * 100) : 0, kids = [];
       if (!todays.length) kids.push(el("div", { class: "empty" }, [el("p", { text: "ما عندك مهام لليوم. أضف أول مهمة وابدأ." }), el("a", { class: "btn primary sm", href: "#/daily/new", text: "أضف مهمة" })]));
@@ -201,9 +184,9 @@
         kids.push(el("div", { class: "ov" }, [el("div", { class: "ringbox" }, [rg, el("span", { class: "ringnum num", text: pct + "%" })]), el("div", { class: "ov-t" }, [
           el("div", { class: "ov-big" }, [el("strong", { class: "num", text: done + "/" + todays.length }), document.createTextNode(" مهام مكتملة")]),
           el("div", { class: "muted small", text: left.length ? (mins ? "المتبقي يحتاج حوالي " + mins + " دقيقة" : left.length + " متبقية") : "خلّصت كل مهام اليوم" }),
-          has(a.roles, "student") ? el("div", { class: "muted small", text: "دراسة اليوم: " + todays.filter(function (t) { return t.category === "study"; }).length }) : null])]));
+          (has(a.roles, "student") || has(a.roles, "school_student")) ? el("div", { class: "muted small", text: "دراسة اليوم: " + todays.filter(function (t) { return t.category === "study"; }).length }) : null])]));
         if (left.length) kids.push(el("ul", { class: "rows" }, left.slice(0, 4).map(function (t) {
-          return el("li", { class: "row" }, [el("button", { class: "tick", type: "button", "aria-label": "إكمال: " + t.title, "aria-pressed": "false", onclick: function () { D.db.update("tasks", t.id, { status: "done", completion_pct: 100 }).then(function () { D.toast("أحسنت ✓"); D.render(); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); } }), el("a", { class: "grow", href: "#/daily/" + t.id }, [el("div", { class: "t", text: t.title }), el("div", { class: "m", text: [D.TASKCAT[t.category], t.scheduled_time ? t.scheduled_time.slice(0, 5) : ""].filter(Boolean).join(" · ") })])]);
+          return el("li", { class: "row" }, [el("button", { class: "tick", type: "button", "aria-label": "إكمال: " + t.title, "aria-pressed": "false", onclick: function () { D.setTaskDone(t, true).then(function () { D.toast("أحسنت ✓"); D.render(); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); } }), el("a", { class: "grow", href: "#/daily/" + t.id }, [el("div", { class: "t", text: t.title }), el("div", { class: "m", text: [D.TASKCAT[t.category], t.scheduled_time ? t.scheduled_time.slice(0, 5) : ""].filter(Boolean).join(" · ") })])]);
         })));
       }
       return sec("اليوم", ["/daily", "كل المهام"], kids, "today");
@@ -230,15 +213,15 @@
       var grid = el("div", { class: "plan-grid" }, cols.map(function (c) {
         var items = c[3];
         return el("div", { class: "plan-col", "data-k": c[0] }, [
-          el("div", { class: "plan-h" }, [el("span", { class: "plan-ic" }, [D.icon(c[2], 16)]), el("a", { class: "plan-t", href: "#/daily?f=all&g=" + c[0], text: c[1] }), el("b", { class: "num plan-n", text: String(items.length) }),
+          el("div", { class: "plan-h" }, [el("span", { class: "plan-ic" }, [D.icon(c[2], 16)]), el("a", { class: "plan-t", href: c[0] === "urgent" ? "#/daily?f=urgent" : "#/daily?f=all&g=" + c[0], text: c[1] }), el("b", { class: "num plan-n", text: String(items.length) }),
             el("a", { class: "plan-add", href: "#" + c[4], "aria-label": "أضف مهمة: " + c[1] }, [D.icon("plus", 16)])]),
           items.length ? el("ul", { class: "plan-list" }, items.slice(0, 5).map(function (t) {
             var w = when(t);
             return el("li", null, [
-              el("button", { class: "tick", type: "button", "aria-label": "إكمال: " + t.title, "aria-pressed": "false", onclick: function () { D.db.update("tasks", t.id, { status: "done", completion_pct: 100 }).then(function () { D.toast("أحسنت ✓"); D.render(); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); } }),
+              el("button", { class: "tick", type: "button", "aria-label": "إكمال: " + t.title, "aria-pressed": "false", onclick: function () { D.setTaskDone(t, true).then(function () { D.toast("أحسنت ✓"); D.render(); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); } }),
               el("a", { class: "plan-ti", href: "#/daily/" + t.id }, [el("span", { class: "plan-tt", text: t.title }), el("span", { class: "plan-w " + w.cls, text: w.text })])
             ]);
-          }).concat(items.length > 5 ? [el("li", { class: "plan-more" }, [el("a", { href: "#/daily?f=all&g=" + c[0], text: "+" + (items.length - 5) + " غيرها" })])] : [])) : el("p", { class: "plan-empty muted small", text: c[5] })
+          }).concat(items.length > 5 ? [el("li", { class: "plan-more" }, [el("a", { href: c[0] === "urgent" ? "#/daily?f=urgent" : "#/daily?f=all&g=" + c[0], text: "+" + (items.length - 5) + " غيرها" })])] : [])) : el("p", { class: "plan-empty muted small", text: c[5] })
         ]);
       }));
       return sec("جدولة المهام", ["/daily?f=all", "كل المهام"], [grid], "plan");
@@ -250,11 +233,11 @@
       var r = D.fin.safeToSpendToday(m, { today: d.today, payDay: +a.payDay || 0, todaySpent: todaySpent, avgDaily: avg, daysWithSpend: nd });
       var card = el("section", { class: "safe " + r.status, "aria-label": "تكدر تصرف اليوم" });
       if (r.status === "no_income") { card.appendChild(el("span", { class: "label", text: "تكدر تصرف اليوم" })); card.appendChild(el("p", { class: "safe-m", text: "ما سجّلت راتبك لهذا الشهر، فما أكدر أحسب." })); card.appendChild(el("a", { class: "btn primary sm", href: "#/money/income/receive", text: "سجّل استلام راتبك" })); return card; }
-      var big = el("bdi", { dir: "ltr", class: "safe-n num" }); D.countUp(big, Math.max(0, r.perDay));
-      var msg = r.status === "negative" ? "التزاماتك ومخططاتك أكبر من المتبقي. قلّل المتغير أو انتظر دخل جاي." : r.status === "caution" ? "انتبه، اليوم صرفت ضعف معدلك." : "ماشي زين. صرفت اليوم " + D.fmt(todaySpent) + " د.ع.";
+      var big = mnum(Math.max(0, r.perDay), "safe-n");
+      var msg = r.status === "negative" ? "التزاماتك ومخططاتك أكبر من المتبقي. قلّل المتغير أو انتظر دخل جاي." : r.status === "caution" ? "انتبه، اليوم صرفت ضعف معدلك." : null;
       card.appendChild(el("div", { class: "safe-h" }, [el("span", { class: "label", text: "تكدر تصرف اليوم" }), el("span", { class: "tag " + (r.status === "ok" ? "ok" : r.status === "caution" ? "wait" : "late"), text: r.status === "ok" ? "ماشي زين" : r.status === "caution" ? "انتبه" : "عجز" })]));
       card.appendChild(el("div", { class: "safe-row" }, [big, el("small", { text: "د.ع" })]));
-      card.appendChild(el("p", { class: "safe-m", text: msg }));
+      card.appendChild(msg ? el("p", { class: "safe-m", text: msg }) : D.mtext(function (f) { return "ماشي زين. صرفت اليوم " + f(todaySpent) + " د.ع."; }, "p", { class: "safe-m" }));
       card.appendChild(el("p", { class: "muted small", text: "من المتبقي المتوقع بعد الالتزامات والمخطط، موزّع على " + r.days + " يوم." }));
       return card;
     },
@@ -273,11 +256,11 @@
       var ul = el("ul", { class: "list wk" });
       w.items.forEach(function (i) {
         var t, ic = "list", col = "slate", href = null;
-        if (i.type === "category_up") { t = i.name + " ارتفع " + i.pct + "٪ عن معدل آخر 4 أسابيع (" + D.fmt(i.amount) + " مقابل " + D.fmt(i.avg) + ")"; ic = "up"; col = "coral"; href = "#/money/expenses?cat=" + encodeURIComponent(i.category); }
-        else if (i.type === "biggest") { t = "أكبر مصروف: " + D.fmt(i.amount) + " د.ع" + (i.description ? " — " + i.description : "") + " (" + i.name + ")"; ic = "cart"; col = "orange"; }
+        if (i.type === "category_up") { t = function (f) { return i.name + " ارتفع " + i.pct + "٪ عن معدل آخر 4 أسابيع (" + f(i.amount) + " مقابل " + f(i.avg) + ")"; }; ic = "up"; col = "coral"; href = "#/money/expenses?cat=" + encodeURIComponent(i.category); }
+        else if (i.type === "biggest") { t = function (f) { return "أكبر مصروف: " + f(i.amount) + " د.ع" + (i.description ? " — " + i.description : "") + " (" + i.name + ")"; }; ic = "cart"; col = "orange"; }
         else if (i.type === "tasks") { t = "أنجزت " + i.done + " من " + i.total + " مهام (" + i.pct + "٪)"; ic = "check"; col = "lavender"; href = "#/daily"; }
-        else if (i.type === "commitment_due") { t = i.name + " يستحق " + D.shortDate(i.due_date) + ": " + D.fmt(i.amount) + " د.ع"; ic = "house"; col = "clay"; href = "#/money/commitments"; }
-        var inner = [el("span", { class: "cbadge k-" + col }, [D.icon(ic, 16)]), el("span", { class: "grow", text: t })];
+        else if (i.type === "commitment_due") { t = function (f) { return i.name + " يستحق " + D.shortDate(i.due_date) + ": " + f(i.amount) + " د.ع"; }; ic = "house"; col = "clay"; href = "#/money/commitments"; }
+        var inner = [el("span", { class: "cbadge k-" + col }, [D.icon(ic, 16)]), typeof t === "function" ? D.mtext(t, "span", { class: "grow" }) : el("span", { class: "grow", text: t })];
         ul.appendChild(el("li", { class: "row" }, [href ? el("a", { class: "wk-a", href: href }, inner) : el("div", { class: "wk-a" }, inner)]));
       });
       return el("section", { class: "blk wkc" }, [el("div", { class: "sec-h" }, [el("h2", { class: "h2", text: "ملخص أسبوعك" }), el("span", { class: "muted small num", text: D.shortDate(w.window.from) + " ← " + D.shortDate(w.window.to) })]), ul]);
@@ -286,7 +269,7 @@
       var hasIncomeInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
       if (!hasIncomeInfo) return null;
       var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms), c = { left: m.actualRemaining, received: m.received, spent: m.totalOut, pending: m.incomeExpected }, face = el("section", { class: "face", "aria-label": "ملخص المال هذا الشهر" });
-      var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: "Asia/Baghdad", month: "long" }).format(new Date());
+      var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: D.tz(), month: "long" }).format(new Date());
       face.appendChild(el("span", { class: "ribbon", "aria-hidden": "true" }));
       face.appendChild(el("div", { class: "f-top" }, [el("span", { class: "f-label", text: "المتبقي من المستلَم · " + month }), el("span", { class: "f-acts" }, [eyeBtn("hero-eye"), el("a", { class: "f-link", href: "#/money" }, [document.createTextNode("التفاصيل"), D.icon("chev", 16)])])]));
       var num = mnum(c.left);
@@ -309,7 +292,7 @@
       ids.sort(function (x, y) { return c.byCat[y] - c.byCat[x]; });
       return sec("تفاصيل حياتك", ["/money/expenses", "كل المصروفات"], [el("div", { class: "glance" }, ids.slice(0, 6).map(function (id) {
         var n = d.cats[id] || "بدون تصنيف", share = c.spent ? Math.round(c.byCat[id] / c.spent * 100) : 0;
-        return el("a", { class: "tile", href: "#/money/expenses?cat=" + encodeURIComponent(id), style: "--k:" + D.catColorVar(n) }, [el("div", { class: "tile-top" }, [D.catBadge(n, 20), el("span", { class: "share num", text: share + "%" })]), el("span", { class: "tn", text: n }), el("bdi", { dir: "ltr", class: "amt", text: D.fmt(c.byCat[id]) })]);
+        return el("a", { class: "tile", href: "#/money/expenses?cat=" + encodeURIComponent(id), style: "--k:" + D.catColorVar(n) }, [el("div", { class: "tile-top" }, [D.catBadge(n, 20), el("span", { class: "share num", text: share + "%" })]), el("span", { class: "tn", text: n }), el("bdi", { dir: "ltr", class: "amt" }, [mnum(c.byCat[id])])]);
       }))], "glance-blk");
     },
     myday: function (d, a) {
@@ -329,7 +312,7 @@
       d.tasks.forEach(function (x) { if (x.status === "done") items.push({ ts: x.updated_at || x.created_at, date: (x.updated_at || x.created_at || "").slice(0, 10), what: "أكملت: " + x.title, cat: CATL[x.category] || "", amt: 0, st: "مكتملة", href: "/daily/" + x.id }); });
       items.sort(function (p, q) { return String(q.ts) < String(p.ts) ? -1 : 1; }); items = items.slice(0, 6);
       var kids = items.length ? [tbl(["التاريخ", "النشاط", "التصنيف", "المبلغ", "الحالة"], items.map(function (i) {
-        return { href: i.href, cells: [i.date ? D.shortDate(i.date) : "", i.what, i.cat, i.amt ? el("bdi", { dir: "ltr", class: "amt " + (i.amt > 0 ? "inc" : "exp"), text: (i.amt > 0 ? "+" : "-") + D.fmt(Math.abs(i.amt)) }) : "", i.st] };
+        return { href: i.href, cells: [i.date ? D.shortDate(i.date) : "", i.what, i.cat, i.amt ? mnum(i.amt, "amt " + (i.amt > 0 ? "inc" : "exp"), { sign: true }) : "", i.st] };
       }))] : [el("div", { class: "empty", text: "ما أضفت شي بعد. اضغط ＋ لتسجل أول حركة." })];
       return sec("آخر النشاط", ["/money/expenses", "المصروفات"], kids);
     },
@@ -339,7 +322,7 @@
       var inc = d.inc.filter(function (x) { return (x.status === "expected" || x.status === "due") && x.expected_date >= d.today && x.expected_date <= t7; });
       if (!ts.length && !inc.length) return null;
       var rows = ts.map(function (t) { return el("li", { class: "item" }, [el("a", { href: "#/daily/" + t.id, class: "t", text: t.title }), el("span", { class: "m", text: D.shortDate(t.scheduled_date) })]); })
-        .concat(inc.map(function (x) { return el("li", { class: "item" }, [el("span", { class: "t", text: "دخل متوقَّع: " + (x.note || "") }), el("span", { class: "m" }, [el("bdi", { dir: "ltr", text: D.fmt(x.amount) }), document.createTextNode(" · " + D.shortDate(x.expected_date))])]); }));
+        .concat(inc.map(function (x) { return el("li", { class: "item" }, [el("span", { class: "t", text: "دخل متوقَّع: " + (x.note || "") }), el("span", { class: "m" }, [mnum(x.amount), document.createTextNode(" · " + D.shortDate(x.expected_date))])]); }));
       return sec("القادم (٧ أيام)", ["/daily?f=soon", "الكل"], [el("ul", { class: "list" }, rows)]);
     },
     insight: function (d) {
@@ -350,9 +333,9 @@
       d.exp.forEach(function (x) { var k = x.category_id || ""; if (x.spent_on >= c7) cur[k] = (cur[k] || 0) + +x.amount; else if (x.spent_on >= p7) prev[k] = (prev[k] || 0) + +x.amount; });
       var best = null; Object.keys(cur).forEach(function (k) { if (prev[k] > 0 && cur[k] > prev[k] && (!best || cur[k] - prev[k] > cur[best] - prev[best])) best = k; });
       if (over) { msg = "عندك " + over + " مهام متأخرة. تريد تراجعها؟"; link = ["/daily?f=overdue", "راجعها"]; }
-      else if (best) { msg = "مصروف " + (d.cats[best] || "بدون تصنيف") + " آخر ٧ أيام (" + D.fmt(cur[best]) + ") أعلى من الأسبوع اللي قبله (" + D.fmt(prev[best]) + ")."; link = ["/money/expenses?cat=" + encodeURIComponent(best), "شوف التفاصيل"]; }
+      else if (best) { msg = function (f) { return "مصروف " + (d.cats[best] || "بدون تصنيف") + " آخر ٧ أيام (" + f(cur[best]) + ") أعلى من الأسبوع اللي قبله (" + f(prev[best]) + ")."; }; link = ["/money/expenses?cat=" + encodeURIComponent(best), "شوف التفاصيل"]; }
       else if (tom) { msg = "عندك " + tom + " مهام باچر. رتّبها من هسه."; link = ["/daily?f=soon", "افتحها"]; }
-      return sec("ملاحظة من نرتّبها", null, [el("p", { text: msg || "ما عندي ملاحظة هسه. كل ما تسجل أكثر، تظهر ملاحظات مبنية على بياناتك." }), msg ? el("div", { class: "muted small", text: "مبنية على بياناتك المسجَّلة (آخر ١٤ يوماً)، وليست توقعاً." }) : null, link ? el("a", { class: "btn secondary sm", href: "#" + link[0], text: link[1] }) : null], "insight");
+      return sec("ملاحظة من نرتّبها", null, [typeof msg === "function" ? D.mtext(msg, "p") : el("p", { text: msg || "ما عندي ملاحظة هسه. كل ما تسجل أكثر، تظهر ملاحظات مبنية على بياناتك." }), msg ? el("div", { class: "muted small", text: "مبنية على بياناتك المسجَّلة (آخر ١٤ يوماً)، وليست توقعاً." }) : null, link ? el("a", { class: "btn secondary sm", href: "#" + link[0], text: link[1] }) : null], "insight");
     }
   };
 
@@ -368,28 +351,31 @@
   }
   D.table = tbl;
 
-  /* customize page */
+  /* customize page: show/hide and order. Until something is changed here, the suggested layout (roles + focus) is used. */
   D.customizeView = function () {
-    var st = D.state, cfg = st.setup.dashboard || {};
-    var order = (cfg.order && cfg.order.length ? cfg.order.slice() : SECTIONS.map(function (s) { return s[0]; })); SECTIONS.forEach(function (s) { if (order.indexOf(s[0]) < 0) { if (s[0] === "tiles") order.unshift(s[0]); else order.push(s[0]); } });
-    var hidden = (cfg.hidden || DEFAULT_HIDDEN).slice(), tile4 = cfg.tile4 || "goals";
-    var label = {}; SECTIONS.forEach(function (s) { label[s[0]] = s[1]; });
-    var box = el("div", { class: "page-in" });
-    function save() { st.setup.dashboard = { order: order, hidden: hidden, tile4: tile4 }; return D.db.saveSetup(st.setup, false).then(function () { D.toast("انحفظ الترتيب"); }).catch(function (x) { D.toast("ما انحفظ: " + x.message, true); }); }
-    function draw() {
-      box.textContent = ""; box.appendChild(el("h1", { text: "تخصيص الرئيسية" })); box.appendChild(el("p", { class: "muted", text: "أخفِ أو أظهر الأقسام ورتّبها. بعض الأقسام ما تظهر إلا إذا كانت عندك بيانات لها." }));
-      box.appendChild(el("h2", { class: "h2", text: "المربع الرابع بالأعلى" }));
-      box.appendChild(el("div", { class: "chips", role: "group", "aria-label": "اختر المربع الرابع" }, TILE4.map(function (o) { return el("button", { type: "button", class: "chip" + (tile4 === o[0] ? " on" : ""), "aria-pressed": String(tile4 === o[0]), text: o[1], onclick: function () { tile4 = o[0]; save(); draw(); } }); })));
-      var ul = el("ul", { class: "list" });
-      order.forEach(function (id, i) {
+    var st = D.state, box = el("div", { class: "page-in" }), label = {}; SECTIONS.forEach(function (s) { label[s[0]] = s[1]; });
+    function store(next) {
+      var old = st.setup.dashboard; st.setup.dashboard = next; draw();
+      return D.db.saveSetup(st.setup, false).then(function () { D.toast("انحفظ الترتيب"); }).catch(function (x) { st.setup.dashboard = old; draw(); D.toast("ما انحفظ: " + x.message, true); });
+    }
+    function draw(focus) {
+      var cfg = st.setup.dashboard || {}, L = D.homeLayout(st.setup), order = L.order, hidden = L.hidden, tile4 = cfg.tile4 || "goals";
+      function save(o, h, f) { store({ order: o, hidden: h, tile4: tile4, manual: true }); var b = f && box.querySelector(f); if (b) (b.disabled ? b.parentNode.querySelector("button:not([disabled])") : b).focus(); }
+      function move(i, by) { var o = order.slice(), id = o.splice(i, 1)[0]; o.splice(i + by, 0, id); save(o, hidden, '[data-id="' + id + '"] .' + (by < 0 ? "up" : "dn")); }
+      box.textContent = ""; box.appendChild(el("h1", { text: "تخصيص الرئيسية" }));
+      box.appendChild(el("p", { class: "muted", text: "أخفِ أو أظهر الأقسام ورتّبها. بعض الأقسام ما تظهر إلا إذا كانت عندك بيانات لها." }));
+      box.appendChild(el("div", { class: "cz-note" }, [el("span", { class: "grow", id: "czState", text: L.custom ? "هذا ترتيبك إنت." : st.setup.identity_at ? "مرتّبة حسب طبيعة حياتك واهتماماتك." : "الترتيب الأساسي." }),
+        L.custom ? el("button", { class: "btn quiet sm", type: "button", id: "czReset", text: "رجّع المقترح", onclick: function () { store({ tile4: tile4 }); } }) : null].filter(Boolean)));
+      box.appendChild(el("ul", { class: "list cz" }, order.map(function (id, i) {
         var on = hidden.indexOf(id) < 0;
-        ul.appendChild(el("li", { class: "item" }, [
-          el("label", { class: "check", style: "margin:0" }, [el("input", { type: "checkbox", checked: on, onchange: function (e) { if (e.target.checked) hidden = hidden.filter(function (h) { return h !== id; }); else hidden.push(id); save(); } }), document.createTextNode(" " + label[id])]),
+        return el("li", { class: "item" + (on ? "" : " off"), "data-id": id }, [
+          el("label", { class: "check", style: "margin:0" }, [el("input", { type: "checkbox", checked: on, onchange: function (e) { save(order, e.target.checked ? hidden.filter(function (h) { return h !== id; }) : hidden.concat(id), '[data-id="' + id + '"] input'); } }), document.createTextNode(" " + label[id])]),
           el("span", { class: "mv" }, [
-            el("button", { class: "btn quiet sm", type: "button", disabled: i === 0, "aria-label": "تحريك لفوق", text: "↑", onclick: function () { order.splice(i - 1, 0, order.splice(i, 1)[0]); save(); draw(); } }),
-            el("button", { class: "btn quiet sm", type: "button", disabled: i === order.length - 1, "aria-label": "تحريك لتحت", text: "↓", onclick: function () { order.splice(i + 1, 0, order.splice(i, 1)[0]); save(); draw(); } })])]));
-      });
-      box.appendChild(ul);
+            el("button", { class: "icbtn up", type: "button", disabled: i === 0, "aria-label": "تحريك لفوق: " + label[id], text: "↑", onclick: function () { move(i, -1); } }),
+            el("button", { class: "icbtn dn", type: "button", disabled: i === order.length - 1, "aria-label": "تحريك لتحت: " + label[id], text: "↓", onclick: function () { move(i, 1); } })])]);
+      })));
+      box.appendChild(el("h2", { class: "h2", style: "margin-top:20px", text: "المربع الرابع بالأعلى" }));
+      box.appendChild(el("div", { class: "chips", role: "group", "aria-label": "اختر المربع الرابع" }, TILE4.map(function (o) { return el("button", { type: "button", class: "chip" + (tile4 === o[0] ? " on" : ""), "aria-pressed": String(tile4 === o[0]), text: o[1], onclick: function () { store(Object.assign({}, cfg, { tile4: o[0] })); } }); })));
     }
     draw(); return box;
   };

@@ -156,7 +156,7 @@
           el("div", { class: "nr", role: "img", "aria-label": r.score === null ? "ما أكو قياس بعد" : "هالشهر " + r.score + "٪" }, [ring(r.score || 0), el("b", { class: "num", text: r.score === null ? "—" : r.score + "%" })]),
           el("div", { class: "grow" }, [el("div", { class: "nasi-big", text: r.expected ? "هالشهر وصلت " + r.done + " من " + r.expected : active.length ? "كلشي بداية، اضغط ✓ أول ما تتواصل" : "ضيف أول شخص" }),
             el("div", { class: "chips nasi-pills" }, [late ? el("span", { class: "tag late", text: "متأخر " + late }) : null, due ? el("span", { class: "tag wait", text: "دورهم اليوم " + due }) : null, !late && !due && active.length ? el("span", { class: "tag ok", text: "ما أحد ينطرك اليوم 💚" }) : null]),
-            ds.owedToMe || ds.iOwe ? el("div", { class: "nasi-debt small" }, [D.icon("cash", 16), el("span", { text: " إلك بذمة الناس " }), el("bdi", { class: "num inc", text: D.fmt(ds.owedToMe) }), el("span", { text: " · عليك " }), el("bdi", { class: "num exp", text: D.fmt(ds.iOwe) }), el("span", { text: " د.ع" })]) : null])]));
+            ds.owedToMe || ds.iOwe ? el("div", { class: "nasi-debt small" }, [D.icon("cash", 16), el("span", { text: " إلك بذمة الناس " }), D.mnum(ds.owedToMe, "inc"), el("span", { text: " · عليك " }), D.mnum(ds.iOwe, "exp"), el("span", { text: " د.ع" })]) : null])]));
       }
       function cols() {
         if (!d.contacts.length) {
@@ -269,7 +269,7 @@
           var left = N.debtLeft(x, d.pays), closed = x.is_closed || left <= 0, li = el("li", { class: "row debt" + (closed ? " closed" : "") });
           var pay = D.amount.field(el("input", { type: "text", inputmode: "numeric", class: "num amt-sm", placeholder: "شكد رجع؟", "aria-label": "مبلغ التسديد" }));
           li.append.apply(li, [el("span", { class: "cbadge " + (x.direction === "owed_to_me" ? "k-sage" : "k-coral") }, [D.icon("cash", 16)]),
-            el("div", { class: "grow" }, [el("div", { class: "t", text: (x.direction === "owed_to_me" ? "إلك عنده" : "عليك إله") + (x.note ? " · " + x.note : "") }), el("div", { class: "m num", text: closed ? "انسدّ ✓" : "باقي " + D.fmt(left) + " من " + D.fmt(x.principal) })]),
+            el("div", { class: "grow" }, [el("div", { class: "t", text: (x.direction === "owed_to_me" ? "إلك عنده" : "عليك إله") + (x.note ? " · " + x.note : "") }), closed ? el("div", { class: "m", text: "انسدّ ✓" }) : D.mtext(function (f) { return "باقي " + f(left) + " من " + f(x.principal); }, "div", { class: "m num" })]),
             closed ? null : el("div", { class: "debt-pay" }, [pay, el("button", { class: "btn secondary sm", type: "button", text: "سدّد", onclick: function (e) {
               var v = pay.num(); if (!(v > 0)) return D.toast(pay.bad() || "اكتب المبلغ", true); if (v > left) return D.toast("أكثر من الباقي (" + D.fmt(left) + ")", true);
               e.target.disabled = true;
@@ -278,7 +278,7 @@
           return li;
         });
         debtHost.replaceChildren(el("section", { class: "card", id: "nasiDebts" }, [el("h2", { class: "h2", text: "الديون ويّا " + c.name }),
-          sm.owedToMe || sm.iOwe ? el("p", { class: "nasi-debt" }, [el("span", { text: "إلك عنده " }), el("bdi", { class: "num inc", text: D.fmt(sm.owedToMe) }), el("span", { text: " · عليك " }), el("bdi", { class: "num exp", text: D.fmt(sm.iOwe) }), el("span", { text: " د.ع" })]) : el("p", { class: "muted small", text: "ماكو ديون. إذا تسلّف أو تدين، سجّله هنا حتى ما تنسى." }),
+          sm.owedToMe || sm.iOwe ? el("p", { class: "nasi-debt" }, [el("span", { text: "إلك عنده " }), D.mnum(sm.owedToMe, "inc"), el("span", { text: " · عليك " }), D.mnum(sm.iOwe, "exp"), el("span", { text: " د.ع" })]) : el("p", { class: "muted small", text: "ماكو ديون. إذا تسلّف أو تدين، سجّله هنا حتى ما تنسى." }),
           rows.length ? el("ul", { class: "rows" }, rows) : null, add, el("p", { class: "muted small", text: "الديون هنا منفصلة عن مصاريفك، حتى ما تنحسب مرتين." })]));
       }
       var editHost = el("details", { class: "card nasi-more" }, [el("summary", { text: "تعديل المعلومات" }), form(c, function (row) { return D.db.update("contacts", c.id, row).then(function () { D.toast("انحفظ"); D.render(); }); })]);
