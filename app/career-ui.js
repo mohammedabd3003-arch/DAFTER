@@ -1,5 +1,5 @@
 /* نرتّبها «مسيرتي الوظيفية» and «دوامي»: screens. Rules live in app/career.js.
-   Everything is optional. No document is asked for, and no date or right is worked out from the law. */
+   Everything is optional and no document is asked for. Estimates from the law live apart, in app/entitle.js and app/entitle-ui.js. */
 (function (W) {
   "use strict";
   var D = W.Dafter, el = D.el, C = D.career, U = D.ui;
@@ -239,7 +239,7 @@
       if (r[0] === null) return notReady("مسيرتي الوظيفية");
       var today = D.now().ymd, prof = r[0][0] || null, det = (prof && prof.details) || {}, w = el("div", { class: "page-in career" });
       w.append(el("h1", { text: "مسيرتي الوظيفية" }));
-      w.append(el("div", { class: "stack" }, [profile(), track("raise"), track("promotion"), el("a", { class: "card duty-next", href: "#/duty", id: "carDuty" }, [el("span", { class: "dn-i", "aria-hidden": "true" }, [D.icon("calendar", 22)]), el("div", { class: "dn" }, [el("p", { class: "dn-t", text: "دوامي وخفاراتي" }), el("p", { class: "dn-s", text: "التقويم الشهري والإجازات والتبديل" })]), D.icon("next", 16)]), records(),
+      w.append(el("div", { class: "stack" }, [profile(), D.calcEntry(det, r[1], r[2]), track("raise"), track("promotion"), el("a", { class: "card duty-next", href: "#/duty", id: "carDuty" }, [el("span", { class: "dn-i", "aria-hidden": "true" }, [D.icon("calendar", 22)]), el("div", { class: "dn" }, [el("p", { class: "dn-t", text: "دوامي وخفاراتي" }), el("p", { class: "dn-s", text: "التقويم الشهري والإجازات والتبديل" })]), D.icon("next", 16)]), records(),
         el("p", { class: "muted small kprv" }, [D.icon("lock", 15), txt(" كل المعلومات اختيارية وتشوفها إنت بس. ما نطلب صور مستمسكات ولا أرقام هويات.")])]));
       return w;
 
@@ -267,7 +267,7 @@
           var src = el("p", { class: "muted small", text: "قائمة الجهات مو كاملة. إذا ما لقيت جهتك اكتبها بيدك." }); loadGov().then(function (x) { src.textContent = "قائمة الجهات مو رسمية ومو كاملة (تحديث " + x.year + "). إذا ما لقيت جهتك اكتبها بيدك."; }).catch(function () {});
           form.append(src, box, el("div", { class: "row-btns" }, [save, el("button", { class: "btn quiet", type: "button", text: "إلغاء", onclick: show })]));
           form.addEventListener("submit", function (e) {
-            e.preventDefault(); for (var i = 0; i < money.length; i++) { var b = money[i].value.trim() && money[i].bad && money[i].bad(); if (b) { money[i].focus(); return D.msg(box, b, true); } } var next = {}; Object.keys(get).forEach(function (k) { var v = get[k](); if (v) next[k] = v; });
+            e.preventDefault(); for (var i = 0; i < money.length; i++) { var b = money[i].value.trim() && money[i].bad && money[i].bad(); if (b) { money[i].focus(); return D.msg(box, b, true); } } var next = {}; Object.keys(get).forEach(function (k) { var v = get[k](); if (v) next[k] = v; }); if (det.calc) next.calc = det.calc;      // the calculator keeps its own answers here
             if (next.hired && next.hired > today) return D.msg(box, "تاريخ التعيين بالمستقبل. تأكد منه.", true); save.disabled = true;
             queue(function () { return prof ? D.db.update("career_profile", prof.id, { details: next }) : D.db.insert("career_profile", { details: next }); }).then(function (x) { prof = x || prof; det = next; D.toast("انحفظت معلوماتك"); show(); host.scrollIntoView({ block: "nearest" }); }).catch(function (x) { save.disabled = false; D.msg(box, D.friendly(x, "ما انحفظ"), true); });
           });
@@ -288,7 +288,7 @@
           if (c.set) {
             host.append(el("p", { class: "ct-left" + (c.left < 0 ? " past" : ""), text: kind === "promotion" ? c.text.replace("موعدها", "موعده") : c.text }), el("p", { class: "muted small", text: "الموعد " + long(x.next_date) + (x.last_date ? " · " + (kind === "raise" ? "آخر علاوة " : "آخر ترفيع ") + long(x.last_date) : "") }));
             if (c.pct !== null) host.append(el("div", { class: "kbar k-sage", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(c.pct), "aria-label": "الوقت اللي مضى" }, [el("i", { style: "width:" + c.pct + "%" })]), el("p", { class: "muted small", text: "مضى " + c.pct + "% من المدة" }));
-          } else host.append(el("p", { class: "muted small", text: (x.last_date ? "آخر مرة " + long(x.last_date) + ". " : "") + "اكتب الموعد مثل ما بأمرك الإداري. التطبيق ما يحسب الاستحقاق بمكانك." }));
+          } else host.append(el("p", { class: "muted small", text: (x.last_date ? "آخر مرة " + long(x.last_date) + ". " : "") + "اكتب الموعد مثل ما بأمرك الإداري. أو خلّي الحاسبة تقترحلك موعد تقديري." }));
           if (!c.set && !t) return;
           var s = U.sel("st_" + kind, C.STATUS, x.status); s.addEventListener("change", function () { if (s.value === "done") { s.value = cur().status; return finish(); } put({ status: s.value }).then(function () { D.toast("الحالة: " + C.statusText(s.value)); show(); }).catch(function (e) { oops()(e); show(); }); });
           host.append(U.field("حالة المعاملة", s, "st_" + kind));
@@ -306,12 +306,14 @@
         }
         function finish() {
           var x = cur(), on = el("input", { type: "date", id: "cfOn", value: x.next_date && x.next_date <= today ? x.next_date : today, "aria-label": "تاريخ الأمر" }), next = el("input", { type: "date", id: "cfNext", "aria-label": "الموعد الجاي" }), box = el("div"), dlg, save = el("button", { class: "btn primary block", type: "submit", id: "cfSave", text: "احفظها بالسجل" });
+          var adv = D.entitle.advance(det, kind), up = el("input", { type: "checkbox", id: "cfUp", checked: true });
           dlg = U.sheet(kind === "raise" ? "مبروك العلاوة" : "مبروك الترفيع", [el("form", { class: "stack", onsubmit: function (e) {
             e.preventDefault(); if (!on.value) return D.msg(box, "اختار تاريخ الأمر كامل.", true); if (next.value && next.value <= on.value) return D.msg(box, "الموعد الجاي لازم يكون بعد تاريخ الأمر.", true); save.disabled = true;
             var clean = items().map(function (i) { return { t: i.t, d: false }; });
             D.db.insert("career_records", { kind: kind, title: T[0], on_date: on.value }).then(function (rec) { return put({ last_date: on.value, next_date: next.value || null, status: "none", checklist: clean }).catch(function (er) { return D.db.remove("career_records", rec.id).then(function () { throw er; }); }); })
-              .then(function () { dlg.close(); D.toast("انحفظت بالسجل"); D.render(); }).catch(function (er) { save.disabled = false; D.msg(box, D.friendly(er, "ما انحفظ"), true); });
-          } }, [U.field("تاريخ الأمر", on, "cfOn"), U.field("الموعد الجاي، إذا مكتوب بالأمر (اختياري)", next, "cfNext"), el("p", { class: "muted small", text: "تنضاف للسجل، والمتطلبات ترجع فارغة للمرة الجاية." }), box, save])]);
+              .then(function () { if (!adv || !up.checked) return; var nd = Object.assign({}, det, adv); return queue(function () { return D.db.update("career_profile", prof.id, { details: nd }); }).then(function () { det = nd; }, function () { D.toast("الأمر انحفظ، بس ما تحدّثت درجتك. عدّلها من معلوماتك.", true); return "warn"; }); })
+              .then(function (x) { dlg.close(); if (x !== "warn") D.toast("انحفظت بالسجل"); D.render(); }).catch(function (er) { save.disabled = false; D.msg(box, D.friendly(er, "ما انحفظ"), true); });
+          } }, [U.field("تاريخ الأمر", on, "cfOn"), U.field("الموعد الجاي، إذا مكتوب بالأمر (اختياري)", next, "cfNext"), adv ? el("label", { class: "check" }, [up, txt(" حدّث معلوماتي: الدرجة " + adv.grade + "، المرحلة " + adv.step)]) : null, el("p", { class: "muted small", text: "تنضاف للسجل، والمتطلبات ترجع فارغة للمرة الجاية." }), box, save].filter(Boolean))]);
         }
         show(); return host;
       }
@@ -320,7 +322,7 @@
       function records() {
         var l = r[2].slice().sort(function (a, b) { return a.on_date < b.on_date ? 1 : a.on_date > b.on_date ? -1 : 0; });
         return U.fold("carLog", "سجلّي", l.length ? String(l.length) : "اختياري", [el("button", { class: "btn secondary sm", type: "button", id: "recAdd", text: "＋ إضافة للسجل", onclick: function () { recSheet(); } }),
-          l.length ? el("ul", { class: "kls" }, l.map(function (x) { var k = C.recordKind(x.kind); return el("li", { class: "kl" }, [el("span", { class: "cbadge k-sage" }, [D.icon(k[2], 18)]), el("button", { class: "kl-b", type: "button", onclick: function () { recSheet(x); } }, [el("span", { class: "t", text: x.title }), el("span", { class: "m", text: [x.title === k[1] || x.title === (C.TRACKS[x.kind] || [])[0] ? "" : k[1], long(x.on_date) + (x.to_date ? " لحد " + long(x.to_date) : ""), x.to_date ? C.count(C.diff(x.to_date, x.on_date) + 1, ["يوم", "يومين", "أيام"]) : ""].filter(Boolean).join(" · ") })])]); })) : el("p", { class: "muted small", text: "كتب الشكر، الإجازات، الدورات، الأوامر الإدارية والمعاملات. التطبيق يحفظها بس، وما يغيّر مواعيدك بسببها." })], D._carLog === today);
+          l.length ? el("ul", { class: "kls" }, l.map(function (x) { var k = C.recordKind(x.kind); return el("li", { class: "kl" }, [el("span", { class: "cbadge k-sage" }, [D.icon(k[2], 18)]), el("button", { class: "kl-b", type: "button", onclick: function () { recSheet(x); } }, [el("span", { class: "t", text: x.title }), el("span", { class: "m", text: [x.title === k[1] || x.title === (C.TRACKS[x.kind] || [])[0] ? "" : k[1], long(x.on_date) + (x.to_date ? " لحد " + long(x.to_date) : ""), x.to_date ? C.count(C.diff(x.to_date, x.on_date) + 1, ["يوم", "يومين", "أيام"]) : ""].filter(Boolean).join(" · ") })])]); })) : el("p", { class: "muted small", text: "كتب الشكر، الإجازات، الدورات، الأوامر الإدارية والمعاملات. التطبيق يحفظها بس. الحاسبة تحسبها إذا أكدتها إنت." })], D._carLog === today);
       }
       function recSheet(x) {
         var v = x || {}, kind = v.kind || "thanks", title = el("input", { type: "text", id: "rcTitle", maxlength: "120", value: v.title || "", autocomplete: "off" }), on = el("input", { type: "date", id: "rcOn", value: v.on_date || today, past: "40", "aria-label": "التاريخ" }), to = el("input", { type: "date", id: "rcTo", value: v.to_date || "", "aria-label": "لحد" }), note = el("input", { type: "text", id: "rcNote", maxlength: "500", value: v.note || "", placeholder: "اختياري" }), box = el("div"), toBox = U.field("لحد (اختياري)", to, "rcTo"), dlg;

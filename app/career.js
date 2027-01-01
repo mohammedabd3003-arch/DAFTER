@@ -1,5 +1,5 @@
 /* نرتّبها «مسيرتي الوظيفية»: pure rules for duty rotas, leave, raises and promotions. No screen code here (see app/career-ui.js).
-   Every date of a raise or promotion is what the person typed. Nothing here guesses what the law gives, or what a thank-you letter or a leave changes. */
+   Every date of a raise or promotion is what the person typed. What the law gives is estimated apart, in app/entitle.js. */
 (function (root) {
   "use strict";
   var C = {};

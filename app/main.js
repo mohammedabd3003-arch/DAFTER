@@ -21,6 +21,7 @@
   R("/family/calendar", { title: "تقويم العائلة", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p, q) { return D.familyCalendarView(p, q); } });
   R("/family/money", { title: "مصاريف الأولاد", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p, q) { return D.familyMoneyView(p, q); } });
   R("/family/member/:id", { title: "ملف", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p) { return D.familyMemberView(p); } });
+  R("/calc", { title: "حاسبة العلاوة والترفيع", nav: "more", parent: "/career", parentTitle: "مسيرتي الوظيفية", view: function () { return D.calcView(); } });
   R("/career", { title: "مسيرتي الوظيفية", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.careerView(); } });
   R("/duty", { title: "دوامي", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function (p, q) { return D.dutyView(p, q); } });
   R("/tomorrow", { title: "ترتيب باچر", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.tomorrowView(); } });
