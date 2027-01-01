@@ -3,7 +3,7 @@
   var D = W.Dafter, el = D.el;
   var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight", "finance", "overview", "family"];
   var TILE4 = [["goals", "أهدافي"], ["safe", "تكدر تصرف اليوم"], ["upcoming", "القادم هذا الأسبوع"]];
-  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["now", "شنو عندك اليوم؟ (وترتيب باچر بالمسا)"], ["mine", "على مقاسك (حسب طبيعة حياتك)"], ["duty", "دوامك الجاي (للموظفين)"], ["study", "دراستي (للطلاب)"], ["work", "شغلي (للكاسب والعمل الحر)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
+  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["now", "شنو عندك اليوم؟ (وترتيب باچر بالمسا)"], ["mine", "على مقاسك (حسب طبيعة حياتك)"], ["duty", "دوامي ووظيفتي (الدوام والعلاوات)"], ["study", "دراستي (للطلاب)"], ["work", "شغلي (للكاسب والعمل الحر)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
   D.SECTIONS = SECTIONS;
   /* one place decides order and visibility, for the page itself and for the customise page */
   D.homeLayout = function (setup) { return D.identity.layout(setup, SECTIONS.map(function (s) { return s[0]; }), DEFAULT_HIDDEN); };
@@ -174,11 +174,11 @@
   var B = {
     tiles: function (d, a, st) {
       var t4 = ((st.setup.dashboard || {}).tile4) || "goals", fn = { goals: tileGoals, safe: function (x) { return tileSafe(x, a); }, upcoming: tileUpcoming }[t4] || tileGoals;
-      return el("section", { class: "tiles span2 tiles2", "aria-label": "ملخص سريع" }, [heroImg(d, a), todayCard(d), el("div", { class: "minis" }, [fn(d), tileNasi(d), tileFamily(d)])]);
+      return el("section", { class: "tiles span2 tiles2", "aria-label": "ملخص سريع" }, [heroImg(d, a), todayCard(d), (function (l) { return el("div", { class: "minis" + (l.length === 4 ? " four" : "") }, l); })([fn(d), tileNasi(d), tileFamily(d), D.dutyTile(d.career, mt)].filter(Boolean))]);
     },
     now: function (d) { var c = D.dayCard(d); return c && sec("شنو عندك اليوم؟", null, [c], "now"); },
     mine: function (d, a) { return D.identity.card(d, a); },
-    duty: function (d) { var c = D.dutyHome(d.career); return c && sec("دوامك الجاي", ["/duty", "التقويم"], [c], "duty"); },
+    duty: function (d) { var c = D.dutyHome(d.career); return c && sec("دوامي ووظيفتي", ["/duty", "التقويم"], [c], "duty"); },
     study: function (d) { var c = D.studyHomeCard(d); return c && sec("دراستي", ["/study", "افتح"], [c], "study"); },
     work: function (d) { var c = D.workHome(d); return c && sec("شغلي", ["/work", "افتح"], [c], "work"); },
     overview: function (d, a) {

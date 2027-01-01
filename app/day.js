@@ -43,6 +43,8 @@
       var y = C.day(d.career, addD(on, -1)), x = C.day(d.career, on);
       if (y && y.type === "work" && y.overnight && y.end > now) add("duty", 0, "00:00", "briefcase", (C.shiftName(y) === "دوام" ? "دوامك يخلص" : "خفارتك تخلص") + at(y.end), "", "/duty");
       if (x && x.type === "work" && (x.overnight || !now || x.end > now)) add("duty", 0, x.start, "briefcase", (now && x.start <= now ? (C.shiftName(x) === "دوام" ? "إنت بالدوام هسه" : "إنت بالخفارة هسه") : "عندك " + C.shiftName(x) + at(x.start)), (C.shiftName(x) === "دوام" ? "يخلص" : "تخلص") + at(x.end) + (x.overnight ? " من اليوم اللي بعده" : ""), "/duty");
+      C.jobsOn(d.career, addD(on, -1)).forEach(function (j) { if (j.overnight && j.end > now) add("job", 0, "00:00", "briefcase", j.name + " يخلص" + at(j.end), "", "/duty"); });
+      C.jobsOn(d.career, on).forEach(function (j) { if (j.overnight || !now || j.end > now) add("job", 0, j.start, "briefcase", now && j.start <= now ? "إنت هسه بـ" + j.name : "عندك " + j.name + at(j.start), "يخلص" + at(j.end) + (j.overnight ? " من اليوم اللي بعده" : ""), "/duty"); });
       if (x && x.type === "leave") add("leave", 0, "", "sun", "إجازة من الدوام", x.note, "/duty");
       live(d.career.tracks).forEach(function (t) { if (t.next_date === on && t.status !== "done") add("career", 2, "", "star", "موعد " + C.TRACKS[t.kind][0], "حسب التاريخ اللي كتبته", "/career"); });
     }

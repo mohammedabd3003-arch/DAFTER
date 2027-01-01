@@ -81,6 +81,39 @@
     }
     return { now: cur, next: nx };
   };
+  /* ---------- other fixed work beside the main rota (a university, a clinic). Kept in the person's own settings:
+     { id, name, weekdays, start_time, end_time, from, off: [days without it] } ---------- */
+  C.jobName = function (j) { return /^(ال)?دوام/.test(j.name) ? j.name : "دوام " + j.name; };
+  C.jobsOn = function (d, ymd) {
+    return ((d && d.jobs) || []).filter(function (j) { return (!j.from || j.from <= ymd) && (j.weekdays || []).map(Number).indexOf(dow(ymd)) >= 0 && (j.off || []).indexOf(ymd) < 0; })
+      .map(function (j) { var s = hm(j.start_time), e = hm(j.end_time); return { id: j.id, name: C.jobName(j), day: ymd, start: s, end: e, minutes: C.minutes(s, e), overnight: C.overnight(s, e) }; }).sort(function (a, b) { return a.start < b.start ? -1 : 1; });
+  };
+  C.nextJob = function (d, now) {
+    var t = min(now.hm), cur = null, nx = null;
+    for (var i = -1; i <= 60 && !nx; i++) C.jobsOn(d, addD(now.ymd, i)).forEach(function (s) { var b = i * 1440 + min(s.start) - t; if (b <= 0 && b + s.minutes > 0) cur = cur || { shift: s, left: b + s.minutes }; else if (b > 0 && (!nx || b < nx.wait)) nx = { shift: s, days: i, wait: b }; });
+    return { now: cur, next: nx };
+  };
+  C.jobValid = function (j) { return !String(j.name || "").trim() ? "اكتب اسم الدوام الثاني، مثل: الجامعة." : !(j.weekdays || []).length ? "اختار يوم واحد عالأقل." : !j.start_time || !j.end_time ? "اكتب وقت البداية والنهاية." : !j.from ? "اختار من شوكت يبدي." : ""; };
+  /* the other work on a day meets the main duty: that day's, one still running from the day before, or one starting before it ends */
+  C.meets = function (d, ymd) {
+    var main = [-1, 0, 1].map(function (i) { var x = C.day(d, addD(ymd, i)); return x && x.type === "work" ? [i * 1440 + min(x.start), i * 1440 + min(x.start) + x.minutes] : null; }).filter(Boolean);
+    return C.jobsOn(d, ymd).filter(function (s) { var a = min(s.start), b = a + s.minutes; return main.some(function (m) { return m[0] < b && a < m[1]; }); });
+  };
+  /* a day marked «دوام» by hand, without a note, right beside a duty day of a rota that rests between duties: usually left over from before the rota was set.
+     It is only asked about, never changed */
+  C.oddDay = function (d, today) {
+    return (d.overrides || []).filter(function (o) {
+      if (o.deleted_at || o.kind !== "work" || o.note || o.day < addD(today, -1) || o.day > addD(today, 14)) return false;
+      var p = C.patternOn(d.patterns, o.day), n = C.patternOn(d.patterns, addD(o.day, 1)), b = C.patternOn(d.patterns, addD(o.day, -1)); function on(x, y) { return !!x && x.mode === "cycle" && +x.rest_days > 0 && C.worksOn(x, y); }
+      return !(p && (p.mode === "manual" || C.worksOn(p, o.day))) && (on(n, addD(o.day, 1)) || on(b, addD(o.day, -1)));
+    }).sort(function (a, b) { return a.day < b.day ? -1 : 1; })[0] || null;
+  };
+  /* two short lines for the small square on the home page: what runs now, otherwise the nearest of the main duty and the other work */
+  C.brief = function (d, now) {
+    var a = C.next(d, now), j = C.nextJob(d, now), c = a.now || j.now, n = !a.next ? j.next : !j.next || a.next.wait <= j.next.wait ? a.next : j.next;
+    function nm(s) { return s.name || (s.minutes >= 720 ? "خفارة" : "دوام"); }
+    if (c) return { v: nm(c.shift) + " هسه", s: "لحد " + C.clock(c.shift.end) }; return n ? { v: C.dayName(n.days, n.shift.day), s: nm(n.shift) + " " + C.clock(n.shift.start) } : null;
+  };
   C.waitText = function (m) { if (m < 1440) return C.hoursText(m >= 180 ? Math.floor(m / 60) * 60 : m); var d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return count(d, ["يوم", "يومين", "أيام"]) + (d < 3 && h ? " و" + count(h, ["ساعة", "ساعتين", "ساعات"]) : ""); };
   C.DOW = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   C.shiftName = function (s) { return s.minutes >= 720 ? "خفارة " + C.hoursText(s.minutes) : "دوام"; };

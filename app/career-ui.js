@@ -13,7 +13,8 @@
   var chain = Promise.resolve(); function queue(fn) { var p = chain.then(fn); chain = p.catch(function () {}); return p; }
 
   /* ---------- data. Before the database update is run nothing breaks: the pages say so and the home page stays as it was ---------- */
-  function dutyData() { return Promise.all([U.soft(D.db.all("work_patterns"), null), U.soft(D.db.all("work_overrides", { gte: ["day", C.addD(D.now().ymd, -400)] }), [])]).then(function (r) { return { ready: r[0] !== null, patterns: r[0] || [], overrides: r[1] || [] }; }); }
+  function dutyData() { return Promise.all([U.soft(D.db.all("work_patterns"), null), U.soft(D.db.all("work_overrides", { gte: ["day", C.addD(D.now().ymd, -400)] }), [])]).then(function (r) { return { ready: r[0] !== null, patterns: r[0] || [], overrides: r[1] || [], jobs: (D.state.setup || {}).jobs || [] }; }); }
+  function saveJobs(l) { var s = Object.assign({}, D.state.setup, { jobs: l }); return queue(function () { return D.db.saveSetup(s, false).then(function () { D.state.setup = s; }); }); }
   D.careerHome = function () {
     var r = roles(); if (!C.hasDuty(r)) return Promise.resolve(null);
     return Promise.all([dutyData(), C.hasCareer(r) ? U.soft(D.db.all("career_tracks"), null) : Promise.resolve([])]).then(function (x) { if (!x[0].ready || x[1] === null) return null; x[0].tracks = x[1]; return x[0]; }).catch(function () { return null; });
@@ -27,11 +28,14 @@
 
   /* ---------- «دوامك الجاي» ---------- */
   function nextBody(d) {
-    var n = C.next(d, clock()), s, out = [];
-    if (n.now) { s = n.now.shift; out.push(el("p", { class: "dn-now" }, [el("b", { text: C.shiftName(s) === "دوام" ? "دوامك هسه" : "خفارتك هسه" }), txt((C.shiftName(s) === "دوام" ? " · يخلص" : " · تخلص") + " الساعة " + C.clock(s.end) + "، باقي " + C.waitText(n.now.left))])); }
+    var at = clock(), n = C.next(d, at), j = C.nextJob(d, at), s, out = [], main = d.patterns.length || d.overrides.length;
+    /* what runs now and what comes next are two things: each has its own label, so they never read as one */
+    if (n.now) { s = n.now.shift; out.push(el("p", { class: "dn-l", text: "هسه" }), el("p", { class: "dn-now" }, [el("b", { text: C.shiftName(s) === "دوام" ? "دوامك هسه" : "خفارتك هسه" }), txt((C.shiftName(s) === "دوام" ? " · يخلص" : " · تخلص") + " الساعة " + C.clock(s.end) + "، باقي " + C.waitText(n.now.left))])); }
+    if (n.now && n.next) out.push(el("p", { class: "dn-l next", text: "الجاي بعده" }));
     if (n.next) { s = n.next.shift; var duty = s.minutes >= 720;
       out.push(el("p", { class: "dn-t", text: C.dayName(n.next.days, s.day) + " عندك " + C.shiftName(s) }), el("p", { class: "dn-s", text: (duty ? "تبدأ" : "يبدأ") + " الساعة " + C.clock(s.start) + (duty && s.minutes === 1440 ? "." : "، لحد " + C.clock(s.end) + (s.overnight ? " من اليوم اللي بعده." : ".")) }), el("p", { class: "dn-w" }, [D.icon("bell", 16), txt(" باقي " + C.waitText(n.next.wait) + " على " + (duty ? "الخفارة" : "الدوام"))])); }
-    else out.push(el("p", { class: "muted", text: "ما كو دوام مسجّل بالأيام الجاية." }));
+    else if (main) out.push(el("p", { class: "muted", text: "ما كو دوام مسجّل بالأيام الجاية." }));
+    if (j.now || j.next) { s = (j.now || j.next).shift; out.push(el("p", { class: "dn-l next", text: s.name }), el("p", { class: "dn-j", text: j.now ? "إنت بيه هسه، يخلص الساعة " + C.clock(s.end) : C.dayName(j.next.days, s.day) + " الساعة " + C.clock(s.start) + "، لحد " + C.clock(s.end) })); }
     return out;
   }
   function nextCard(d, link) {
@@ -41,8 +45,14 @@
   }
   D.dutyHome = function (d) {
     if (!d) return null;
-    if (!d.patterns.length && !d.overrides.length) return el("a", { class: "card duty-next", id: "dutyStart", href: "#/duty" }, [el("span", { class: "dn-i", "aria-hidden": "true" }, [D.icon("briefcase", 22)]), el("div", { class: "dn" }, [el("p", { class: "dn-t", text: "رتّب دوامك أو خفاراتك" }), el("p", { class: "dn-s", text: "مرة وحدة، وبعدها تعرف دوامك الجاي وشكد باقي عليه." })]), D.icon("next", 16)]);
-    return nextCard(d, "#/duty");
+    if (!d.patterns.length && !d.overrides.length && !d.jobs.length) return el("a", { class: "card duty-next", id: "dutyStart", href: "#/duty" }, [el("span", { class: "dn-i", "aria-hidden": "true" }, [D.icon("briefcase", 22)]), el("div", { class: "dn" }, [el("p", { class: "dn-t", text: "رتّب دوامك أو خفاراتك" }), el("p", { class: "dn-s", text: "مرة وحدة، وبعدها تعرف دوامك الجاي وشكد باقي عليه." })]), D.icon("next", 16)]);
+    var today = D.now().ymd, tr = (d.tracks || []).filter(function (t) { return !t.deleted_at && t.next_date && t.status !== "done"; }).sort(function (a, b) { return a.next_date < b.next_date ? -1 : 1; });
+    return el("div", { class: "duty-box" }, [nextCard(d, "#/duty"), tr.length ? el("ul", { class: "card dt-l", id: "dutyTracks" }, tr.map(function (t) { return el("li", null, [el("a", { href: "#/career" }, [D.icon("star", 16), el("span", { class: "grow", text: C.TRACKS[t.kind][1] }), el("b", { text: C.track(t, today).text }), D.icon("next", 14)])]); })) : null]);
+  };
+  /* the small square beside «ناسي» and «عائلتي»: only for people with duty */
+  D.dutyTile = function (d, mt) {
+    if (!d || !C.hasDuty(roles())) return null; var b = C.brief(d, clock()), today = D.now().ymd, near = (d.tracks || []).filter(function (t) { return C.near(t, today); })[0];
+    return mt("duty", "#/duty", "دوامي", "briefcase", b ? [el("div", { class: "mt-v small-v", text: b.v }), el("div", { class: "mt-s", text: near ? C.TRACKS[near.kind][1] + ": " + C.track(near, today).text : b.s })] : [el("div", { class: "mt-v small-v", text: "رتّب دوامك" }), el("div", { class: "mt-s", text: "خفارات أو دوام ثابت" })]);
   };
 
   /* ---------- duty page ---------- */
@@ -95,11 +105,26 @@
         var x = C.day(d, at), host = el("section", { class: "card stack", id: "dutyDay" }), type = x ? x.type : "";
         host.append(el("h2", { class: "h2", text: D.dayTitle(at) + (at === today ? " (اليوم)" : "") }),
           el("p", { class: "dd-s", text: !x ? "ما مسجّل شي بهذا اليوم." : type === "work" ? C.shiftName(x) + " من " + C.clock(x.start) + " لحد " + C.clock(x.end) + (x.overnight ? " من اليوم اللي بعده" : "") + " (" + C.hoursText(x.minutes) + ")" : NAME[type] }));
+        C.jobsOn(d, at).forEach(function (j) { var hit = C.meets(d, at).some(function (m) { return m.id === j.id; });
+          host.append(el("div", { class: "dd-j" }, [el("p", { class: "grow" }, [el("b", { text: j.name }), txt(" من " + C.clock(j.start) + " لحد " + C.clock(j.end)), hit ? el("small", { text: "ينطبق ويا وقت دوامك الأساسي" }) : null]), el("button", { class: "btn quiet sm", type: "button", "data-skip": j.id, text: "ما عندي بهاليوم", onclick: function (e) { e.currentTarget.disabled = true; skip(j.id, true); } })])); });
+        d.jobs.forEach(function (j) { if ((j.off || []).indexOf(at) >= 0) host.append(el("div", { class: "dd-j" }, [el("p", { class: "grow muted", text: C.jobName(j) + ": ما عندك بهاليوم" }), el("button", { class: "btn quiet sm", type: "button", "data-unskip": j.id, text: "رجّعه", onclick: function (e) { e.currentTarget.disabled = true; skip(j.id, false); } })])); });
         if (x && x.note) host.append(el("p", { class: "muted small", text: x.note })); if (x && x.changed) host.append(el("p", { class: "muted small", id: "ddChanged", text: "هذا اليوم معدّل عن نظامك الأساسي." }));
         host.append(U.seg([["work", "دوام"], ["off", "استراحة"], ["leave", "إجازة"]], type, function (k) { put(at, k).then(paint).catch(function (e) { oops()(e); paint(); }); }, "شنو هذا اليوم؟"));
         host.append(el("div", { class: "row-btns" }, [el("button", { class: "btn secondary sm", type: "button", id: "ddEdit", text: "الوقت وملاحظة", onclick: function () { daySheet(x); } }), type === "work" ? el("button", { class: "btn secondary sm", type: "button", id: "ddSwap", text: "بدّل ويا يوم ثاني", onclick: function () { swapSheet(x); } }) : null,
           x && x.changed ? el("button", { class: "btn quiet sm", type: "button", id: "ddReset", text: "رجّعه للأصل", onclick: function () { back(at, null).then(paint).catch(oops()); } }) : null]));
         return host;
+      }
+      function setJobs(l, t) { return saveJobs(l).then(function () { d.jobs = l; if (t) D.toast(t); paint(); }); }
+      function skip(id, off) { setJobs(d.jobs.map(function (j) { if (j.id !== id) return j; var keep = (j.off || []).filter(function (y) { return y !== at && y > C.addD(today, -60); }); return Object.assign({}, j, { off: off ? keep.concat(at) : keep }); })).catch(function (x) { oops()(x); paint(); }); }
+      function jobsCard() {
+        return el("section", { class: "card stack", id: "dutyJobs" }, [el("div", { class: "sec-h" }, [el("h2", { class: "h2", text: "دوام ثاني" }), el("button", { class: "btn secondary sm", type: "button", id: "jobNew", text: "＋ ضيف", onclick: function () { jobSheet(d, null, setJobs); } })]),
+          d.jobs.length ? el("ul", { class: "kls" }, d.jobs.map(function (j) { return el("li", { class: "kl" }, [el("button", { class: "kl-b", type: "button", onclick: function () { jobSheet(d, j, setJobs); } }, [el("span", { class: "t", text: C.jobName(j) }), el("span", { class: "m", text: [6, 0, 1, 2, 3, 4, 5].filter(function (x) { return j.weekdays.indexOf(x) >= 0; }).map(function (x) { return C.DOW[x]; }).join("، ") + " · " + C.clock(j.start_time) + " لحد " + C.clock(j.end_time) })]),
+            el("button", { class: "icbtn", type: "button", "aria-label": "حذف " + C.jobName(j), onclick: function () { var old = d.jobs; setJobs(old.filter(function (x) { return x.id !== j.id; })).then(function () { D.toastUndo("انحذف " + C.jobName(j), function () { return saveJobs(old); }); }).catch(oops("ما انحذف")); } }, [D.icon("trash", 18)])]); })) : el("p", { class: "muted small", text: "إذا عندك شغل ثاني بأيام ثابتة، مثل الجامعة السبت والاثنين، ضيفه هنا ويظهر ويا خفاراتك." })]);
+      }
+      function oddCard() {
+        var o = C.oddDay(d, today); if (!o) return null; var own = C.day(d, o.day);
+        return el("section", { class: "card stack odd", id: "dutyOdd" }, [el("p", { class: "dd-s", text: D.dayTitle(o.day) + " معدّل بإيدك: " + C.line(own) }), el("p", { class: "muted small", text: "نظامك ما بيه دوام بهذا اليوم، واليوم اللي يمّه بيه. إذا باقي من نظام قديم، رجّعه." }),
+          el("div", { class: "row-btns" }, [el("button", { class: "btn primary sm", type: "button", id: "oddBack", text: "رجّعه للنظام", onclick: function () { var s = snap(o.day); back(o.day, null).then(function () { D.toastUndo("رجع للنظام", function () { return put(o.day, s.kind, s.x); }); paint(); }).catch(oops()); } }), el("button", { class: "btn secondary sm", type: "button", id: "oddKeep", text: "لا، عندي دوام", onclick: function () { var s = snap(o.day); put(o.day, "work", Object.assign(s.x, { note: "دوام إضافي" })).then(paint).catch(oops()); } })])]);
       }
       function daySheet(x) {
         var pt = C.patternOn(d.patterns, at), k = x ? x.type : "work", s = el("input", { type: "time", id: "ddStart", class: "num", value: (x && x.start) || C.hm((pt && pt.start_time) || "08:00") }), e = el("input", { type: "time", id: "ddEnd", class: "num", value: (x && x.end) || C.hm((pt && pt.end_time) || "15:00") }), note = el("input", { type: "text", id: "ddNote", maxlength: "200", value: (x && x.note) || "", placeholder: "مثال: بدل زميلي" }), times = el("div", { class: "grid2", hidden: k !== "work" }, [U.field("يبدأ", s, "ddStart"), U.field("يخلص", e, "ddEnd")]), box = el("div"), dlg;
@@ -119,21 +144,21 @@
       }
 
       function paint() {
-        var ym = at.slice(0, 7), days = C.month(d, ym), t = C.totals(days), grid = el("div", { class: "cal-grid", role: "grid", "aria-label": D.monthsAr[+ym.slice(5) - 1] + " " + ym.slice(0, 4) }), pt = C.patternOn(d.patterns, at), y0 = W.scrollY;
-        top.replaceChildren(d.patterns.length || d.overrides.length ? nextCard(d) : el("p", { class: "card muted", text: "اختار نظام دوامك مرة وحدة، والتقويم يترتب وحده. وتكدر تغيّر أي يوم أو أي شهر بدون ما يتأثر الباقي." }));
+        var ym = at.slice(0, 7), days = C.month(d, ym), t = C.totals(days), grid = el("div", { class: "cal-grid", role: "grid", "aria-label": D.monthsAr[+ym.slice(5) - 1] + " " + ym.slice(0, 4) }), pt = C.patternOn(d.patterns, at), y0 = W.scrollY, rv = pt || C.patternOn(d.patterns, C.monthEnd(ym));      // a rota may start after the chosen day
+        top.replaceChildren.apply(top, [d.patterns.length || d.overrides.length || d.jobs.length ? nextCard(d) : el("p", { class: "card muted", text: "اختار نظام دوامك مرة وحدة، والتقويم يترتب وحده. وتكدر تغيّر أي يوم أو أي شهر بدون ما يتأثر الباقي." }), oddCard()].filter(Boolean));
         ["السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة"].forEach(function (x) { grid.appendChild(el("div", { class: "cal-dow", role: "columnheader", text: x })); });
         for (var b = 0; b < (C.dow(ym + "-01") + 1) % 7; b++) grid.appendChild(el("div", { class: "cal-pad", "aria-hidden": "true" }));
         days.forEach(function (x) {
-          var label = x.type === "work" ? C.shiftName(x) + " من " + C.clock(x.start) : NAME[x.type] || "غير محدد";
-          grid.appendChild(el("button", { class: "cal-day dty" + (x.type ? " k-" + COL[x.type] + " t-" + x.type : "") + (x.day === today ? " today" : "") + (x.day === at ? " sel" : ""), type: "button", role: "gridcell", "data-ymd": x.day, "data-type": x.type, "aria-selected": String(x.day === at), "aria-label": D.dayTitle(x.day) + "، " + label + (x.changed ? "، معدّل" : ""), onclick: function () {
+          var jb = C.jobsOn(d, x.day), label = x.type === "work" ? C.shiftName(x) + " من " + C.clock(x.start) : NAME[x.type] || "غير محدد";
+          grid.appendChild(el("button", { class: "cal-day dty" + (x.type ? " k-" + COL[x.type] + " t-" + x.type : "") + (x.day === today ? " today" : "") + (x.day === at ? " sel" : "") + (jb.length ? " has-j" : ""), type: "button", role: "gridcell", "data-ymd": x.day, "data-type": x.type, "aria-selected": String(x.day === at), "aria-label": D.dayTitle(x.day) + "، " + label + jb.map(function (j) { return "، " + j.name; }).join("") + (x.changed ? "، معدّل" : ""), onclick: function () {
             var go = fill ? put(x.day, x.type === "work" ? "off" : "work") : Promise.resolve(); at = x.day; go.catch(oops()).then(function () { paint(); var f = body.querySelector('[data-ymd="' + at + '"]'); if (f) f.focus({ preventScroll: true }); });
           } }, [el("span", { class: "dn num", text: String(+x.day.slice(8)) }), el("span", { class: "dl", "aria-hidden": "true", text: x.type === "work" ? (x.minutes >= 720 ? "خفارة" : "دوام") : x.type === "leave" ? "إجازة" : "" }), x.changed ? el("i", { class: "dx", "aria-hidden": "true" }) : null]));
         });
         function mv(n) { var m = C.shiftM(ym, n), last = C.monthEnd(m); at = m === today.slice(0, 7) ? today : m + at.slice(7) > last ? last : m + at.slice(7); paint(); }
         var cal = el("section", { class: "cal" }, [el("div", { class: "cal-head" }, [el("button", { class: "back", type: "button", "aria-label": "الشهر السابق", onclick: function () { mv(-1); } }, [D.icon("next", 20)]), el("h2", { class: "h2", id: "dutyMonth", "aria-live": "polite", text: D.monthsAr[+ym.slice(5) - 1] + " " + ym.slice(0, 4) }), el("button", { class: "back", type: "button", "aria-label": "الشهر التالي", onclick: function () { mv(1); } }, [D.icon("chev", 20)]), el("button", { class: "btn secondary sm", type: "button", id: "dutyToday", text: "اليوم", onclick: function () { at = today; paint(); } })]), grid,
-          el("p", { class: "dty-sum", id: "dutySum" }, [["work", t.work], ["off", t.off], ["leave", t.leave]].filter(function (x) { return x[1]; }).map(function (x) { return el("span", { class: "kdot k-" + COL[x[0]] }, [el("i", { "aria-hidden": "true" }), txt(NAME[x[0]] + " " + x[1])]); }).concat(t.minutes ? [el("span", { class: "muted small", text: "المجموع " + C.hoursText(t.minutes) })] : [])), el("p", { class: "muted small dty-key", id: "dutyKey" }, [el("i", { "aria-hidden": "true" }), txt("يوم معدّل يدوياً")])]);
+          el("p", { class: "dty-sum", id: "dutySum" }, [["work", t.work], ["off", t.off], ["leave", t.leave]].filter(function (x) { return x[1]; }).map(function (x) { return el("span", { class: "kdot k-" + COL[x[0]] }, [el("i", { "aria-hidden": "true" }), txt(NAME[x[0]] + " " + x[1])]); }).concat(t.minutes ? [el("span", { class: "muted small", text: "المجموع " + C.hoursText(t.minutes) })] : [])), el("p", { class: "muted small dty-key", id: "dutyKey" }, [el("i", { "aria-hidden": "true" }), txt("يوم معدّل يدوياً"), rv && C.exceptions(d.overrides, rv, d.patterns).length ? el("button", { class: "linkbtn", type: "button", id: "dutyReview", text: "راجعهن", onclick: function () { exceptions(rv); } }) : null]), d.jobs.length ? el("p", { class: "muted small dty-key", id: "dutyJobKey" }, [el("i", { class: "j", "aria-hidden": "true" }), txt(d.jobs.map(C.jobName).join("، "))]) : null]);
         var open = pt && pt.mode === "manual"; if (!open) fill = false;
-        body.replaceChildren.apply(body, [cal, open ? el("button", { class: "btn " + (fill ? "primary" : "secondary") + " block", type: "button", id: "dutyFill", "aria-pressed": String(fill), text: fill ? "خلّصت التعبئة" : "عبّي الشهر بسرعة", onclick: function () { fill = !fill; paint(); } }) : null, fill ? el("p", { class: "muted small", text: "اضغط على كل يوم عندك بيه دوام. ضغطة ثانية ترجّعه استراحة." }) : null, dayCard(), rules()].filter(Boolean));
+        body.replaceChildren.apply(body, [cal, open ? el("button", { class: "btn " + (fill ? "primary" : "secondary") + " block", type: "button", id: "dutyFill", "aria-pressed": String(fill), text: fill ? "خلّصت التعبئة" : "عبّي الشهر بسرعة", onclick: function () { fill = !fill; paint(); } }) : null, fill ? el("p", { class: "muted small", text: "اضغط على كل يوم عندك بيه دوام. ضغطة ثانية ترجّعه استراحة." }) : null, dayCard(), jobsCard(), rules()].filter(Boolean));
         W.scrollTo(0, y0);
       }
       function rules() {
@@ -146,6 +171,17 @@
       paint(); return w;
     });
   };
+
+  /* ---------- the other work: fixed week days ---------- */
+  function jobSheet(d, row, save) {
+    var r = row || {}, days = (r.weekdays || []).slice(), box = el("div"), dlg, btn = el("button", { class: "btn primary block", type: "submit", id: "jobSave", text: "حفظ" }), name = el("input", { type: "text", id: "jobName", maxlength: "40", value: r.name || "", placeholder: "مثال: الجامعة" });
+    var s = el("input", { type: "time", id: "jobStart", class: "num", value: r.start_time || "08:00" }), e = el("input", { type: "time", id: "jobEnd", class: "num", value: r.end_time || "14:00" }), from = el("input", { type: "date", id: "jobFrom", value: r.from || D.now().ymd.slice(0, 7) + "-01", "aria-label": "يبدي من" });
+    var chips = el("div", { class: "chips", role: "group", "aria-label": "أيام الدوام الثاني" }, [6, 0, 1, 2, 3, 4, 5].map(function (x) { var b = el("button", { class: "chip", type: "button", "data-dow": String(x), text: C.DOW[x], onclick: function () { var i = days.indexOf(x); if (i >= 0) days.splice(i, 1); else days.push(x); p(); } }); function p() { var on = days.indexOf(x) >= 0; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); } p(); return b; }));
+    dlg = U.sheet(row ? "تعديل الدوام الثاني" : "دوام ثاني", [el("form", { class: "stack", novalidate: true, onsubmit: function (ev) {
+      ev.preventDefault(); var j = Object.assign({ off: [] }, r, { id: r.id || "j" + Date.now().toString(36), name: name.value.trim(), weekdays: days.slice().sort(), start_time: s.value, end_time: e.value, from: from.value }), bad = C.jobValid(j); if (bad) return D.msg(box, bad, true); btn.disabled = true;
+      save(row ? d.jobs.map(function (x) { return x.id === row.id ? j : x; }) : d.jobs.concat(j), "انحفظ").then(function () { dlg.close(); }).catch(function (x) { btn.disabled = false; D.msg(box, D.friendly(x, "ما انحفظ"), true); });
+    } }, [U.field("شنو اسمه؟", name, "jobName"), el("div", null, [el("label", { text: "أيامه كل أسبوع" }), chips]), el("div", { class: "grid2" }, [U.field("يبدأ", s, "jobStart"), U.field("يخلص", e, "jobEnd")]), U.field("يبدي من", from, "jobFrom"), box, btn])]);
+  }
 
   /* ---------- choose or edit a rota ---------- */
   function patternSheet(d, at, done, row) {

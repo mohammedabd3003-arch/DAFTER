@@ -25,7 +25,7 @@
       return Promise.all([D.db.all("expenses", { gte: ["spent_on", pv + "-01"], lt: ["spent_on", nx + "-01"] }), D.db.all("tasks", { gte: ["scheduled_date", ms], lt: ["scheduled_date", nx + "-01"] }), D.db.all("income_transactions"), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.categories(), D.db.all("day_tags").catch(function () { return []; }),
         /* duty is only read and worked out here, never copied. If it cannot be loaded, the calendar opens without its signs */
         Promise.all([D.db.all("work_patterns"), D.db.all("work_overrides", { gte: ["day", ms], lt: ["day", nx + "-01"] })]).catch(function () { return [[], []]; })]).then(function (r) {
-        state.duty = r[7][0].length ? { patterns: r[7][0], overrides: r[7][1] } : null;
+        var jobs = (D.state.setup || {}).jobs || []; state.duty = r[7][0].length || jobs.length ? { patterns: r[7][0], overrides: r[7][0].length ? r[7][1] : [], jobs: jobs } : null;
         var cm = {}; r[5].forEach(function (c) { cm[c.id] = c.name; });
         var sp = D.earn.split(r[0]), d = { expenses: sp.personal, business: sp.business, tasks: r[1].filter(function (t) { return t.status !== "dropped"; }), income: r[2].filter(function (x) { return x.status === "received" && String(x.received_date).slice(0, 7) === m; }), commitments: r[3], payments: r[4], cats: r[5] };
         state.m = m; state.data = d; state.cats = r[5]; state.catMap = cm; state.tags = r[6] || []; index(); return d;
@@ -45,7 +45,7 @@
     function dutyOn() { try { return localStorage.getItem(DUTY_KEY) !== "0"; } catch (e) { return true; } }
     function paintDuty() {
       var on = dutyOn(); if (!state.duty) return dutyHost.replaceChildren();
-      dutyHost.replaceChildren.apply(dutyHost, (on ? [el("div", { class: "cal-key small muted", id: "calDutyKey" }, Object.keys(DUTY).map(function (k) { return el("span", null, [D.icon(DUTY[k][0], 14), document.createTextNode(" " + DUTY[k][1])]); }))] : []).concat([el("button", { class: "btn quiet sm", type: "button", id: "calDuty", text: on ? "إخفاء رموز الدوام" : "إظهار رموز الدوام", onclick: function () { try { localStorage.setItem(DUTY_KEY, on ? "0" : "1"); } catch (e) { return D.toast("جهازك ما يسمح بحفظ الاختيار", true); } paint(); document.getElementById("calDuty").focus({ preventScroll: true }); } })]));
+      dutyHost.replaceChildren.apply(dutyHost, (on ? [el("div", { class: "cal-key small muted", id: "calDutyKey" }, Object.keys(DUTY).map(function (k) { return state.duty.patterns.length ? el("span", null, [el("i", { class: "sw-d d-" + k }), D.icon(DUTY[k][0], 14), document.createTextNode(" " + DUTY[k][1])]) : null; }).concat(state.duty.jobs.length ? [el("span", null, [el("i", { class: "sw-d d-job" }), document.createTextNode(" " + state.duty.jobs.map(D.career.jobName).join("، "))])] : []).filter(Boolean))] : []).concat([el("button", { class: "btn quiet sm", type: "button", id: "calDuty", text: on ? "إخفاء رموز الدوام" : "إظهار رموز الدوام", onclick: function () { try { localStorage.setItem(DUTY_KEY, on ? "0" : "1"); } catch (e) { return D.toast("جهازك ما يسمح بحفظ الاختيار", true); } paint(); document.getElementById("calDuty").focus({ preventScroll: true }); } })]));
     }
     function dayData(y) { return state.byDay[y] || { exp: [], biz: [], tasks: [], inc: [], due: [], tags: [] }; }
 
@@ -82,9 +82,9 @@
       for (var i = 0; i < col(m + "-01"); i++) grid.appendChild(el("div", { class: "cal-pad", "aria-hidden": "true" }));
       for (var k = 1; k <= days; k++) {
         var y = m + "-" + pad(k), b = dayData(y), t = sum(b.exp), lv = t ? (t / max > .66 ? 3 : t / max > .33 ? 2 : 1) : 0;
-        var w = signs ? duty(y) : null, mk = w ? D.career.mark(w) : "";
-        var tg = b.tags || [], lab = dayShort(y) + (mk ? "، " + D.career.line(w) : "") + (tg.length ? "، " + tg.map(function (x) { return "يوم " + DT.info(x).label; }).join(" و") : "") + (t ? (D.moneyHidden() ? "، مصروف مخفي" : "، المصروف " + D.fmt(t) + " دينار") : "") + (b.inc.length ? "، دخل" : "") + (b.tasks.length ? "، " + b.tasks.length + " مهام" : "") + (b.due.length ? "، التزام مستحق" : "") + (b.biz.length ? "، مصروف شغل" : "") + (!t && !b.inc.length && !b.tasks.length && !b.due.length && !b.biz.length ? "، لا حركة" : "");
-        var btn = el("button", { class: "cal-day h" + lv + (y === today ? " today" : "") + (open === y ? " sel" : "") + (tg.length ? " tagged" : ""), type: "button", role: "gridcell", "aria-label": lab, onclick: (function (yy) { return function () { openDay(yy); }; })(y) }, [el("span", { class: "dn num", text: String(k) }), t ? D.mtext((function (v) { return function (f) { var s = f(v); return s === D.fmt(v) ? compact(v) : "•••"; }; })(t), "span", { class: "dt num" }) : null,
+        var w = signs ? duty(y) : null, mk = w ? D.career.mark(w) : "", jb = signs && state.duty ? D.career.jobsOn(state.duty, y) : [];
+        var tg = b.tags || [], lab = dayShort(y) + (mk ? "، " + D.career.line(w) : "") + jb.map(function (j) { return "، " + j.name; }).join("") + (tg.length ? "، " + tg.map(function (x) { return "يوم " + DT.info(x).label; }).join(" و") : "") + (t ? (D.moneyHidden() ? "، مصروف مخفي" : "، المصروف " + D.fmt(t) + " دينار") : "") + (b.inc.length ? "، دخل" : "") + (b.tasks.length ? "، " + b.tasks.length + " مهام" : "") + (b.due.length ? "، التزام مستحق" : "") + (b.biz.length ? "، مصروف شغل" : "") + (!t && !b.inc.length && !b.tasks.length && !b.due.length && !b.biz.length ? "، لا حركة" : "");
+        var btn = el("button", { class: "cal-day h" + lv + (y === today ? " today" : "") + (open === y ? " sel" : "") + (tg.length ? " tagged" : "") + (mk ? " d-" + mk : "") + (jb.length ? " d-job" : ""), type: "button", role: "gridcell", "aria-label": lab, onclick: (function (yy) { return function () { openDay(yy); }; })(y) }, [el("span", { class: "dn num", text: String(k) }), t ? D.mtext((function (v) { return function (f) { var s = f(v); return s === D.fmt(v) ? compact(v) : "•••"; }; })(t), "span", { class: "dt num" }) : null,
           tg.length ? el("span", { class: "dtag k-" + DT.info(tg[0]).color, "aria-hidden": "true" }, [D.icon(DT.info(tg[0]).icon, 11)]) : null,
           mk ? el("span", { class: "dduty", "data-duty": mk, "aria-hidden": "true" }, [D.icon(DUTY[mk][0], 12)]) : null,
           (b.tasks.length || b.inc.length || b.due.length || b.biz.length) ? el("span", { class: "dots", "aria-hidden": "true" }, [b.tasks.length ? el("i", { class: "dot-t" }) : null, b.inc.length ? el("i", { class: "dot-i" }) : null, b.due.length ? el("i", { class: "dot-c" }) : null, b.biz.length ? el("i", { class: "dot-b" }) : null]) : null]);
@@ -134,6 +134,7 @@
       var y = open, b = dayData(y), t = sum(b.exp);
       drawTags(y, b); var w = duty(y);
       ui.duty.replaceChildren.apply(ui.duty, w ? [el("a", { class: "ds-duty", id: "dsDuty", href: "#/duty?d=" + y, onclick: closeSheet }, [D.icon((DUTY[D.career.mark(w)] || ["calendar"])[0], 16), el("span", { class: "grow", text: D.career.line(w) }), D.icon("next", 14)])] : []);
+      if (state.duty) D.career.jobsOn(state.duty, y).forEach(function (j) { ui.duty.appendChild(el("a", { class: "ds-duty job", href: "#/duty?d=" + y, onclick: closeSheet }, [D.icon("briefcase", 16), el("span", { class: "grow", text: j.name + " من " + D.career.clock(j.start) + " لحد " + D.career.clock(j.end) }), D.icon("next", 14)])); });
       ui.total.replaceChildren(el("div", null, [el("span", { class: "label", text: "صرفت بهذا اليوم" }), el("span", { class: "big2" }, [D.mnum(t), document.createTextNode(" د.ع")])]), el("span", { class: "muted small num", text: b.exp.length + " عمليات" }));
       ui.total._total = t;
       var ul = el("ul", { class: "list ds-list" });
