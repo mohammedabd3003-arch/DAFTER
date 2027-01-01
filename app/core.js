@@ -81,7 +81,7 @@
   /* plain-Arabic error text. Never claims a save worked; says what to do. */
   D.friendly = function (x, what) {
     var m = String(x && x.message ? x.message : x || ""), pre = (what || "تعذّر") + ": ";
-    if (typeof navigator !== "undefined" && navigator.onLine === false || /failed to fetch|networkerror|network request failed|load failed|fetch/i.test(m)) return pre + "ما كو اتصال بالإنترنت. تأكد من الشبكة وحاول مرة ثانية. ما انحفظ شي.";
+    if (typeof navigator !== "undefined" && navigator.onLine === false || /failed to fetch|networkerror|network request failed|load failed|fetch/i.test(m)) return pre + "ما كو اتصال بالإنترنت. تأكد من الشبكة وحاول مرة ثانية.";
     if (/jwt|expired|not authenticated|invalid.*token|session/i.test(m)) return pre + "انتهت جلستك. سجّل دخول من جديد.";
     if (/row-level security|permission denied|violates row/i.test(m)) return pre + "ما عندك صلاحية لهذي العملية. إذا تكرر، سجّل خروج ودخول.";
     if (/relation .* does not exist|could not find the table|schema cache/i.test(m)) return pre + "قاعدة البيانات تحتاج تحديث (ملف SQL ما انشغّل بعد).";
@@ -201,7 +201,7 @@
   var mem = { setup: {}, setupDone: null, name: "", occupation: null };
   function memT(t) { return mem[t] || (mem[t] = []); }
   var DB = D.db = {};
-  function ok(r) { if (r.error) throw new Error(r.error.message); return r.data; }
+  function ok(r) { if (r.error) { var e = new Error(r.error.message); e.code = r.error.code || ""; e.status = r.status; throw e; } return r.data; }      // code and status: app/once.js needs them
   DB.all = function (t, o) {
     o = o || {};
     if (!D.LIVE) {
@@ -219,7 +219,13 @@
     if (!D.LIVE) return Promise.resolve(memT(t).filter(function (r) { return r.id === id && !r.deleted_at; })[0] || null);
     return D.sb.from(t).select("*").eq("id", id).is("deleted_at", null).maybeSingle().then(ok);
   };
+  /* the row a form already sent under this id, deleted or not */
+  DB.byClient = function (t, id) {
+    if (!D.LIVE) return Promise.resolve(memT(t).filter(function (r) { return r.client_id === id; })[0] || null);
+    return D.sb.from(t).select("*").eq("client_id", id).maybeSingle().then(ok);
+  };
   DB.insert = function (t, row) {
+    if (!D.LIVE && row.client_id && memT(t).some(function (x) { return x.client_id === row.client_id; })) { var twice = new Error("duplicate key value violates unique constraint \"" + t + "_client_id_uq\""); twice.code = "23505"; twice.status = 409; return Promise.reject(twice); }
     if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" }, commitments: { is_active: true, frequency: "monthly", amount_type: "fixed", kind: "other" }, commitment_payments: { status: "paid" }, planned_expenses: { status: "planned" }, contacts: { circle: "relatives", channel: "call", paused: false }, contact_logs: { kind: "call" }, day_tags: { repeat: "none" }, member_events: { kind: "other", done: false }, career_tracks: { status: "none", remind_days: [90, 30, 7], checklist: [] }, work_patterns: { start_time: "08:00", end_time: "15:00" }, edu_grades: { max_score: 100 }, expenses: { is_business: false }, debts: { direction: "i_owe", kind: "debt", is_closed: false } };
       var r = Object.assign({ id: D.uuid(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), deleted_at: null }, DEF[t] || {}, row); memT(t).push(r); return Promise.resolve(r); }
     return D.sb.from(t).insert(Object.assign({ client_id: D.uuid() }, row)).select().single().then(ok);

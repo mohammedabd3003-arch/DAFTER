@@ -39,7 +39,7 @@
   };
 
   /* write a confirmed draft. Resolves { table, row, label } so callers can undo. */
-  D.smartSave = function (dr) {
+  D.smartSave = function (dr, once) {
     var f = dr.fields, ins, usd = f.usd_amount ? { usd_amount: f.usd_amount, usd_rate: f.usd_rate } : {};
     if (usd.usd_amount && !dr.usdOk) usd = {};      // before 0020: the right dinars, without the two columns
     if (dr.kind === "expense") ins = ["expenses", Object.assign({ amount: f.amount, category_id: f.categoryId || null, description: f.description || null, spent_on: f.date }, usd)];
@@ -48,13 +48,13 @@
     else if (dr.kind === "planned") ins = ["planned_expenses", { name: f.name, kind: f.planKind, target_amount: f.amount, expected_date: f.date || null }];
     else if (dr.kind === "task") ins = ["tasks", { title: f.title, scheduled_date: f.date, scheduled_time: f.time || null }];
     else return Promise.reject(new Error("هذا النوع ما ينحفظ من هنا."));
-    return D.db.insert(ins[0], ins[1]).then(function (row) { return { table: ins[0], row: row }; });
+    return (once || D.once()).insert(ins[0], ins[1]).then(function (row) { return { table: ins[0], row: row }; });
   };
   var DONE = { expense: "انحفظ المصروف", income: "انحفظ الدخل", commitment_payment: "انسجلت الدفعة", planned: "انضاف للمخطط", task: "انضافت المهمة" };
 
   /* instant confirmation card. Asks only for what is missing. onDone() runs after a successful save. */
   D.smartCard = function (dr, ctx, onDone, onCancel) {
-    var card = el("section", { class: "scard", "aria-live": "polite" }), cats = ctx.categories.filter(function (c) { return !D.isCommitCat(c.name); });
+    var once = D.once(), card = el("section", { class: "scard", "aria-live": "polite" }), cats = ctx.categories.filter(function (c) { return !D.isCommitCat(c.name); });
     function head() { return el("div", { class: "scard-h" }, [el("span", { class: "tag ok", text: ({ expense: "مصروف", income: "دخل", commitment_payment: "دفعة التزام", planned: "مخطط", task: "مهمة" })[dr.kind] || "؟" }), el("b", { class: "grow", text: dr.summary })]); }
     function draw() {
       card.textContent = "";
@@ -87,11 +87,11 @@
         if (unitQ && !(f.amount > 0)) return D.msg(host, "اختار المبلغ: " + D.fmt(f.amountChoices[0]) + " لو " + D.fmt(f.amountChoices[1]) + " دينار؟", true);
         if (dr.needs.indexOf("occurrence") >= 0 || dr.needs.indexOf("text") >= 0) return;
         save.disabled = true;
-        D.smartSave(dr).then(function (r) {
+        D.smartSave(dr, once).then(function (r) {
           if (dr.kind === "expense" && askedCat && f.categoryId) D.rememberCat(dr.raw, f.categoryId);
           D.toastUndo(DONE[dr.kind] + (f.amount ? " · " + D.fmt(f.amount) + " د.ع" : ""), function () { return D.db.remove(r.table, r.row.id); });
           onDone && onDone(r);
-        }).catch(function (e) { save.disabled = false; D.msg(host, "ما انحفظ: " + e.message, true); });
+        }).catch(function (e) { save.disabled = false; D.msg(host, D.saveErr(e), true); });
       }
       var blocked = dr.needs.indexOf("occurrence") >= 0;
       var save = el("button", { class: "btn primary", type: "button", text: dr.needs.length && !blocked ? "حفظ" : "تأكيد وحفظ", disabled: blocked ? "disabled" : null, onclick: apply });

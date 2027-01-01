@@ -37,7 +37,7 @@
     b.appendChild(el("div", { class: "qs-h" }, [el("h2", { class: "h2", text: title }), el("button", { class: "back", type: "button", "aria-label": "إغلاق", onclick: function () { dlg.close(); } }, [D.icon("close", 18)])]));
     b.appendChild(body); dlg.appendChild(b); document.body.appendChild(dlg); dlg.addEventListener("close", function () { dlg.remove(); }); dlg.showModal(); return dlg;
   }
-  function err(host, e) { D.msg(host, "ما انحفظ: " + (e && e.message || e), true); }
+  function err(host, e) { D.msg(host, D.saveErr(e), true); }
 
   /* ================= MONEY DASHBOARD (7 separate figures) ================= */
   D.moneyView = function () {
@@ -135,14 +135,14 @@
   function payDialog(i) {
     var c = i.commitment, form = el("div", { class: "stack" }), a = num("pa", "0", i.expected), dt = el("input", { type: "date", id: "pd", value: D.now().ymd, class: "num" }), note = el("input", { type: "text", id: "pn", placeholder: "ملاحظة (اختياري)" });
     [el("p", { class: "muted small", text: c.amount_type === "variable" ? "المبلغ متغير: اكتب المبلغ الفعلي اللي دفعته." : "المبلغ الفعلي ممكن يختلف عن المتوقع (" + D.fmt(i.expected) + ")." }), field("المبلغ الفعلي المدفوع", a, "pa"), field("تاريخ الدفع", dt, "pd"), field("ملاحظة", note, "pn")].forEach(function (n) { form.appendChild(n); });
-    var dlg;
+    var dlg, stale = false, once = D.once();
     form.appendChild(el("div", { class: "row2" }, [el("button", { class: "btn primary", type: "button", text: "تأكيد الدفع", onclick: function () {
       if (badAmt(form, "pa")) return; var v = val("pa"); if (!v) return D.msg(form, "اكتب المبلغ الفعلي.", true);
-      D.db.insert("commitment_payments", { commitment_id: c.id, due_date: i.due_date, status: "paid", actual_amount: v, paid_on: dt.value, note: note.value.trim() || null }).then(function () { dlg.close(); D.toast("تم تسجيل الدفع ✓"); D.render(); }).catch(function (e) { err(form, e); });
+      once.insert("commitment_payments", { commitment_id: c.id, due_date: i.due_date, status: "paid", actual_amount: v, paid_on: dt.value, note: note.value.trim() || null }).then(function () { stale = false; dlg.close(); D.toast("تم تسجيل الدفع ✓"); D.render(); }).catch(function (e) { stale = stale || D.saveStale(e); err(form, e); });
     } }), el("button", { class: "btn quiet", type: "button", text: "تخطّي هذا الشهر", onclick: function () {
-      D.db.insert("commitment_payments", { commitment_id: c.id, due_date: i.due_date, status: "skipped" }).then(function () { dlg.close(); D.render(); }).catch(function (e) { err(form, e); });
+      once.insert("commitment_payments", { commitment_id: c.id, due_date: i.due_date, status: "skipped" }).then(function () { stale = false; dlg.close(); D.render(); }).catch(function (e) { stale = stale || D.saveStale(e); err(form, e); });
     } })]));
-    dlg = dialog(c.name, form); setTimeout(function () { var x = document.getElementById("pa"); if (x) x.focus(); }, 40);
+    dlg = dialog(c.name, form); dlg.addEventListener("close", function () { if (stale) D.render(); }); setTimeout(function () { var x = document.getElementById("pa"); if (x) x.focus(); }, 40);
   }
   D.newCommitmentView = function (p, q) { return D.kidsList().then(function (kids) {
     var own = q.own === "1" && !!q.kid, kid = own || kids.some(function (k) { return k.id === q.kid; }) ? q.kid : "";      // own: «دراستي»

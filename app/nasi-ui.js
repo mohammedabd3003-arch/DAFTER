@@ -270,6 +270,7 @@
             return el("li", { class: "nh " + (l.kind === "postpone" ? "pp" : "") }, [el("span", { class: "nh-ic" }, [D.icon(k.icon, 16)]), el("div", { class: "grow" }, [el("div", { class: "t" }, [el("b", { text: k.label }), el("span", { class: "muted small nh-d", text: D.shortDate(l.logged_on) })]), l.note ? el("div", { class: "nh-note", text: l.note }) : null])]);
           })) : el("p", { class: "muted small", text: "لسه ما سجلت تواصل. اضغط ✓ فوق أول ما تتصل." })]));
       }
+      var newDebt = D.once(), payOnce = {};      // kept here: debts() redraws the forms
       function debts() {
         var mine = d.debts.filter(function (x) { return x.contact_id === c.id && !x.deleted_at; }), sm = N.debtSummary(d.debts, d.pays, c.id);
         var dir = "owed_to_me", amt = D.amount.field(el("input", { type: "text", inputmode: "numeric", class: "num", id: "dAmt", placeholder: "المبلغ", "aria-label": "المبلغ" })), dnote = el("input", { type: "text", maxlength: "120", placeholder: "على شنو؟ (اختياري)", "aria-label": "ملاحظة الدين" }), dbox = el("div");
@@ -277,7 +278,7 @@
         var add = el("details", { class: "nasi-more" }, [el("summary", { text: "+ سجّل دين" }), el("div", { class: "stack" }, [dseg, amt, dnote, dbox, el("button", { class: "btn primary sm", type: "button", id: "dSave", text: "احفظ الدين", onclick: function (e) {
           var v = amt.num(); if (!(v > 0)) { D.msg(dbox, amt.bad() || "اكتب المبلغ", true); return amt.focus(); }
           e.target.disabled = true;
-          D.db.insert("debts", { name: "دين — " + c.name, direction: dir, kind: "debt", principal: v, contact_id: c.id, note: dnote.value.trim() || null, opened_on: d.today }).then(function (r) { d.debts.unshift(r); D.toast("انسجل الدين"); debts(); }).catch(function (x) { e.target.disabled = false; D.msg(dbox, D.friendly(x, "ما انحفظ"), true); });
+          newDebt.insert("debts", { name: "دين — " + c.name, direction: dir, kind: "debt", principal: v, contact_id: c.id, note: dnote.value.trim() || null, opened_on: d.today }).then(function (r) { d.debts.unshift(r); D.toast("انسجل الدين"); debts(); }).catch(function (x) { e.target.disabled = false; D.msg(dbox, D.saveErr(x), true); });
         } })])]);
         var rows = mine.map(function (x) {
           var left = N.debtLeft(x, d.pays), closed = x.is_closed || left <= 0, li = el("li", { class: "row debt" + (closed ? " closed" : "") });
@@ -287,7 +288,8 @@
             closed ? null : el("div", { class: "debt-pay" }, [pay, el("button", { class: "btn secondary sm", type: "button", text: "سدّد", onclick: function (e) {
               var v = pay.num(); if (!(v > 0)) return D.toast(pay.bad() || "اكتب المبلغ", true); if (v > left) return D.toast("أكثر من الباقي (" + D.fmt(left) + ")", true);
               e.target.disabled = true;
-              D.db.insert("debt_payments", { debt_id: x.id, amount: v, paid_on: d.today }).then(function (r) { d.pays.push(r); if (v === left) return D.db.update("debts", x.id, { is_closed: true }).then(function () { x.is_closed = true; D.toast("انسدّ الدين كله 🎉"); }); D.toast("انسجل التسديد"); }).then(debts).catch(function (er) { e.target.disabled = false; D.toast(D.friendly(er, "ما انحفظ"), true); });
+              (payOnce[x.id] = payOnce[x.id] || D.once()).insert("debt_payments", { debt_id: x.id, amount: v, paid_on: d.today }).then(function (r) { d.pays.push(r); if (v === left) return D.db.update("debts", x.id, { is_closed: true }).then(function () { x.is_closed = true; D.toast("انسدّ الدين كله 🎉"); }, function () { D.toast("انسجل التسديد كله"); });      // the payment is saved: never offer it again
+                D.toast("انسجل التسديد"); }).then(debts).catch(function (er) { e.target.disabled = false; D.toast(D.saveErr(er), true); });
             } })])].filter(Boolean));
           return li;
         });

@@ -51,9 +51,10 @@
     var uid = D.user && D.user.id, base = (uid || "preview") + "/" + D.uuid(), paths = [];
     return pages.reduce(function (p, pg, i) {
       return p.then(function () {
-        var path = base + "/p" + (i + 1) + ".jpg";
-        if (!D.LIVE) { PREVIEW_BLOBS[path] = pg.url; paths.push(path); return; }
-        return D.sb.storage.from("receipts").upload(path, pg.blob, { contentType: "image/jpeg", upsert: false }).then(function (r) { if (r.error) throw r.error; paths.push(path); });
+        if (pg.up) { paths.push(pg.path); return; }                                  // a second press does not store the photo twice
+        var again = !!pg.path, path = pg.path = pg.path || base + "/p" + (i + 1) + ".jpg";
+        if (!D.LIVE) { PREVIEW_BLOBS[path] = pg.url; pg.up = true; paths.push(path); return; }
+        return D.sb.storage.from("receipts").upload(path, pg.blob, { contentType: "image/jpeg", upsert: false }).then(function (r) { if (r.error && !(again && /exists|duplicate/i.test(r.error.message || ""))) throw r.error; pg.up = true; paths.push(path); });
       });
     }, Promise.resolve()).then(function () { return paths; });
   }
@@ -84,7 +85,7 @@
 
   /* ---------- page ---------- */
   D.scanPage = function (p, q) {
-    var root = el("div", { class: "page-in scan" }), pages = [], stream = null, state = { cats: [], text: "", rec: null, keepText: false, engine: "" };
+    var root = el("div", { class: "page-in scan" }), pages = [], once = D.once(), stream = null, state = { cats: [], text: "", rec: null, keepText: false, engine: "" };
     function stopCam() { if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; } }
     function cleanup() { pages.forEach(function (pg) { if (!pg.saved) URL.revokeObjectURL(pg.url); }); pages = []; stopCam(); }
     W.addEventListener("hashchange", function once() { W.removeEventListener("hashchange", once); stopCam(); });
@@ -237,8 +238,8 @@
           (pages.length ? uploadPages(pages) : Promise.resolve([])).then(function (paths) {
             var meta = { store: c.store || null, serial: c.serial, subtotal: rec.subtotal, discount: rec.discount, tax: rec.tax, currency: rec.currency, items: rec.items, pages: paths, fileHash: c.fileHash || null, conf: rec.conf, engine: state.engine || (state.manual ? "manual" : null), manual: !!state.manual, duplicateOverride: dup.level === "exact" };
             var row = { amount: c.total, spent_on: c.date, description: c.store || "فاتورة", category_id: f.cat.value || null, receipt_path: paths[0] || null, receipt_hash: c.imageHash || null, receipt_text: keep.checked ? (ta.value || null) : null, receipt_meta: meta };
-            return D.db.insert("expenses", row).then(function (x) { pages.forEach(function (pg) { pg.saved = true; }); stopCam(); D.toast("انحفظت الفاتورة: " + D.fmt(c.total) + " د.ع"); D.go("/money/expenses/" + x.id); });
-          }).catch(function (e) { save.disabled = false; save.textContent = "سجّل المصروف"; D.msg(msgHost, "ما انحفظت: " + (e.message || e), true); });
+            return once.insert("expenses", row).then(function (x) { pages.forEach(function (pg) { pg.saved = true; }); stopCam(); D.toast("انحفظت الفاتورة: " + D.fmt(c.total) + " د.ع"); D.go("/money/expenses/" + x.id); });
+          }).catch(function (e) { save.disabled = false; save.textContent = "سجّل المصروف"; D.msg(msgHost, D.saveErr(e, "ما انحفظت"), true); });
         });
       }
     }

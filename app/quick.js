@@ -8,9 +8,9 @@
   D.quick = function (opts) {
     opts = (opts && !opts.type) ? opts : {};
     var tab = opts.tab || "expense", dlg = el("dialog", { class: "sheet", "aria-label": "إضافة سريعة" }), body = el("div", { class: "qs" });
-    dlg.appendChild(body); document.body.appendChild(dlg); dlg.addEventListener("close", function () { dlg.remove(); });
+    dlg.appendChild(body); document.body.appendChild(dlg); dlg.addEventListener("close", function () { dlg.remove(); if (stale) D.render(); });
     function close() { dlg.close(); }
-    var state = { cat: "", pay: "", date: opts.date || D.now().ymd, kid: opts.member || "", biz: !!opts.business }, SRC = [], KIDS = [], BIZ = false;
+    var state = { cat: "", pay: "", date: opts.date || D.now().ymd, kid: opts.member || "", biz: !!opts.business }, SRC = [], KIDS = [], BIZ = false, stale = false, once = D.once();      // one id for the whole sheet, also after changing the tab
     Promise.all([D.db.categories(), D.db.all("income_sources"), D.kidsList ? D.kidsList() : [], D.bizReady ? D.bizReady() : false]).then(function (r) { SRC = r[1]; KIDS = r[2]; BIZ = r[3]; if (!BIZ) state.biz = false; if (opts.catName) { var oc = r[0].filter(function (c) { return String(c.name).indexOf(opts.catName) >= 0; })[0]; if (oc) state.cat = oc.id; } draw(r[0], r[1]); }).catch(function (x) { body.appendChild(D.errBox(x)); });
 
     var COMMIT = ["الإيجار", "المولد", "الإنترنت", "الهاتف", "الأقساط", "الديون", "التزامات العائلة", "الكهرباء", "الماء"];
@@ -46,6 +46,8 @@
       setTimeout(function () { try { dlg.close(); } catch (e) {} if (go) D.go(go); else D.render(); }, D.reduceMotion() ? 200 : 1000);
     }
 
+    /* the sheet is longer than the screen: bring the message into view */
+    function failed(host, x) { stale = stale || D.saveStale(x); D.msg(host, D.saveErr(x), true); var m = host.querySelector(".msg.err"); if (m) m.scrollIntoView({ block: "nearest" }); }
     function expense(host, cats) {
       var amt = amountBox(opts.amount), note = el("input", { type: "text", placeholder: "مثال: أجرة سيارة", "aria-label": "ملاحظة", value: opts.note || "" }), time = el("input", { type: "time", class: "num", "aria-label": "الوقت" });
       var smart = el("input", { type: "text", placeholder: "أو اكتب بلهجتك: صرفت 15 ألف غداء", autocomplete: "off", "aria-label": "إدخال سريع بالنص" });
@@ -79,8 +81,8 @@
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ المصروف", onclick: function () {
         var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, amt.bad() || "اكتب المبلغ أولاً.", true); } if (!state.date) return D.msg(host, "اختر التاريخ.", true);
         save.disabled = true;
-        D.db.insert("expenses", Object.assign(D.withBiz(D.withKid({ amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null }, state.biz ? "" : state.kid), state.biz), amt.input.usdRow()))
-          .then(function () { success(state.biz ? "تم حفظ مصروف الشغل" : "تم حفظ المصروف", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });
+        once.insert("expenses", Object.assign(D.withBiz(D.withKid({ amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null }, state.biz ? "" : state.kid), state.biz), amt.input.usdRow()))
+          .then(function () { success(state.biz ? "تم حفظ مصروف الشغل" : "تم حفظ المصروف", n); }).catch(function (x) { save.disabled = false; failed(host, x); });
       } });
       var kidBox = KIDS.length ? D.kidPicker(KIDS, state.kid, function (v) { state.kid = v; }) : null; if (kidBox) kidBox.hidden = state.biz;      // a work cost is never a child's cost
       [sf, hint, el("div", { class: "amt-wrap" }, [el("label", { text: "المبلغ" }), amt, amt.usdBox]), BIZ && !opts.member ? D.bizPicker(state.biz, function (v) { state.biz = v; if (kidBox) kidBox.hidden = v; }) : null, el("div", null, [el("label", { text: "التصنيف" }), grid, el("a", { class: "small hint-l", href: "#/money/commitments", onclick: function () { dlg.close(); }, text: "الإيجار والمولدة والأقساط تسجّلها من «الالتزامات»" })]), dr, el("div", { class: "row2" }, [el("div", null, [el("label", { text: "الوقت (اختياري)" }), time]), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note])]), el("div", null, [el("label", { text: "طريقة الدفع (اختياري)" }), pays]), kidBox, save].filter(Boolean).forEach(function (n) { host.appendChild(n); });
@@ -94,8 +96,8 @@
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ الدخل", onclick: function () {
         var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, amt.bad() || "اكتب المبلغ أولاً.", true); }
         save.disabled = true;
-        D.db.insert("income_transactions", Object.assign({ source_id: src.value || null, amount: n, status: "received", received_date: state.date, note: note.value.trim() || null }, amt.input.usdRow()))
-          .then(function () { success("تم حفظ الدخل", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });
+        once.insert("income_transactions", Object.assign({ source_id: src.value || null, amount: n, status: "received", received_date: state.date, note: note.value.trim() || null }, amt.input.usdRow()))
+          .then(function () { success("تم حفظ الدخل", n); }).catch(function (x) { save.disabled = false; failed(host, x); });
       } });
       [el("p", { class: "muted small", text: "سجّل فقط ما استلمته فعلاً." }), el("div", null, [el("label", { text: "المبلغ المستلَم" }), amt, amt.usdBox]), el("div", null, [el("label", { text: "المصدر" }), src]), dateRow(), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note]), save].forEach(function (n) { host.appendChild(n); });
       if (opts.usd) { amt.input.setUsd(opts.usd.v); if (opts.usd.msg) D.msg(host, opts.usd.msg, true); opts.usd = null; }

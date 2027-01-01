@@ -152,13 +152,13 @@
         if (p.alternatives && p.alternatives.length > 1) body.appendChild(el("div", { class: "alt" }, p.alternatives.map(function (v) { return el("button", { class: "btn secondary sm", type: "button", text: D.fmt(v), onclick: function () { amt.value = D.fmt(v); } }); })));
         var cw = el("div", null, [el("label", { for: "qc", text: "التصنيف" }), cat]); cw.hidden = kind.value === "income"; kind.addEventListener("change", function () { cw.hidden = kind.value === "income"; }); body.appendChild(cw);
         body.appendChild(el("div", { class: "row2" }, [el("div", null, [el("label", { for: "qd", text: "الوصف" }), desc]), el("div", null, [el("label", { for: "qt", text: "التاريخ" }), date])]));
-        var sv = el("button", { class: "btn primary", type: "button", text: "حفظ", onclick: function () {
+        var once = D.once(), sv = el("button", { class: "btn primary", type: "button", text: "حفظ", onclick: function () {
           var n = amt.num(); if (!(n > 0)) return D.msg(body, amt.bad() || "اكتب مبلغاً صحيحاً أكبر من صفر.", true); if (!date.value) return D.msg(body, "اختر تاريخاً.", true);
           sv.disabled = true;
           var pr = kind.value === "expense"
-            ? D.db.insert("expenses", { amount: n, category_id: cat.value || null, description: desc.value.trim() || null, spent_on: date.value })
-            : D.db.insert("income_transactions", { amount: n, status: "received", received_date: date.value, note: desc.value.trim() || null });
-          pr.then(function () { D.toast("تم الحفظ ✓"); close(); D.render(); }).catch(function (x) { sv.disabled = false; D.msg(body, "ما انحفظ: " + x.message, true); });
+            ? once.insert("expenses", { amount: n, category_id: cat.value || null, description: desc.value.trim() || null, spent_on: date.value })
+            : once.insert("income_transactions", { amount: n, status: "received", received_date: date.value, note: desc.value.trim() || null });
+          pr.then(function () { D.toast("تم الحفظ ✓"); close(); D.render(); }).catch(function (x) { sv.disabled = false; D.msg(body, D.saveErr(x), true); });
         } });
         body.appendChild(el("div", { class: "row2" }, [sv, el("button", { class: "btn secondary", type: "button", text: "رجوع", onclick: entry })]));
       }).catch(function (x) { D.msg(body, x.message, true); });

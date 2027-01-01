@@ -103,9 +103,9 @@
       var s = sel("rs", [["", "— بدون مصدر —"]].concat(src.map(function (x) { return [x.id, x.name]; })), ""), amt = D.amount.field(el("input", { id: "ra", type: "text", class: "num", inputmode: "numeric", autocomplete: "off" })), date = el("input", { id: "rd", type: "date", class: "num", value: D.now().ymd }), amtBox = D.usd.attach(amt, { date: function () { return date.value; } }), note = el("input", { id: "rn", type: "text" });
       s.addEventListener("change", function () { var x = src.filter(function (y) { return y.id === s.value; })[0]; if (x && x.expected_amount && !amt.value && !amt.isUsd()) amt.value = D.fmt(x.expected_amount); });
       date.addEventListener("change", function () { amt.usdPaint(); });
-      var form = el("form", { class: "stack", onsubmit: function (e) {
+      var once = D.once(), form = el("form", { class: "stack", onsubmit: function (e) {
         e.preventDefault(); var n = amt.num(); if (!(n > 0)) return D.msg(form, amt.bad() || "اكتب مبلغاً صحيحاً.", true); if (!date.value) return D.msg(form, "اختر تاريخ الاستلام.", true);
-        D.db.insert("income_transactions", Object.assign({ source_id: s.value || null, amount: n, status: "received", received_date: date.value, note: note.value.trim() || null }, amt.usdRow())).then(function () { D.toast("تم تسجيل الاستلام ✓"); D.back("/money/income"); }).catch(function (x) { D.msg(form, "ما انحفظ: " + x.message, true); });
+        once.insert("income_transactions", Object.assign({ source_id: s.value || null, amount: n, status: "received", received_date: date.value, note: note.value.trim() || null }, amt.usdRow())).then(function () { D.toast("تم تسجيل الاستلام ✓"); D.back("/money/income"); }).catch(function (x) { D.msg(form, D.saveErr(x), true); });
       } }, [field("المصدر", s, "rs"), field("المبلغ المستلَم", amtBox, "ra"), field("تاريخ الاستلام", date, "rd"), field("ملاحظة", note, "rn"), el("button", { class: "btn primary", type: "submit", text: "تسجيل الاستلام" })]);
       return el("div", { class: "page-in" }, [el("h1", { text: "تسجيل دخل مستلَم" }), el("p", { class: "muted small", text: "فقط ما استلمته فعلاً يُحتسب من رصيدك." }), form]);
     });

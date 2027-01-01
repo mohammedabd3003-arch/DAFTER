@@ -96,7 +96,8 @@
     function refresh() { return load(state.m).then(function () { paint(); }); }
 
     /* ---------- day sheet ---------- */
-    var dlg = null, sheetBody = null, ui = {}, lastSaved = null;
+    var dlg = null, sheetBody = null, ui = {}, lastSaved = null, onces = {};
+    function onceOf(y) { return onces[y] || (onces[y] = D.once()); }      // survives redrawing the day
     function openDay(ymd) {
       open = ymd;
       if (ymd.slice(0, 7) !== state.m) { return load(ymd.slice(0, 7)).then(function () { paint(); buildSheet(); }); }
@@ -214,7 +215,7 @@
 
     /* ---------- always-visible entry form (date locked to the open day) ---------- */
     function form(y) {
-      var f = { cat: "", date: y }, label = y === today ? "سجّل على اليوم" : "سجّل على " + DOW[col(y)];
+      var once = onceOf(y), f = { cat: "", date: y }, label = y === today ? "سجّل على اليوم" : "سجّل على " + DOW[col(y)];
       var smart = el("input", { type: "text", placeholder: "اكتب: بنزين 25 الف ثم Enter", "aria-label": "إدخال ذكي" });
       var amt = el("input", { type: "text", inputmode: "numeric", class: "num amt-sm", placeholder: "المبلغ", "aria-label": "المبلغ" }); D.amount.field(amt); var amtBox = D.usd.attach(amt, { date: function () { return y; } });
       var note = el("input", { type: "text", placeholder: "ملاحظة (اختياري)", "aria-label": "ملاحظة" });
@@ -228,9 +229,9 @@
       function save(amount, catId, desc, usd) {
         if (!(amount > 0)) { amt.focus(); return D.toast("اكتب المبلغ أولاً", true); }
         btn.disabled = true;
-        D.db.insert("expenses", Object.assign({ amount: amount, category_id: catId || null, description: desc || null, spent_on: y }, usd)).then(function (row) {
+        once.insert("expenses", Object.assign({ amount: amount, category_id: catId || null, description: desc || null, spent_on: y }, usd)).then(function (row) {
           lastSaved = row.id; if (lastText && catId && D.rememberCat) D.rememberCat(lastText, catId); lastText = ""; D.toast("انحفظ " + D.fmt(amount) + " د.ع"); reset(); return refresh().then(drawParts);
-        }).catch(function (e) { D.toast("ما انحفظ: " + e.message, true); }).then(function () { btn.disabled = false; });
+        }).catch(function (e) { D.toast(D.saveErr(e), true); }).then(function () { btn.disabled = false; });
       }
       var btn = el("button", { class: "btn primary block", type: "button", text: label, onclick: function () { if (amt.bad()) { amt.focus(); return D.toast(amt.bad(), true); } save(amt.num(), f.cat, note.value.trim(), amt.usdRow()); } });
       function notice(text, actionLabel, fn, href) { ui.notice.replaceChildren(el("div", { class: "scard" }, [el("p", { class: "small", text: text }), el("div", { class: "row2" }, [href ? el("a", { class: "btn secondary sm", href: href, onclick: closeSheet, text: actionLabel }) : el("button", { class: "btn secondary sm", type: "button", text: actionLabel, onclick: fn }), el("button", { class: "btn quiet sm", type: "button", text: "إخفاء", onclick: function () { ui.notice.textContent = ""; } })])])); }
@@ -241,7 +242,7 @@
           if (fl.amountChoices) { amt.value = ""; return ui.notice.replaceChildren(el("div", { class: "scard" }, [D.unitChoice(fl.amountChoices, function (v) { fl.amount = v; dr.needs = dr.needs.filter(function (x) { return x !== "amount_unit"; }); dr.ok = !dr.needs.length; ui.notice.textContent = ""; go(); })])); }
           go();
           function go() {
-          if (dr.kind === "income") { return notice("هذا دخل (" + (fl.usd_amount ? D.usd.iso(fl.usd_amount) + " = " : "") + (fl.amount ? D.fmt(fl.amount) + " د.ع" : "بدون مبلغ") + "). تسجله كدخل مستلَم لـ" + dayTitle(y) + "؟", "سجّله كدخل", function () { if (!fl.amount) return D.toast(dr.usd ? "ماكو سعر دولار جديد. سجّله من «دخل» واكتب السعر." : "اكتب المبلغ بالجملة", true); D.usd.ready().then(function (can) { return D.db.insert("income_transactions", Object.assign({ amount: fl.amount, status: "received", received_date: y, note: fl.description || null }, can && fl.usd_amount ? { usd_amount: fl.usd_amount, usd_rate: fl.usd_rate } : {})); }).then(function () { D.toast("انسجل الدخل"); smart.value = ""; ui.notice.textContent = ""; return refresh().then(drawParts); }); }); }
+          if (dr.kind === "income") { return notice("هذا دخل (" + (fl.usd_amount ? D.usd.iso(fl.usd_amount) + " = " : "") + (fl.amount ? D.fmt(fl.amount) + " د.ع" : "بدون مبلغ") + "). تسجله كدخل مستلَم لـ" + dayTitle(y) + "؟", "سجّله كدخل", function () { if (!fl.amount) return D.toast(dr.usd ? "ماكو سعر دولار جديد. سجّله من «دخل» واكتب السعر." : "اكتب المبلغ بالجملة", true); D.usd.ready().then(function (can) { return once.insert("income_transactions", Object.assign({ amount: fl.amount, status: "received", received_date: y, note: fl.description || null }, can && fl.usd_amount ? { usd_amount: fl.usd_amount, usd_rate: fl.usd_rate } : {})); }).then(function () { D.toast("انسجل الدخل"); smart.value = ""; ui.notice.textContent = ""; return refresh().then(drawParts); }).catch(function (e) { D.toast(D.saveErr(e), true); }); }); }
           if (dr.kind === "commitment_payment" || dr.kind === "commitment_missing") return notice("هذا يخص التزام (" + (fl.name || "التزام") + "). حتى ما ينحسب مرتين، سجّله من صفحة الالتزامات.", "افتح الالتزامات", null, "#/money/commitments");
           if (dr.kind === "task") return notice("هذي تبين مهمة: «" + fl.title + "». تضيفها لهذا اليوم؟", "أضفها كمهمة", function () { D.db.insert("tasks", { title: fl.title, scheduled_date: y, scheduled_time: fl.time || null }).then(function () { D.toast("انضافت المهمة"); smart.value = ""; ui.notice.textContent = ""; return refresh().then(drawParts); }); });
           if (dr.kind === "planned") return notice("هذا مصروف مخطط لوقت ثاني، مو لهذا اليوم. سجّله من «المخطط لها».", "افتح المخطط", null, "#/money/planned");
