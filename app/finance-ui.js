@@ -42,25 +42,26 @@
   /* ================= MONEY DASHBOARD (7 separate figures) ================= */
   D.moneyView = function () {
     var ms = D.monthStart();
-    return load().then(function (d) {
-      var m = F.month(d, ms), w = el("div", { class: "page-in" });
+    return Promise.all([load(), D.db.all("income_sources").catch(function () { return []; })]).then(function (r0) {
+      var d = r0[0], today = D.now().ymd, per = D.cycle.of(d, r0[1], today), m = per.m, pay = per.pay, w = el("div", { class: "page-in" });
       var daysLeft = (function () { var t = D.now().ymd, last = new Date(Date.UTC(+t.slice(0, 4), +t.slice(5, 7), 0)).getUTCDate(); return last - +t.slice(8); })();
       w.appendChild(el("h1", { text: "ماليتي" })); w.appendChild(el("p", { class: "muted", text: "كل رقم بقسمه المستقل. الدخل المتوقع والالتزام غير المدفوع ما ينحسبون مصروف." }));
       var n1 = D.mnum(m.actualRemaining);
       w.appendChild(el("section", { class: "hero" }, [
-        el("div", { class: "hero-top" }, [el("span", { class: "badge-m", text: monthName(ms.slice(0, 7)) }), el("span", { class: "badge-m soft", text: "باقي " + daysLeft + " يوم" }), D.eyeBtn("hero-eye")]),
+        el("div", { class: "hero-top" }, [el("span", { class: "badge-m", text: pay ? "من " + D.shortDate(per.from) : monthName(ms.slice(0, 7)) }), el("span", { class: "badge-m soft", text: !pay ? "باقي " + daysLeft + " يوم" : per.c.state === "late" ? "الراتب ما مسجّل" : "باقي " + D.cycle.days(per.c.days) }), D.eyeBtn("hero-eye")]),
         el("div", { class: "f-label", text: "المتبقي الفعلي" }), el("div", { class: "f-amt" }, [n1, el("small", { text: "د.ع" })]),
         el("div", { class: "hero-bar" }, [bar(m.spentRatio * 100, m.spentRatio >= 1), el("div", { class: "hero-bar-l" }, [el("span", { text: "صرفت " + pct(m.spentRatio * 100) + "% من المستلَم" }), D.mtext(function (f) { return f(m.totalOut) + " من " + f(m.received); }, "span", { class: "num" })])]),
         el("div", { class: "pills" }, [el("div", { class: "pill in" }, [D.icon("down", 16), el("span", null, [el("small", { text: "مستلَم" }), money(m.received)])]), el("div", { class: "pill out" }, [D.icon("up", 16), el("span", null, [el("small", { text: "خرج فعلياً" }), money(m.totalOut)])])])]));
+      w.appendChild(D.cycle.card(d, r0[1], per, today));
       function tile(href, icon, color, title, amount, sub, tone, count) {
         return el("a", { class: "bt k-" + color, href: "#" + href }, [el("span", { class: "cbadge" }, [D.icon(icon, 18)]), el("span", { class: "bt-t", text: title }), count ? el("bdi", { dir: "ltr", class: "bt-n num", text: String(amount) }) : D.mnum(amount, "bt-n " + (tone || "")), typeof sub === "function" ? D.mtext(sub, "span", { class: "bt-s" }) : el("span", { class: "bt-s", text: sub })]);
       }
       var unpaidN = m.commitments.filter(function (i) { return i.status === "due"; }).length;
       w.appendChild(el("div", { class: "bgrid" }, [
         tile("/money/income", "wallet", "sage", "الدخل المستلَم", m.received, m.incomeExpected > 0 ? function (f) { return "متوقَّع " + f(m.incomeExpected) + " (غير محتسب)"; } : "فعلي فقط", "inc"),
-        tile("/money/commitments", "house", "clay", "الالتزامات الشهرية", m.commitExpectedTotal, unpaidN ? function (f) { return unpaidN + " غير مدفوعة · " + f(m.commitUnpaid); } : "كلها مدفوعة أو ما في التزامات"),
+        tile("/money/commitments", "house", "clay", pay ? "التزامات هالفترة" : "الالتزامات الشهرية", m.commitExpectedTotal, unpaidN ? function (f) { return unpaidN + " غير مدفوعة · " + f(m.commitUnpaid); } : "كلها مدفوعة أو ما في التزامات"),
         tile("/money/commitments?f=paid", "check", "sky", "المدفوع فعلياً", m.commitPaid, "من الالتزامات (بالمبلغ الفعلي)"),
-        tile("/money/expenses", "cart", "orange", "المصروفات المتغيرة", m.variable, m.variableCount + " عملية هذا الشهر", "exp"),
+        tile("/money/expenses", "cart", "orange", "المصروفات المتغيرة", m.variable, m.variableCount + (pay ? " عملية بهالفترة" : " عملية هذا الشهر"), "exp"),
         m.business ? tile("/work", "store", "teal", "مصاريف الشغل", m.business, "مفصولة عن الشخصية", "exp") : null,
         tile("/money/planned", "ticket", "lavender", "المصروفات المخطط لها", m.plannedDue, m.plannedPaid > 0 ? function (f) { return "مدفوع منها " + f(m.plannedPaid); } : "غير مخصومة قبل الدفع"),
         tile("/money/budgets", "target", "butter", "الميزانيات", d.budgets.filter(function (b) { return String(b.month).slice(0, 7) === ms.slice(0, 7); }).length, "قارن الصرف بحدّك", "", true)].filter(Boolean)));
@@ -80,11 +81,11 @@
           acc += len; svg.appendChild(c);
         });
         var legend = el("ul", { class: "dn-leg" }, sh.items.map(function (it) { return el("li", null, [el("i", { class: "dn-dot dn-d-" + it.key }), el("span", { class: "grow", text: it.label }), money(it.value), el("span", { class: "muted small", text: " " + it.pct + "%" })]); }));
-        w.appendChild(el("section", { class: "blk dn", id: "spendDonut" }, [el("h2", { class: "h2", text: "توزيع المصروف هذا الشهر" }), el("div", { class: "dn-row" }, [el("div", { class: "dn-wrap" }, [svg, el("div", { class: "dn-c" }, [el("small", { text: "الإجمالي" }), money(sh.total)])]), legend])]));
+        w.appendChild(el("section", { class: "blk dn", id: "spendDonut" }, [el("h2", { class: "h2", text: pay ? "توزيع المصروف من راتبك" : "توزيع المصروف هذا الشهر" }), el("div", { class: "dn-row" }, [el("div", { class: "dn-wrap" }, [svg, el("div", { class: "dn-c" }, [el("small", { text: "الإجمالي" }), money(sh.total)])]), legend])]));
       })();
       var ids = Object.keys(m.byCat).sort(function (x, y) { return m.byCat[y] - m.byCat[x]; });
       var blk = el("section", { class: "blk" }, [el("h2", { class: "h2", text: "وين تروح فلوسك" }), el("p", { class: "muted small", text: "المصروفات المتغيرة فقط" })]);
-      if (!ids.length) blk.appendChild(el("div", { class: "empty", text: "لا مصروفات متغيرة هذا الشهر بعد." }));
+      if (!ids.length) blk.appendChild(el("div", { class: "empty", text: pay ? "لا مصروفات متغيرة بهالفترة بعد." : "لا مصروفات متغيرة هذا الشهر بعد." }));
       else {
         var shown = ids.slice(0, 6), rest = ids.slice(6), restSum = rest.reduce(function (s, id) { return s + m.byCat[id]; }, 0);
         var cells = shown.map(function (id) { return { id: id, n: d.catMap[id] || "بدون تصنيف", v: m.byCat[id] }; });

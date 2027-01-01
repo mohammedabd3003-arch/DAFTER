@@ -109,4 +109,45 @@ eq(F.shares([{ key: "a", value: 0 }]).items.length, 0, "shares empty");
 var sh2 = F.shares([{ key: "a", value: 400012.5 }, { key: "b", value: 505000 }, { key: "c", value: 7 }]);
 eq(sh2.items.reduce(function (a, x) { return a + x.pct; }, 0), 100, "shares 100 with odd amounts");
 eq(sh2.total, 905019.5, "shares total");
+
+// ---- salary to salary
+const src25 = [{ id: "s", kind: "gov_salary", pay_day: 25 }], inc = (date, amount, x) => Object.assign({ source_id: "s", status: "received", received_date: date, amount: amount || 1000000 }, x);
+const cyc = (today, income, payDay, sources) => { const r = F.payCycle({ income, sources: sources || src25, payDay: payDay || 25, today }); return r && [r.from, r.to, r.next, r.days, r.state]; };
+// the example in the request
+const ex = { income: [inc("2027-01-25")], expenses: [{ amount: 200000, spent_on: "2027-01-30" }], commitments: [{ id: "k", name: "قسط", expected_amount: 100000, frequency: "monthly", due_day: 20, start_date: "2027-02-01" }], commitmentPayments: [] };
+let pc = F.payCycle({ income: ex.income, sources: src25, payDay: 25, today: "2027-02-01" }), pm = F.period(ex, pc.from, pc.to);
+eq([pm.received, pm.totalOut, pm.commitUnpaid, pm.actualRemaining, pm.expectedRemaining], [1000000, 200000, 100000, 800000, 700000], "1,000,000 on the 25th: 700,000 left on 1 Feb");
+eq([pc.from, pc.to, pc.next, pc.days, pc.state], ["2027-01-25", "2027-02-24", "2027-02-25", 24, "ok"], "its period");
+eq(F.safeToSpendToday(pm, { today: "2027-02-01", days: pc.days }).perDay, 29166, "a day's share until the next salary");
+eq(F.month(ex, "2027-02-01").received, 0, "the calendar month still starts from zero");
+// early, late, missing
+eq(cyc("2027-02-22", [inc("2027-01-25"), inc("2027-02-20")]), ["2027-02-20", "2027-03-24", "2027-03-25", 31, "ok"], "early salary starts the new period");
+eq(cyc("2027-02-19", [inc("2027-01-25")]), ["2027-01-25", "2027-02-24", "2027-02-25", 6, "ok"], "near payday, not received yet");
+eq(cyc("2027-02-25", [inc("2027-01-25")]), ["2027-01-25", "2027-02-25", "2027-02-25", 0, "late"], "payday, not recorded");
+eq(cyc("2027-02-28", [inc("2027-01-25")]), ["2027-01-25", "2027-02-28", "2027-02-25", 0, "late"], "late: the old period goes on");
+eq(cyc("2027-03-03", [inc("2027-01-25"), inc("2027-03-02")]), ["2027-03-02", "2027-03-24", "2027-03-25", 22, "ok"], "late salary starts on the day it came");
+eq(cyc("2027-02-28", [inc("2027-01-25"), inc("2027-02-25", 1000000, { status: "expected" })])[4], "late", "an expected salary is not counted");
+eq(cyc("2027-02-28", [inc("2027-01-25"), inc("2027-03-01")])[4], "late", "a date still ahead is not counted");
+eq(cyc("2027-04-02", [inc("2027-01-25")]), ["2027-03-25", "2027-04-24", "2027-04-25", 23, "none"], "two salaries not recorded: an old one is not stretched");
+eq(cyc("2027-02-01", []), ["2027-01-25", "2027-02-24", "2027-02-25", 24, "none"], "nothing recorded");
+// short months
+const s31 = [{ id: "s", kind: "gov_salary", pay_day: 31 }];
+eq([F.payDate("2027-02", 31), F.payDate("2028-02", 31), F.payDate("2027-04", 31), F.payDate("2027-04", 30)], ["2027-02-28", "2028-02-29", "2027-04-30", "2027-04-30"], "day 31 in short months");
+eq(cyc("2027-02-10", [inc("2027-01-31")], 31, s31), ["2027-01-31", "2027-02-27", "2027-02-28", 18, "ok"], "31 Jan to 28 Feb");
+eq(cyc("2027-03-10", [inc("2027-02-28")], 31, s31), ["2027-02-28", "2027-03-30", "2027-03-31", 21, "ok"], "28 Feb to 31 Mar");
+eq(cyc("2026-12-30", [inc("2026-12-29")], 1, [{ id: "s", kind: "gov_salary", pay_day: 1 }]), ["2026-12-29", "2027-01-31", "2027-02-01", 33, "ok"], "payday 1, paid before the new year");
+// which income is the salary
+eq(cyc("2027-02-01", [inc("2027-01-20", 50000, { source_id: "gift" }), inc("2027-01-25")])[0], "2027-01-25", "other income does not start a period");
+eq(cyc("2027-02-01", [inc("2027-01-18", 900000, { source_id: "p" }), inc("2027-01-25")], 25, src25.concat([{ id: "p", kind: "private_salary", pay_day: 18 }]))[0], "2027-01-25", "two salaries: the one of the chosen payday");
+eq(cyc("2027-02-01", [inc("2027-01-25", 600000), inc("2027-01-29", 400000)])[0], "2027-01-25", "a salary in two parts starts with the first");
+eq(cyc("2027-02-01", [inc("2027-01-26", 1000000, { source_id: null, note: "راتب" })])[0], "2027-01-26", "written as «راتب» without a source");
+eq(cyc("2027-02-01", [inc("2027-01-28", 20000, { source_id: null })])[4], "none", "small income without a source is not the salary");
+eq(cyc("2027-02-01", [inc("2027-01-20", 20000, { source_id: null }), inc("2027-01-25", 800000, { source_id: null })], 25, [])[0], "2027-01-25", "no source at all: the biggest amount");
+eq([F.payCycle({ income: [], payDay: 0, today: "2027-02-01" }), F.payCycle({ income: [], today: "2027-02-01" })], [null, null], "no payday: no period");
+// every day of four years, every payday: the period always holds today and never turns round
+let bd = 0; for (let t = "2026-01-01"; t < "2030-01-01"; t = F.addD(t, 1)) for (const p of [1, 5, 15, 25, 28, 29, 30, 31]) for (const list of [[], [inc(F.payDate(t.slice(0, 7), p))]]) { const r = F.payCycle({ income: list, sources: [{ id: "s", kind: "gov_salary", pay_day: p }], payDay: p, today: t }); if (!(r.from <= t && r.to >= t && (r.state === "late" ? r.next <= t : r.next > t && r.days >= 1 && r.days <= 41))) { if (!bd++) console.log(t, p, r); } }
+eq(bd, 0, "every day of four years");
+// commitments over two calendar months, once each
+const two = F.commitmentsRange([{ id: "a", expected_amount: 1, frequency: "monthly", due_day: 28 }, { id: "b", expected_amount: 1, frequency: "monthly", due_day: 1 }, { id: "c", expected_amount: 1, frequency: "monthly", due_day: 25 }], [{ commitment_id: "b", due_date: "2027-02-01", status: "paid", actual_amount: 1, paid_on: "2027-02-01" }], "2027-01-25", "2027-02-24").map((i) => i.commitment.id + i.due_date + i.status);
+eq(two, ["c2027-01-25due", "a2027-01-28due", "b2027-02-01paid"], "commitments inside the period only");
 console.log(n + " checks, " + bad + " failed"); process.exit(bad ? 1 : 0);

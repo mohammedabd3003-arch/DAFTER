@@ -19,11 +19,12 @@
   D.isOpen = isOpen;
 
   function load() {
-    var ms = D.monthStart(), from = D.addDays(D.now().ymd, -42); if (from > ms) from = ms;
+    var ms = D.monthStart(), from = D.addDays(D.now().ymd, -42); if (D.cycle.mode() === "pay") from = D.addDays(from, -33); if (from > ms) from = ms;      // a late salary period can be older than a month
     return Promise.all([D.db.all("tasks"), D.db.all("expenses", { gte: ["spent_on", from] }), D.db.all("income_transactions"), D.db.all("income_sources"), D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.all("planned_expenses"), D.db.all("debt_payments").catch(function () { return []; }), D.db.all("savings_goals").catch(function () { return []; }), D.db.all("savings_contributions").catch(function () { return []; }), D.db.all("household_tasks").catch(function () { return []; }), D.db.all("family_members").catch(function () { return []; }), D.db.all("member_subjects").catch(function () { return []; }), D.db.all("contacts").catch(function () { return []; }), D.db.all("contact_logs", { gte: ["logged_on", D.addDays(D.now().ymd, -70)] }).catch(function () { return []; }), D.kidsNear(), D.careerHome(), D.studyHome()]).then(function (r) {
       var cats = {}; r[4].forEach(function (c) { cats[c.id] = c.name; });
       var sp = D.earn.split(r[1]);      // exp: personal only; expAll: everything that left the pocket
-      return { tasks: r[0], exp: sp.personal, biz: sp.business, expAll: r[1], study: r[18], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8], sg: r[9] || [], sc: r[10] || [], ht: r[11] || [], fm: r[12] || [], fs: r[13] || [], contacts: r[14] || [], logs: r[15] || [], fe: r[16] || [], career: r[17] };
+      var per = D.cycle.of({ income: r[2], expenses: r[1], commitments: r[5], commitmentPayments: r[6], planned: r[7], debtPayments: r[8] }, r[3], D.now().ymd);      // the month, or salary to salary
+      return { per: per, tasks: r[0], exp: sp.personal, biz: sp.business, expAll: r[1], study: r[18], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8], sg: r[9] || [], sc: r[10] || [], ht: r[11] || [], fm: r[12] || [], fs: r[13] || [], contacts: r[14] || [], logs: r[15] || [], fe: r[16] || [], career: r[17] };
     });
   }
 
@@ -90,7 +91,7 @@
     var hasInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
     var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: D.tz(), month: "long" }).format(new Date());
     if (!hasInfo) return mt("fin", "#/money", "المالية", "money", [el("div", { class: "mt-v small-v", text: "ابدأ بإضافة دخلك" }), el("div", { class: "mt-s", text: "راتبك ومصاريفك بمكان واحد" })]);
-    var m = D.fin.month({ income: d.inc, expenses: d.expAll, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms);
+    var m = d.per.m;
     var pct = Math.round(m.spentRatio * 100), body = [el("div", { class: "mt-v" }, [money(m.actualRemaining), el("small", { text: " د.ع" })])];
     if (m.received > 0 || m.totalOut > 0) { body.push(bar(pct, "نسبة الصرف")); body.push(el("div", { class: "mt-s", text: "صرفت " + pct + "% من المستلَم" })); }
     else body.push(el("div", { class: "mt-s", text: "سجّل استلام راتبك" }));
@@ -104,11 +105,12 @@
       box.append(el("div", { class: "hh-top" }, [el("span", { class: "hh-l", text: "ماليتك" })]), el("a", { class: "hh-amt small-v", href: "#/money", text: "ابدأ بإضافة دخلك" }), el("div", { class: "hh-foot" }, [el("span", { text: "راتبك ومصاريفك بمكان واحد" })]));
       return box;
     }
-    var m = D.fin.month({ income: d.inc, expenses: d.expAll, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms);
-    box.append(el("div", { class: "hh-top" }, [el("span", { class: "hh-l", text: "المتبقي هذا الشهر" }), eyeBtn("hh-eye")]),
+    var m = d.per.m, cyc = D.cycle.line(d.per); if (cyc) box.setAttribute("aria-label", "المتبقي من راتبك");
+    box.append(el("div", { class: "hh-top" }, [el("span", { class: "hh-l", text: d.per.pay ? "المتبقي من راتبك" : "المتبقي هذا الشهر" }), eyeBtn("hh-eye")]),
       el("a", { class: "hh-amt", href: "#/money", "aria-label": "تفاصيل ماليتي" }, [mnum(m.actualRemaining), el("small", { text: " د.ع" })]),
       el("div", { class: "hh-foot" }, [el("span", { class: "hh-in" }, [D.icon("up", 14), el("span", { text: " الدخل " }), mnum(m.received)]), el("i", { class: "hh-sep", "aria-hidden": "true" }),
         el("span", { class: "hh-out" }, [D.icon("down", 14), el("span", { text: " المصروف " }), mnum(m.totalOut)])]));
+    if (cyc) box.insertBefore(cyc, box.lastChild);
     return box;
   }
   /* today's tasks as a real checklist, with the day ring. Late ones are one quiet link, not a pile. */
@@ -153,9 +155,8 @@
     return mt("fam t-family", f.reviewDue ? "#/family/review" : "#/family", "عائلتي", "users", [el("div", { class: "mt-v small-v", text: head }), el("div", { class: "mt-s", text: f.reviewDue && f.lines.length ? f.lines[0] : f.lines.length > 1 ? "و" + (f.lines.length - 1) + " غيرها" : "افتح عائلتي" })]);
   }
   function tileSafe(d, a) {
-    var m = D.fin.month({ income: d.inc, expenses: d.expAll, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms), day = +d.today.slice(8), ts = 0, ds = {}, tot = 0;
-    d.exp.forEach(function (x) { if (String(x.spent_on).slice(0, 7) === d.ms.slice(0, 7) && x.spent_on < d.today) { ds[x.spent_on] = 1; tot += +x.amount; } if (x.spent_on === d.today) ts += +x.amount; });
-    var r = D.fin.safeToSpendToday(m, { today: d.today, payDay: +a.payDay || 0, todaySpent: ts, avgDaily: day > 1 ? tot / (day - 1) : 0, daysWithSpend: Object.keys(ds).length });
+    var r = D.cycle.safe(d.per, d.exp, d.today);
+    if (r.status === "late") return mt("safe", "#/money/income/receive", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v small-v", text: "سجّل راتبك" }), el("div", { class: "mt-s", text: "موعده وصل" })]);
     if (r.status === "no_income") return mt("safe", "#/money/income/receive", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v small-v", text: "سجّل راتبك" }), el("div", { class: "mt-s", text: "حتى أحسبها لك" })]);
     return mt("safe " + r.status, "#/money", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v" }, [money(Math.max(0, r.perDay)), el("small", { text: " د.ع" })]), el("div", { class: "mt-s", text: r.status === "ok" ? "ماشي زين" : r.status === "caution" ? "انتبه، صرفك اليوم عالي" : "التزاماتك أكبر من المتبقي" })]);
   }
@@ -234,12 +235,10 @@
       return sec("جدولة المهام", ["/daily?f=all", "كل المهام"], [grid], "plan");
     },
     safe: function (d, a) {
-      var m = D.fin.month({ income: d.inc, expenses: d.expAll, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms), day = +d.today.slice(8);
-      var todaySpent = 0, daysSp = {}, tot = 0; d.exp.forEach(function (x) { if (String(x.spent_on).slice(0, 7) === d.ms.slice(0, 7) && x.spent_on < d.today) { daysSp[x.spent_on] = 1; tot += +x.amount; } if (x.spent_on === d.today) todaySpent += +x.amount; });
-      var nd = Object.keys(daysSp).length, avg = day > 1 ? tot / (day - 1) : 0;
-      var r = D.fin.safeToSpendToday(m, { today: d.today, payDay: +a.payDay || 0, todaySpent: todaySpent, avgDaily: avg, daysWithSpend: nd });
+      var r = D.cycle.safe(d.per, d.exp, d.today), todaySpent = r.todaySpent;
       var card = el("section", { class: "safe " + r.status, "aria-label": "تكدر تصرف اليوم" });
-      if (r.status === "no_income") { card.appendChild(el("span", { class: "label", text: "تكدر تصرف اليوم" })); card.appendChild(el("p", { class: "safe-m", text: "ما سجّلت راتبك لهذا الشهر، فما أكدر أحسب." })); card.appendChild(el("a", { class: "btn primary sm", href: "#/money/income/receive", text: "سجّل استلام راتبك" })); return card; }
+      if (r.status === "late") { card.appendChild(el("span", { class: "label", text: "تكدر تصرف اليوم" })); card.appendChild(el("p", { class: "safe-m", text: D.cycle.lateText(d.per.c) + " من تسجّله أحسبلك حصة اليوم." })); card.appendChild(el("a", { class: "btn primary sm", href: "#/money/income/receive", text: "سجّل استلام راتبك" })); return card; }
+      if (r.status === "no_income") { card.appendChild(el("span", { class: "label", text: "تكدر تصرف اليوم" })); card.appendChild(el("p", { class: "safe-m", text: d.per.pay ? "ما سجّلت راتبك لهالفترة، فما أكدر أحسب." : "ما سجّلت راتبك لهذا الشهر، فما أكدر أحسب." })); card.appendChild(el("a", { class: "btn primary sm", href: "#/money/income/receive", text: "سجّل استلام راتبك" })); return card; }
       var big = mnum(Math.max(0, r.perDay), "safe-n");
       var msg = r.status === "negative" ? "التزاماتك ومخططاتك أكبر من المتبقي. قلّل المتغير أو انتظر دخل جاي." : r.status === "caution" ? "انتبه، اليوم صرفت ضعف معدلك." : null;
       card.appendChild(el("div", { class: "safe-h" }, [el("span", { class: "label", text: "تكدر تصرف اليوم" }), el("span", { class: "tag " + (r.status === "ok" ? "ok" : r.status === "caution" ? "wait" : "late"), text: r.status === "ok" ? "ماشي زين" : r.status === "caution" ? "انتبه" : "عجز" })]));
@@ -275,10 +274,10 @@
     finance: function (d, a) {
       var hasIncomeInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
       if (!hasIncomeInfo) return null;
-      var m = D.fin.month({ income: d.inc, expenses: d.expAll, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms), c = { left: m.actualRemaining, received: m.received, spent: m.totalOut, pending: m.incomeExpected }, face = el("section", { class: "face", "aria-label": "ملخص المال هذا الشهر" });
+      var m = d.per.m, c = { left: m.actualRemaining, received: m.received, spent: m.totalOut, pending: m.incomeExpected }, face = el("section", { class: "face", "aria-label": "ملخص المال هذا الشهر" });
       var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: D.tz(), month: "long" }).format(new Date());
       face.appendChild(el("span", { class: "ribbon", "aria-hidden": "true" }));
-      face.appendChild(el("div", { class: "f-top" }, [el("span", { class: "f-label", text: "المتبقي من المستلَم · " + month }), el("span", { class: "f-acts" }, [eyeBtn("hero-eye"), el("a", { class: "f-link", href: "#/money" }, [document.createTextNode("التفاصيل"), D.icon("chev", 16)])])]));
+      face.appendChild(el("div", { class: "f-top" }, [el("span", { class: "f-label", text: d.per.pay ? "المتبقي من راتبك" : "المتبقي من المستلَم · " + month }), el("span", { class: "f-acts" }, [eyeBtn("hero-eye"), el("a", { class: "f-link", href: "#/money" }, [document.createTextNode("التفاصيل"), D.icon("chev", 16)])])]));
       var num = mnum(c.left);
       face.appendChild(el("div", { class: "f-amt" }, [num, el("small", { text: "د.ع" })]));
       if (m.received > 0 || m.totalOut > 0) face.appendChild(el("div", { class: "hero-bar" }, [el("div", { class: "prog" }, [el("div", { style: "width:" + Math.round(m.spentRatio * 100) + "%" })]), el("div", { class: "hero-bar-l" }, [el("span", { text: "صرفت " + Math.round(m.spentRatio * 100) + "% من المستلَم" })])]));
@@ -288,7 +287,8 @@
       if (c.pending > 0) pills.push(el("div", { class: "pill due" }, [D.icon("clock", 16), el("span", null, [el("small", { text: "متوقَّع (غير محتسب)" }), mnum(c.pending)])]));
       face.appendChild(el("div", { class: "pills" }, pills));
       if (c.received === 0 && d.src.length) face.appendChild(el("a", { class: "f-hint", href: "#/money/income/receive", text: "سجّل استلام راتبك حتى يظهر المتبقي بدقة" }));
-      var pd = a.payDay; if (pd >= 1 && pd <= 31 && (has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"))) {
+      var pd = a.payDay; if (d.per.pay) { if (d.per.c.state === "ok") face.appendChild(el("div", { class: "f-foot", text: "باقي " + D.cycle.days(d.per.c.days) + " على الراتب" })); else face.appendChild(el("div", { class: "f-foot", text: d.per.c.state === "late" ? D.cycle.lateText(d.per.c) : "ما مسجّل راتب لهالفترة" })); }
+      else if (pd >= 1 && pd <= 31 && (has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"))) {
         var day = +d.today.slice(8), left = pd >= day ? pd - day : null;
         face.appendChild(el("div", { class: "f-foot", text: left === null ? "راتبك الجاي بالشهر الجاي (يوم " + pd + ")" : left === 0 ? "اليوم موعد راتبك" : "باقي " + left + " يوم على الراتب" }));
       }

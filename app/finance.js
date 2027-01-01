@@ -14,7 +14,7 @@
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function dim(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }       // m = 1..12
   function ymd(y, m, d) { return y + "-" + pad(m) + "-" + pad(d); }
-  function inMonth(d, ms) { return !!d && String(d).slice(0, 7) === ms.slice(0, 7); }
+  function monthEnd(ms) { return ymd(+ms.slice(0, 4), +ms.slice(5, 7), dim(+ms.slice(0, 4), +ms.slice(5, 7))); }
   F.c = c; F.sum = sum;
 
   /* due dates of one commitment inside month ms ("YYYY-MM-01") */
@@ -49,24 +49,37 @@
     return items;
   };
 
+  /* the same list for any period, e.g. salary to salary: due dates from..to, both included */
+  F.commitmentsRange = function (commitments, payments, from, to) {
+    var out = [], ms = from.slice(0, 7) + "-01";
+    while (ms <= to) {
+      out = out.concat(F.commitmentsMonth(commitments, payments, ms).filter(function (i) { return i.due_date >= from && i.due_date <= to; }));
+      var y = +ms.slice(0, 4), m = +ms.slice(5, 7); ms = m === 12 ? ymd(y + 1, 1, 1) : ymd(y, m + 1, 1);
+    }
+    return out;
+  };
+
   /* the whole month, every bucket kept apart.
      d = { income: [...], expenses: [...], commitments: [...], commitmentPayments: [...], planned: [...], debtPayments: [...], budgets: [...] } */
-  F.month = function (d, ms) {
-    var received = sum(d.income.filter(function (x) { return x.status === "received" && inMonth(x.received_date, ms); }), function (x) { return x.amount; });
-    var incomeExpected = sum(d.income.filter(function (x) { return (x.status === "expected" || x.status === "due") && inMonth(x.expected_date, ms); }), function (x) { return x.amount; });
-    var items = F.commitmentsMonth(d.commitments || [], d.commitmentPayments || [], ms);
+  F.month = function (d, ms) { return F.period(d, ms.slice(0, 7) + "-01", monthEnd(ms)); };
+  /* the same figures for any from..to (both included) */
+  F.period = function (d, from, to) {
+    function inP(x) { if (!x) return false; x = String(x).slice(0, 10); return x >= from && x <= to; }
+    var received = sum(d.income.filter(function (x) { return x.status === "received" && inP(x.received_date); }), function (x) { return x.amount; });
+    var incomeExpected = sum(d.income.filter(function (x) { return (x.status === "expected" || x.status === "due") && inP(x.expected_date); }), function (x) { return x.amount; });
+    var items = F.commitmentsRange(d.commitments || [], d.commitmentPayments || [], from, to);
     var commitExpectedTotal = sum(items.filter(function (i) { return i.status !== "skipped"; }), function (i) { return i.expected; });
     var unpaidItems = items.filter(function (i) { return i.status === "due"; });
     var commitUnpaid = sum(unpaidItems, function (i) { return i.expected; });
-    var commitPaid = sum((d.commitmentPayments || []).filter(function (p) { return p.status === "paid" && inMonth(p.paid_on, ms); }), function (p) { return p.actual_amount; });   // cash basis
-    var varRows = (d.expenses || []).filter(function (x) { return inMonth(x.spent_on, ms); });
+    var commitPaid = sum((d.commitmentPayments || []).filter(function (p) { return p.status === "paid" && inP(p.paid_on); }), function (p) { return p.actual_amount; });   // cash basis
+    var varRows = (d.expenses || []).filter(function (x) { return inP(x.spent_on); });
     var business = sum(varRows.filter(function (x) { return x.is_business; }), function (x) { return x.amount; });   // work costs: money that left, but not personal spending
     varRows = varRows.filter(function (x) { return !x.is_business; });
     var variable = sum(varRows, function (x) { return x.amount; });
     var plannedRows = d.planned || [];
-    var plannedPaid = sum(plannedRows.filter(function (p) { return p.status === "paid" && inMonth(p.paid_on, ms); }), function (p) { return p.paid_amount; });
-    var plannedDue = sum(plannedRows.filter(function (p) { return p.status === "planned" && inMonth(p.expected_date, ms); }), function (p) { return p.target_amount; });
-    var debtPaid = sum((d.debtPayments || []).filter(function (p) { return inMonth(p.paid_on, ms); }), function (p) { return p.amount; });
+    var plannedPaid = sum(plannedRows.filter(function (p) { return p.status === "paid" && inP(p.paid_on); }), function (p) { return p.paid_amount; });
+    var plannedDue = sum(plannedRows.filter(function (p) { return p.status === "planned" && inP(p.expected_date); }), function (p) { return p.target_amount; });
+    var debtPaid = sum((d.debtPayments || []).filter(function (p) { return inP(p.paid_on); }), function (p) { return p.amount; });
     var out = (c(commitPaid) + c(variable) + c(business) + c(plannedPaid) + c(debtPaid)) / 100;
     var actualRemaining = (c(received) - c(out)) / 100;
     var expectedRemaining = (c(actualRemaining) - c(commitUnpaid)) / 100;       // after still-unpaid commitments (planned is shown apart)
@@ -92,12 +105,51 @@
   function dow(ymdStr) { return new Date(ymdStr + "T12:00:00Z").getUTCDay(); }   // 0=Sun ... 5=Fri, 6=Sat
   F.addD = addD; F.dow = dow;
 
+  /* "من راتب إلى راتب": which days the current salary covers.
+     o = { income, sources, payDay, today } → { from, to, next, days, state, salary }
+     state: ok   = the salary is received and the next one is still ahead
+            late = the next payday has passed and nothing is recorded: the period goes on, no new salary is assumed
+            none = no salary is recorded for this period at all
+     A salary belongs to the payday it is nearest to: from 10 days early until 11 days before the next payday.
+     Only status=received rows count, so an expected salary never starts a period. */
+  var EARLY = 10, PAY_KINDS = ["gov_salary", "private_salary", "monthly"];
+  F.payDate = function (ym, payDay) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7); return ymd(y, m, Math.min(payDay, dim(y, m))); };   // day 31 = last day of a short month
+  function shiftYm(ym, n) { var t = +ym.slice(0, 4) * 12 + +ym.slice(5, 7) - 1 + n; return Math.floor(t / 12) + "-" + pad(t % 12 + 1); }
+  F.daysFrom = function (a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); };
+  F.payCycle = function (o) {
+    var pd = +o.payDay, today = o.today; if (!(pd >= 1 && pd <= 31)) return null;
+    var src = (o.sources || []).filter(function (s) { return PAY_KINDS.indexOf(s.kind) >= 0; }), main = src.filter(function (s) { return +s.pay_day === pd; }), known = src.length > 0;
+    var ids = (main.length ? main : src).map(function (s) { return s.id; });
+    var rows = (o.income || []).filter(function (x) {
+      if (x.status !== "received" || !x.received_date || String(x.received_date).slice(0, 10) > today) return false;
+      return x.source_id ? ids.indexOf(x.source_id) >= 0 : !known || /راتب|معاش/.test(x.note || "");
+    });
+    function salaryOf(ym) {
+      var a = addD(F.payDate(ym, pd), -EARLY), b = addD(F.payDate(shiftYm(ym, 1), pd), -EARLY - 1);
+      var l = rows.filter(function (x) { var r = String(x.received_date).slice(0, 10); return r >= a && r <= b; });
+      /* a known salary in parts starts with its first part; without a source the biggest amount is the salary, not a small gift */
+      l.sort(function (x, y) { var t = String(x.received_date) < String(y.received_date) ? -1 : String(x.received_date) > String(y.received_date) ? 1 : 0; return known ? t : c(y.amount) - c(x.amount) || t; });
+      return l[0] || null;
+    }
+    /* the payday whose window today is in */
+    var cur = shiftYm(today.slice(0, 7), 1); while (addD(F.payDate(cur, pd), -EARLY) > today) cur = shiftYm(cur, -1);
+    var s = salaryOf(cur), from, next, state = "ok";
+    if (s) { from = String(s.received_date).slice(0, 10); next = F.payDate(shiftYm(cur, 1), pd); }
+    else {
+      s = salaryOf(shiftYm(cur, -1)); next = F.payDate(cur, pd);
+      if (s) { from = String(s.received_date).slice(0, 10); if (next <= today) state = "late"; }
+      else { state = "none"; if (next <= today) { from = next; next = F.payDate(shiftYm(cur, 1), pd); } else from = F.payDate(shiftYm(cur, -1), pd); }
+    }
+    return { from: from, to: state === "late" ? today : addD(next, -1), next: next, days: state === "late" ? 0 : F.daysFrom(today, next), lateBy: state === "late" ? F.daysFrom(next, today) : 0, state: state, salary: s };
+  };
+
   /* "تكدر تصرف اليوم": (expected remaining − planned-but-unpaid this month) / days left.
      Days left: until next payday if payDay is known (today counts), otherwise until month end (today counts).
-     m = F.month(...) result; opts = { today, payDay, todaySpent, avgDaily, daysWithSpend } */
+     opts.days (from payCycle) replaces both. m = F.month(...) result; opts = { today, payDay, days, todaySpent, avgDaily, daysWithSpend } */
   F.safeToSpendToday = function (m, opts) {
     var today = opts.today, y = +today.slice(0, 4), mo = +today.slice(5, 7), day = +today.slice(8), last = dim(y, mo), days;
-    if (opts.payDay >= 1 && opts.payDay <= 31) {
+    if (opts.days >= 1) days = opts.days;
+    else if (opts.payDay >= 1 && opts.payDay <= 31) {
       var pd = Math.min(opts.payDay, last);
       days = pd > day ? pd - day : last - day + Math.min(opts.payDay, dim(mo === 12 ? y + 1 : y, mo === 12 ? 1 : mo + 1));
     } else days = last - day + 1;
