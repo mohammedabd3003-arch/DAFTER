@@ -8,7 +8,7 @@ import http from "http"; import fs from "fs"; import path from "path"; import { 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), PORT = +process.env.PORT || 4173;
 const SKIP = ["config", "auth", "push", "receipt", "scan"];
 const TYPE = { ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".webp": "image/webp", ".png": "image/png" };
-const ABOUT = "نسخة تجريبية من تطبيق نرتّبها لتنظيم اليوم والمصاريف والعائلة، ببيانات وهمية. تجرّب بيها ملفات الأبناء والتقويم العائلي والمصاريف والمهام، وما تكتبه يبقى بنفس المتصفح. واجهة عربية بالأخضر والذهبي. Arabic family organizer, planner and budget app demo.";
+const ABOUT = "نسخة تجريبية من تطبيق نرتّبها لتنظيم اليوم والمصاريف والعائلة، ببيانات وهمية. تجرّب بيها الدوام والخفارات والعلاوات وملفات الأبناء والتقويم العائلي والمصاريف والمهام، وما تكتبه يبقى بنفس المتصفح. واجهة عربية بالأخضر والذهبي. Arabic family organizer, planner and budget app demo.";
 const read = (p) => fs.readFileSync(path.join(ROOT, p));
 
 /* every file of the copy: served path -> contents */
@@ -19,7 +19,7 @@ function copy() {
   for (const r of [/<link rel="manifest"[^>]*>\s*/, /<link rel="apple-touch-icon"[^>]*>\s*/, /<meta name="apple-mobile-web-app-capable"[^>]*>\s*/, /<meta name="mobile-web-app-capable"[^>]*>\s*/]) swap(r, "");      // not installable, so it is never mistaken for the real app
   for (const f of SKIP) swap(new RegExp(`\\s*<script src="app/${f}\\.js"></script>`), "");
   swap(/<script src="app\/main\.js"><\/script>/, '<script src="trial-page.js"></script>\n<script src="app/main.js"></script>');
-  const out = new Map([["index.html", Buffer.from(html)], ["trial-page.js", read("tools/trial-page.js")], ["data/edu-iq.json", read("data/edu-iq.json")]]), text = (p) => /\.(html|js|css|json|svg)$/.test(p);
+  const out = new Map([["index.html", Buffer.from(html)], ["trial-page.js", read("tools/trial-page.js")], ["data/edu-iq.json", read("data/edu-iq.json")], ["data/iq-gov.json", read("data/iq-gov.json")]]), text = (p) => /\.(html|js|css|json|svg)$/.test(p);
   for (const m of html.matchAll(/(?:src|href)="((?:app|src|public)\/[^"]+)"/g)) out.set(m[1], read(m[1]));
   for (const [p, b] of [...out]) if (/\.(js|css)$/.test(p)) for (const m of b.toString("utf8").matchAll(/public\/brand\/[\w.-]+\.(?:svg|webp|png)/g)) out.set(m[0], read(m[0]));
   const real = [...read("app/config.js").toString("utf8").matchAll(/"([^"]{12,})"/g)].map((m) => m[1].replace(/^https?:\/\//, ""));

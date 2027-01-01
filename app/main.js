@@ -21,6 +21,8 @@
   R("/family/calendar", { title: "تقويم العائلة", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p, q) { return D.familyCalendarView(p, q); } });
   R("/family/money", { title: "مصاريف الأولاد", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p, q) { return D.familyMoneyView(p, q); } });
   R("/family/member/:id", { title: "ملف", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p) { return D.familyMemberView(p); } });
+  R("/career", { title: "مسيرتي الوظيفية", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.careerView(); } });
+  R("/duty", { title: "دوامي", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function (p, q) { return D.dutyView(p, q); } });
   R("/nasi", { title: "ناسي وأهلي", nav: "nasi", view: function (p, q) { return D.nasiView(p, q); } });
   R("/nasi/new", { title: "شخص جديد", nav: "nasi", parent: "/nasi", parentTitle: "ناسي وأهلي", view: function (p, q) { return D.nasiNewView(p, q); } });
   R("/nasi/:id", { title: "الشخص", nav: "nasi", parent: "/nasi", parentTitle: "ناسي وأهلي", view: function (p) { return D.nasiPersonView(p); } });

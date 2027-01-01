@@ -82,4 +82,8 @@ ok(M.buildDigest("evening", Object.assign({}, base, { tasks: [{ title: "x", sche
 ok(M.buildDigest("evening", base, today) === null, "no tasks → silent");
 const many12 = Object.assign({}, base, { tasks: Array.from({ length: 12 }, (_, i) => ({ title: "m" + i, scheduled_date: today, status: "todo" })) });
 ev = M.buildDigest("evening", many12, today); ok(ev && /عندك 12 مهمة/.test(ev.title) && /و9 غيرها/.test(ev.body), "12 tasks wording + overflow line: " + (ev && ev.title));
+// raises and promotions: on the chosen days only, never an amount
+const car = (next, o) => M.buildDigest("morning", Object.assign({}, base, { career: [Object.assign({ kind: "raise", next_date: next, remind_days: [90, 30, 7], status: "papers" }, o)] }), today);
+ok(/💼 موعد العلاوة بعد 30 يوم$/.test((car("2027-01-09") || {}).body), "raise 30 days"); ok(/بعد 90 يوم/.test((car("2027-03-10") || {}).body) && /بعد 7 أيام/.test((car("2026-12-17") || {}).body) && /الترفيع اليوم/.test((car(today, { kind: "promotion" }) || {}).body), "90, 7 and the day itself");
+ok(!car("2027-01-08") && !car("2026-12-09") && !car("2027-01-09", { status: "done" }) && !car("2027-01-09", { deleted_at: "x" }) && !car("2027-01-09", { remind_days: [] }) && !car(null), "silent on every other day, after it, when done, removed or not wanted");
 console.log(n - f + "/" + n + " digest checks passed"); process.exit(f ? 1 : 0);

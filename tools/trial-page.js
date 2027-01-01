@@ -2,7 +2,7 @@
    An invented family, no account, no sign-in, no database. What is typed stays in this browser until «من جديد» is pressed. */
 (function (W) {
   "use strict";
-  var D = W.Dafter, DB = D.db, el = D.el, KEY = "nratbha-trial-1", used = {}, timer = 0, loadSetup = DB.loadSetup;
+  var D = W.Dafter, DB = D.db, el = D.el, KEY = "nratbha-trial-2", used = {}, timer = 0, loadSetup = DB.loadSetup;
   if (D.LIVE) throw new Error("The trial copy must never have database keys.");
 
   /* ---------- the invented family ---------- */
@@ -23,6 +23,10 @@
     await I("commitments", { name: "أجور النقل - علي", kind: "family", expected_amount: 60000, frequency: "monthly", interval: 1, due_day: +a(3).slice(8), member_id: s.id, is_active: true });
     for (const x of [[25000, "كتب وقرطاسية", 0, "الدراسة", s], [90000, "حليب وحفاظات", 0, "التزامات العائلة", b], [40000, "بنزين", 0, "البنزين"], [120000, "ملابس", -35, "الملابس", z], [35000, "علاج", -33, "العلاج", b]]) await I("expenses", { amount: x[0], description: x[1], spent_on: a(x[2]), category_id: cat(x[3]), member_id: x[4] ? x[4].id : null });
     await I("contacts", { name: "خالي أبو زيد", relation: "خالي", circle: "relatives", every_days: 7, last_contact_on: a(-12) }); await I("contacts", { name: "حيدر", relation: "صديق", circle: "friends", every_days: 30, last_contact_on: a(-2), birthday: "1995" + t.slice(4) }); await I("contacts", { name: "أم نور", relation: "خالتي", circle: "relatives", every_days: null, last_contact_on: a(-80) });
+    await I("work_patterns", { preset: "h24", mode: "cycle", work_days: 1, rest_days: 3, anchor: a(1), start_time: "08:00", end_time: "08:00", valid_from: a(-70), valid_to: null }); await I("work_overrides", { day: a(9), kind: "leave", note: "اعتيادية" });
+    await I("career_profile", { details: { body: "وزارة الصحة", gov: "بغداد", dept: "دائرة وهمية", title: "ملاحظ", cert: "بكالوريوس", hired: born(11, 100), grade: "7", step: "3", nominal: 400000, received: 1100000 } });
+    await I("career_tracks", { kind: "raise", last_date: a(-337), next_date: a(28), remind_days: [90, 30, 7], status: "papers", checklist: [{ t: "تأييد الخدمة", d: true }, { t: "آخر أمر علاوة", d: false }, { t: "المستمسكات المطلوبة", d: false }] }); await I("career_tracks", { kind: "promotion", last_date: a(-1100), next_date: a(360) });
+    await I("career_records", { kind: "thanks", title: "كتاب شكر وتقدير", on_date: a(-200) }); await I("career_records", { kind: "leave", title: "إجازة", on_date: a(-60), to_date: a(-56) });
     await I("tasks", { title: "أجدّد اشتراك الإنترنت", scheduled_date: t, priority: 1 }); await I("tasks", { title: "اجتماع القسم", category: "work", scheduled_date: a(1), scheduled_time: "09:00" });
   }
 

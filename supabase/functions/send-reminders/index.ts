@@ -73,6 +73,11 @@ function buildDigest(kind, d, today) {
   (d.planned || []).filter(function (p) { return !p.deleted_at && p.status === "planned" && names[p.member_id] && soonRow(p.expected_date); })
     .sort(function (a, b) { return a.expected_date < b.expected_date ? -1 : 1; }).slice(0, 2)
     .forEach(function (p) { lines.push("💳 " + p.name + whose(p) + " " + when(diff(String(p.expected_date).slice(0, 10), today))); });
+  // raise and promotion: only on the days the person chose, and on the day itself. Dates were typed by the person; no salary is read
+  (d.career || []).filter(function (c) { return !c.deleted_at && c.status !== "done" && c.next_date; }).forEach(function (c) {
+    var n = diff(String(c.next_date).slice(0, 10), today);
+    if (n === 0 || (n > 0 && (c.remind_days || []).indexOf(n) >= 0)) lines.push("💼 موعد " + (c.kind === "promotion" ? "الترفيع" : "العلاوة") + " " + (n <= 10 ? when(n) : "بعد " + n + " يوم"));
+  });
   // «ناسي وأهلي» (a separate section): only on the day itself
   (d.contacts || []).filter(function (c) { return !c.deleted_at && !c.paused; }).forEach(function (c) {
     function isToday(on) { if (!on) return false; var md = String(on).slice(5, 10); return md === today.slice(5) || (md === "02-29" && today.slice(5) === "02-28" && addD(today, 1).slice(5) === "03-01"); }
@@ -134,8 +139,8 @@ Deno.serve(async (req) => {
       const q = (t: string, cols: string) => sb.from(t).select(cols).eq("user_id", uid).is("deleted_at", null);
       // the last three need migration 0017; before it they simply come back empty
       const linked = sb.from("planned_expenses").select("id,member_id,name,expected_date,status,deleted_at").eq("user_id", uid).eq("status", "planned").not("member_id", "is", null).is("deleted_at", null);
-      const [ht, sj, fm, tk, up, ev, pl, ct] = await Promise.all([q("household_tasks", "*"), q("member_subjects", "*"), q("family_members", "id,name"), q("tasks", "id,title,scheduled_date,scheduled_time,priority,status,deleted_at"), sb.from("user_preferences").select("setup").eq("user_id", uid).maybeSingle(), q("member_events", "id,member_id,subject_id,kind,title,event_date,event_time,done,deleted_at").gte("event_date", today).lte("event_date", addD(today, 3)), linked, q("contacts", "id,name,birthday,occasion,occasion_on,paused,deleted_at")]);
-      payload = buildDigest(kind, { household: ht.data, subjects: sj.data, members: fm.data, tasks: tk.data, events: ev.data, planned: pl.data, contacts: ct.data, setup: up.data?.setup }, today);
+      const [ht, sj, fm, tk, up, ev, pl, ct, cr] = await Promise.all([q("household_tasks", "*"), q("member_subjects", "*"), q("family_members", "id,name"), q("tasks", "id,title,scheduled_date,scheduled_time,priority,status,deleted_at"), sb.from("user_preferences").select("setup").eq("user_id", uid).maybeSingle(), q("member_events", "id,member_id,subject_id,kind,title,event_date,event_time,done,deleted_at").gte("event_date", today).lte("event_date", addD(today, 3)), linked, q("contacts", "id,name,birthday,occasion,occasion_on,paused,deleted_at"), q("career_tracks", "id,kind,next_date,remind_days,status,deleted_at")]);      // the last one needs 0018
+      payload = buildDigest(kind, { household: ht.data, subjects: sj.data, members: fm.data, tasks: tk.data, events: ev.data, planned: pl.data, contacts: ct.data, career: cr.data, setup: up.data?.setup }, today);
     }
     if (!payload) { out.skipped++; continue; }
     if (dry) { out.preview.push(payload); continue; }

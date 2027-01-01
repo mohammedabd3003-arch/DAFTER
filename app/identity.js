@@ -63,6 +63,7 @@
       var sal = got.some(function (x) { return x.received_date.slice(0, 7) === month && (!earner || isPay(x)); });
       out.push({ k: "salary", icon: "wallet", t: any(["gov_employee", "private_employee", "medical"]) ? "راتبي" : "راتب التقاعد", ok: sal, sub: sal ? "مسجّل استلامه هالشهر" : "بعده ما مسجّل هالشهر", href: sal ? "/money/income" : "/money/income/receive", btn: sal ? "شوفه" : "سجّله" });
     }
+    if (has(r, "gov_employee") && d.career) out.push({ k: "career", icon: "briefcase", t: "مسيرتي الوظيفية", sub: (D || W.Dafter).career.homeLine(d.career.tracks, d.today), href: "/career", btn: "افتح" });
     if (earner) {
       var td = 0, mo = 0; got.forEach(function (x) { if (isPay(x)) return; if (x.received_date === d.today) td += +x.amount; if (x.received_date.slice(0, 7) === month) mo += +x.amount; });
       out.push({ k: "earn", icon: "store", t: "رزق اليوم", today: td, month: mo, href: "/money/income/receive", btn: "سجّل" });

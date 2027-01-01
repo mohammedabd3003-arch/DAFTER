@@ -15,7 +15,7 @@ const db = await make("0017"); await db.exec(`insert into auth.users(id) values(
 const chk = async () => Object.fromEntries((await db.read("check_readonly.sql")).map((r) => [r["البند"], r["الحالة"]])); let c = await chk(); ok("check: 0016 done, 0017 not", c["0016"].startsWith("✅") && c["0017"].startsWith("❌"), c);
 const tabs = await tabsOf(db), f0 = await finger(db, tabs), pol = "select json_agg(p order by p::text)::text p from (select tablename,policyname,roles::text,cmd,qual,with_check from pg_policies where tablename <> all(array['member_events','edu_schedule','edu_grades','member_measures','member_photos'])) p", l0 = (await db.q(pol))[0].p;
 await db.exec(F); ok("existing rows identical", (await finger(db, tabs)) === f0); await db.exec(F); ok("safe to run twice", (await finger(db, tabs)) === f0 && (await db.q(pol))[0].p === l0);
-c = await chk(); ok("check: everything done", Object.entries(c).filter(([k]) => /^\d/.test(k)).every(([, v]) => v.startsWith("✅")), c); ok("check: security rows clean", ["أمان 1", "أمان 3", "أمان 4"].every((k) => c[k].startsWith("✅")) && c["أمان 2"] === "fx_sources", c);
+c = await chk(); ok("check: everything done", Object.entries(c).filter(([k]) => /^\d/.test(k) && k <= "0017").every(([, v]) => v.startsWith("✅")), c); ok("check: security rows clean", ["أمان 1", "أمان 3", "أمان 4"].every((k) => c[k].startsWith("✅")) && c["أمان 2"] === "fx_sources", c);
 
 /* 3. owner */
 await db.as("authenticated", A); const kid = (await db.q("select id from family_members limit 1"))[0].id, cat = (await db.q("select id from expense_categories limit 1"))[0].id, sj = await one(db, `insert into member_subjects(member_id,name) values('${kid}','رياضيات')`);

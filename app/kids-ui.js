@@ -68,6 +68,7 @@
   }
   function pick(items, cur, set, label) { var s = seg(items, cur, set, label, items.length > 3); s._clear = true; return s; }
   function fold(id, title, note, kids, open) { var d = el("details", { class: "card fold", id: id }, [el("summary", null, [el("h2", { class: "h2", text: title }), note ? el("span", { class: "fold-n", text: note }) : null])].concat(kids)); if (open) d.open = true; return d; }
+  D.ui = { field: field, sel: sel, sheet: sheet, seg: seg, fold: fold, soft: soft };      // shared with app/career-ui.js
   function nameOf(list, id) { return (list.filter(function (m) { return m.id === id; })[0] || {}).name || ""; }
 
   /* one line of the family calendar. Money can be confirmed from here, in the same money record */
