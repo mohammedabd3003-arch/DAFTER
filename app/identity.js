@@ -40,7 +40,7 @@
     if (setup.identity_at) {
       var up = []; (a.focus || []).forEach(function (f) { up = up.concat(FOCUS_SEC[f] || []); }); (a.roles || []).forEach(function (r) { up = up.concat(ROLE_SEC[r] || []); });
       up = up.filter(function (x, i) { return up.indexOf(x) === i && ids.indexOf(x) >= 0; });
-      var top = ["tiles", "mine"].filter(function (x) { return ids.indexOf(x) >= 0; });
+      var top = ["tiles", "now", "mine"].filter(function (x) { return ids.indexOf(x) >= 0; });
       order = top.concat(up, ids.filter(function (x) { return top.indexOf(x) < 0 && up.indexOf(x) < 0; }));
       hidden = hidden.filter(function (x) { return up.indexOf(x) < 0; });
     }

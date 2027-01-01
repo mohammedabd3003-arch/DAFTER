@@ -24,8 +24,9 @@
     ["six", "6 أيام بالأسبوع", { mode: "week", weekdays: SAT_THU, start_time: "08:00", end_time: "14:00" }],
     ["one_one", "يوم دوام ويوم استراحة", { mode: "cycle", work_days: 1, rest_days: 1, start_time: "08:00", end_time: "15:00" }],
     ["one_two", "يوم دوام ويومين استراحة", { mode: "cycle", work_days: 1, rest_days: 2, start_time: "08:00", end_time: "15:00" }],
+    ["one_three", "يوم دوام و3 أيام استراحة", { mode: "cycle", work_days: 1, rest_days: 3, start_time: "08:00", end_time: "15:00" }],
     ["h12", "خفارات 12 ساعة", { mode: "cycle", work_days: 1, rest_days: 1, start_time: "08:00", end_time: "20:00" }],
-    ["h24", "خفارات 24 ساعة", { mode: "cycle", work_days: 1, rest_days: 3, start_time: "08:00", end_time: "08:00" }],
+    ["h24", "خفارات 24 ساعة (يوم و3 راحة)", { mode: "cycle", work_days: 1, rest_days: 3, start_time: "08:00", end_time: "08:00" }],
     ["manual", "جدول يتغيّر كل شهر", { mode: "manual", start_time: "08:00", end_time: "15:00" }],
     ["custom", "نظام مخصص", { mode: "cycle", work_days: 2, rest_days: 2, start_time: "08:00", end_time: "15:00" }]
   ];
@@ -57,6 +58,15 @@
     if (!type) return null; var s = hm((o && o.start_time) || (p && p.start_time) || "08:00"), e = hm((o && o.end_time) || (p && p.end_time) || "15:00"), r = { day: ymd, type: type, changed: !!o, note: (o && o.note) || "", row: o || null };
     if (type === "work") { r.start = s; r.end = e; r.minutes = C.minutes(s, e); r.overnight = C.overnight(s, e); }
     return r;
+  };
+  /* the small sign a day gets on other calendars: shift (12 hours or more), work, leave, or nothing for a rest day */
+  C.mark = function (x) { return !x ? "" : x.type === "leave" ? "leave" : x.type === "work" ? (x.minutes >= 720 ? "shift" : "work") : ""; };
+  C.line = function (x) { return !x ? "" : x.type === "leave" ? "إجازة" : x.type === "off" ? "استراحة" : (x.minutes >= 720 ? "خفارة" : "دوام") + " من " + C.clock(x.start) + " لحد " + C.clock(x.end); };
+  /* days changed by hand that a rota just saved (p) meets: from the first of the month it starts in, even before its first day, to its end.
+     Days of a month filled by hand are left out: there the days themselves are the rota, not changes to one */
+  C.exceptions = function (overrides, p, patterns) {
+    var from = p.valid_from.slice(0, 7) + "-01";
+    return (overrides || []).filter(function (o) { if (o.deleted_at || o.day < from || (p.valid_to && o.day > p.valid_to)) return false; var pt = C.patternOn(patterns, o.day); return !(pt && pt.mode === "manual"); }).sort(function (a, b) { return a.day < b.day ? -1 : 1; });
   };
   C.month = function (d, ym) { var out = [], last = +C.monthEnd(ym).slice(8); for (var i = 1; i <= last; i++) out.push(C.day(d, ym + "-" + pad(i)) || { day: ym + "-" + pad(i), type: "" }); return out; };
   C.totals = function (days) { var t = { work: 0, off: 0, leave: 0, minutes: 0 }; days.forEach(function (x) { if (x.type) t[x.type]++; if (x.type === "work") t.minutes += x.minutes; }); return t; };

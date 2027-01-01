@@ -3,13 +3,13 @@
   var D = W.Dafter, el = D.el;
   var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight", "finance", "overview", "family"];
   var TILE4 = [["goals", "أهدافي"], ["safe", "تكدر تصرف اليوم"], ["upcoming", "القادم هذا الأسبوع"]];
-  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["mine", "على مقاسك (حسب طبيعة حياتك)"], ["duty", "دوامك الجاي (للموظفين)"], ["study", "دراستي (للطلاب)"], ["work", "شغلي (للكاسب والعمل الحر)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
+  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["now", "شنو عندك اليوم؟ (وترتيب باچر بالمسا)"], ["mine", "على مقاسك (حسب طبيعة حياتك)"], ["duty", "دوامك الجاي (للموظفين)"], ["study", "دراستي (للطلاب)"], ["work", "شغلي (للكاسب والعمل الحر)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
   D.SECTIONS = SECTIONS;
   /* one place decides order and visibility, for the page itself and for the customise page */
   D.homeLayout = function (setup) { return D.identity.layout(setup, SECTIONS.map(function (s) { return s[0]; }), DEFAULT_HIDDEN); };
   var CATL = { work: "عمل", study: "دراسة", home: "منزل", family: "عائلة", health: "صحة", projects: "مشاريع", personal: "شخصي" };
   D.TASKCAT = CATL;
-  var SECK = { duty: ["briefcase", "sage"], study: ["cap", "sky"], work: ["store", "orange"], nasi: ["nasi", "rose"], finance: ["money", "sage"], safe: ["sparkle", "butter"], today: ["daily", "sky"], weekly: ["calendar", "butter"], goals: ["target", "lavender"], family: ["users", "rose"], glance: ["grid", "rose"], myday: ["daily", "sky"], recent: ["receipt", "orange"], upcoming: ["calendar", "teal"], insight: ["sparkle", "lavender"] };
+  var SECK = { now: ["sun", "butter"], duty: ["briefcase", "sage"], study: ["cap", "sky"], work: ["store", "orange"], nasi: ["nasi", "rose"], finance: ["money", "sage"], safe: ["sparkle", "butter"], today: ["daily", "sky"], weekly: ["calendar", "butter"], goals: ["target", "lavender"], family: ["users", "rose"], glance: ["grid", "rose"], myday: ["daily", "sky"], recent: ["receipt", "orange"], upcoming: ["calendar", "teal"], insight: ["sparkle", "lavender"] };
   function sec(title, link, kids, cls) {
     var k = SECK[cls], badge = k ? el("span", { class: "cbadge k-" + k[1] + " sec-b", "aria-hidden": "true" }, [D.icon(k[0], 18)]) : null;
     return el("section", { class: "blk " + (cls || "") + (k ? " k-" + k[1] : ""), "aria-label": title }, [el("div", { class: "blk-h" }, [el("div", { class: "blk-t" }, [badge, el("h2", { class: "h2", text: title })].filter(Boolean)), link ? el("a", { class: "more", href: "#" + link[0] }, [document.createTextNode(link[1]), D.icon("chev", 16)]) : null].filter(Boolean))].concat(kids));
@@ -26,6 +26,8 @@
       return { tasks: r[0], exp: sp.personal, biz: sp.business, expAll: r[1], study: r[18], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8], sg: r[9] || [], sc: r[10] || [], ht: r[11] || [], fm: r[12] || [], fs: r[13] || [], contacts: r[14] || [], logs: r[15] || [], fe: r[16] || [], career: r[17] };
     });
   }
+
+  D.homeData = load;      // «خلّينا نرتّب باچر» reads the same data
 
   function smartBar() {
     var inp = el("input", { type: "text", id: "smartIn", placeholder: "اكتب: بنزين 25 الف", "aria-label": "إدخال ذكي", autocomplete: "off" }), out = el("div", { class: "smart-out" });
@@ -174,6 +176,7 @@
       var t4 = ((st.setup.dashboard || {}).tile4) || "goals", fn = { goals: tileGoals, safe: function (x) { return tileSafe(x, a); }, upcoming: tileUpcoming }[t4] || tileGoals;
       return el("section", { class: "tiles span2 tiles2", "aria-label": "ملخص سريع" }, [heroImg(d, a), todayCard(d), el("div", { class: "minis" }, [fn(d), tileNasi(d), tileFamily(d)])]);
     },
+    now: function (d) { var c = D.dayCard(d); return c && sec("شنو عندك اليوم؟", null, [c], "now"); },
     mine: function (d, a) { return D.identity.card(d, a); },
     duty: function (d) { var c = D.dutyHome(d.career); return c && sec("دوامك الجاي", ["/duty", "التقويم"], [c], "duty"); },
     study: function (d) { var c = D.studyHomeCard(d); return c && sec("دراستي", ["/study", "افتح"], [c], "study"); },

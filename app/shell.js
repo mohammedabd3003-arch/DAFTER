@@ -72,7 +72,7 @@
 
   /* "المزيد": everything that is not one of the 4 main tabs */
   D.moreView = function () {
-    var items = [["nasi", "ناسي وأهلي", "الأهل والأقارب والأصدقاء، والديون", "#/nasi", "rose"], ["daily", "يومي", "مهامك وجدول اليوم", "#/daily", "sky"], ["money", "ماليتي", "الدخل والمصروف والالتزامات", "#/money", "sage"], ["sliders", "تخصيص الرئيسية", "رتّب بطاقات الصفحة الأولى", "#/customize", "butter"],
+    var items = [["nasi", "ناسي وأهلي", "الأهل والأقارب والأصدقاء، والديون", "#/nasi", "rose"], ["daily", "يومي", "مهامك وجدول اليوم", "#/daily", "sky"], ["money", "ماليتي", "الدخل والمصروف والالتزامات", "#/money", "sage"], ["moon", "ترتيب باچر", "شنو عندك باچر وشنو بقى من اليوم", "#/tomorrow", "butter"], ["sliders", "تخصيص الرئيسية", "رتّب بطاقات الصفحة الأولى", "#/customize", "butter"],
       ["bell", "التنبيهات", "تنبيهات الموبايل", "#/notifications", "orange"], ["lock", "الخصوصية وبياناتك", "تصدير البيانات وحذف الحساب", "#/privacy", "lavender"], ["user", "حسابي", "الاسم والإعدادات", "#/account", "rose"]];
     var ro = ((D.state.setup || {}).answers || {}).roles; if (D.career.hasDuty(ro)) items.splice(3, 0, ["calendar", "دوامي", "الدوام والخفارات والإجازات", "#/duty", "teal"]); if (D.career.hasCareer(ro)) items.splice(3, 0, ["briefcase", "مسيرتي الوظيفية", "الدرجة والعلاوة والترفيع والسجل", "#/career", "sage"]);
     if (D.isEarner()) items.splice(3, 0, ["store", "شغلي", "دخلك اليومي وهدفك ومصاريف الشغل", "#/work", "orange"]); if (D.isStudent()) items.splice(3, 0, ["cap", "دراستي", "الجدول والواجبات والامتحانات والدرجات", "#/study", "sky"]);

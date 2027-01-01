@@ -23,6 +23,7 @@
   R("/family/member/:id", { title: "ملف", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p) { return D.familyMemberView(p); } });
   R("/career", { title: "مسيرتي الوظيفية", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.careerView(); } });
   R("/duty", { title: "دوامي", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function (p, q) { return D.dutyView(p, q); } });
+  R("/tomorrow", { title: "ترتيب باچر", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.tomorrowView(); } });
   R("/study", { title: "دراستي", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.studyView(); } });
   R("/work", { title: "شغلي", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.workView(); } });
   R("/nasi", { title: "ناسي وأهلي", nav: "nasi", view: function (p, q) { return D.nasiView(p, q); } });

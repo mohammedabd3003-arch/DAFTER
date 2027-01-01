@@ -66,6 +66,22 @@
     return D.sb.storage.from("receipts").remove(paths).then(function (r) { if (r.error) throw r.error; });
   };
 
+  /* every receipt photo of one account: <uid>/<receipt>/pN.jpg. Deleting the account removes the rows but not the stored files, so they go first. Throws if any file stays */
+  D.receiptsWipe = function (uid) {
+    var box = D.sb.storage.from("receipts"), total = 0;
+    function ls(path) { return box.list(path, { limit: 100 }).then(function (r) { if (r.error) { if (/not found/i.test(r.error.message || "")) return []; throw r.error; } return r.data || []; }); }
+    function round(n) {
+      return ls(uid).then(function (dirs) {
+        if (!dirs.length) return total; if (n > 200) throw new Error("receipts: too many rounds");
+        return dirs.reduce(function (p, d) { return p.then(function (acc) { return d.id ? acc.concat(uid + "/" + d.name) : ls(uid + "/" + d.name).then(function (fs) { return acc.concat(fs.map(function (f) { return uid + "/" + d.name + "/" + f.name; })); }); }); }, Promise.resolve([])).then(function (paths) {
+          if (!paths.length) return total;
+          return box.remove(paths).then(function (r) { if (r.error) throw r.error; if (!(r.data || []).length) throw new Error("receipts: nothing was removed"); total += r.data.length; return round(n + 1); });
+        });
+      });
+    }
+    return uid ? round(0) : Promise.reject(new Error("no user"));
+  };
+
   /* ---------- page ---------- */
   D.scanPage = function (p, q) {
     var root = el("div", { class: "page-in scan" }), pages = [], stream = null, state = { cats: [], text: "", rec: null, keepText: false, engine: "" };

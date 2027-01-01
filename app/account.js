@@ -85,10 +85,13 @@
       } }, "download", "teal", "تصدير بياناتي (JSON)"));
       out = el("button", { class: "btn acc-out", type: "button", id: "accOut", onclick: function () { D.forgetMoneyChoice(); D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); } }, [D.icon("logout", 18), el("span", { text: "تسجيل الخروج" })]);
       var ok = el("input", { type: "checkbox", id: "delOk" }), del = el("button", { class: "btn danger", type: "button", text: "حذف حسابي نهائياً", disabled: true, onclick: function () {
-        D.sb.rpc("delete_my_account").then(function (r) { if (r.error) return D.toast("تعذّر الحذف: " + r.error.message, true); D.forgetCatMemory && D.forgetCatMemory(); D.forgetMoneyChoice(); D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); });
+        function stop(t) { del.disabled = false; ok.disabled = false; del.textContent = "حذف حسابي نهائياً"; D.toast(t, true); }
+        del.disabled = true; ok.disabled = true; del.textContent = "جاري الحذف…";
+        /* stored photos first: after the account is gone nobody could reach them. If one stays, the account is kept and the user can try again */
+        D.receiptsWipe(D.user && D.user.id).then(function () { return D.sb.rpc("delete_my_account"); }, function () { stop("ما انمسحت صور الوصولات، فما حذفنا الحساب. جرّب مرة ثانية."); return null; }).then(function (r) { if (!r) return; if (r.error) return stop("تعذّر الحذف: " + r.error.message); D.forgetCatMemory && D.forgetCatMemory(); D.forgetMoneyChoice(); D.signingOut = true; D.sb.auth.signOut().then(function () { D.user = null; D.signingOut = false; D.go("/"); D.boot(); }); }).catch(function (x) { stop(D.friendly(x, "تعذّر الحذف")); });
       } });
       ok.addEventListener("change", function () { del.disabled = !ok.checked; });
-      dangerSec = el("section", { class: "card" }, [el("h2", { class: "h2", text: "منطقة الخطر" }), el("p", { class: "muted small", text: "حذف الحساب يزيل كل بياناتك نهائياً ولا يمكن التراجع." }), el("label", { class: "check", for: "delOk" }, [ok, document.createTextNode(" أفهم أن الحذف نهائي")]), del]);
+      dangerSec = el("section", { class: "card" }, [el("h2", { class: "h2", text: "منطقة الخطر" }), el("p", { class: "muted small", text: "حذف الحساب يزيل كل بياناتك وصور وصولاتك نهائياً ولا يمكن التراجع." }), el("label", { class: "check", for: "delOk" }, [ok, document.createTextNode(" أفهم أن الحذف نهائي")]), del]);
     }
     w.appendChild(group("الإعدادات", "رتّب التطبيق على كيفك", g1));
     w.appendChild(group("الأمان والبيانات", "بياناتك إلك", g2));
