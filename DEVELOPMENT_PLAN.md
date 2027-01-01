@@ -120,7 +120,7 @@
 - التحديث: بدّل `data/edu-iq.json` بنفس الشكل، غيّر السنة والمصدر وتاريخ الفحص، وشغّل `node tests/edu.test.js`. ما يحتاج تعديل كود.
 
 ### Supabase المطلوب
-`supabase/migrations/0017_family_profiles.sql`. **انشغل على الإنتاج 2027-01-01.** الخطوات: `docs/SUPABASE_0017.md`. رسالة الصباح تحتاج إعادة نشر `send-reminders` (اختياري).
+`supabase/migrations/0017_family_profiles.sql`. **انشغل على الإنتاج 2027-01-01.** الخطوات: `docs/SUPABASE_0017.md`. رسالة الصباح: `send-reminders` انتشرت من جديد 2027-01-02.
 
 ### الاختبار
 `tests/e2e_phase3.mjs` (أجزاء: `profile`, `calendar`, `money`, `edu`, `nasi`, `house`, `people`, `before`, `sizes`). جزءا `house` و`people` يعيدان رحلات `e2e_family.py` و`e2e_nasi.py` القديمة بدون Python، و`before` يقلّد قاعدة ما انشغل عليها 0017.
@@ -156,7 +156,7 @@
 - «شغلي» `#/work` (القواعد `app/earn.js`، الشاشات `app/work-ui.js`): الأجوبة الخمسة بـ `setup.work`. الدخل من `income_transactions` المستلَم فقط، والمتوقع يظهر وحده لحد ما يتأكد.
 - `expenses.is_business`: مصروف الشغل سجل واحد، ينقص من المتبقي، وما يدخل بالمصاريف الشخصية ولا الميزانيات ولا مجموع التقويم (سطر وحده).
 - قبل 0019: كلشي يشتغل، بس خيار «لشغلي» ما يظهر.
-- رسالة المساء تكتب محاضرات باچر بعد إعادة نشر `send-reminders` (مؤجل بطلب صاحب المشروع).
+- رسالة المساء تكتب محاضرات باچر (`send-reminders` انتشرت 2027-01-02، والمواعيد الأربعة شغّالة، ووصل تذكير مهمة لتليفون صاحب المشروع).
 - الفحوص: `tests/earn.test.js`، `tests/e2e_phase5.mjs` (أجزاء: `study`, `parent`, `earn`, `money`, `before`, `sizes`, `contrast`)، `supabase/tests/rollout_0019.mjs`. الخطوات: `docs/SUPABASE_0019.md`.
 
 ## المرحلة 6 — الملخصات والإنهاء
