@@ -69,7 +69,7 @@
         acts.push(el("a", { class: "pc-ic", href: "tel:" + c.phone, "aria-label": "اتصل على " + c.name }, [D.icon("phone", 18)]));
         if (/^\+?\d{8,15}$/.test(c.phone)) acts.push(el("a", { class: "pc-ic wa", href: "https://wa.me/" + waNum(c.phone), target: "_blank", rel: "noopener", "aria-label": "واتساب " + c.name }, [D.icon("chat", 18)]));
       }
-      if (s.state === "late" && !opts.mini) acts.push(el("button", { class: "pc-ic later", type: "button", "aria-label": "أجّل " + c.name, title: "أجّل", onclick: postpone }, [D.icon("clock", 18)]));
+      if (N.isDue(s) && !opts.mini) acts.push(el("button", { class: "pc-ic later", type: "button", "aria-label": "أجّل " + c.name, title: "أجّل", onclick: postpone }, [D.icon("clock", 18)]));
       if (s.state !== "paused") acts.push(done);
       art.classList.toggle("many", acts.length > 2);
       var warm = s.state === "paused" || s.state === "free" ? null : el("div", { class: "pc-warm", "aria-hidden": "true" }, [el("i", { style: "--w:" + (s.state === "late" ? 0 : Math.max(.06, s.warm || 0)).toFixed(2) })]);
@@ -107,7 +107,7 @@
       var dchips = el("div", { class: "chips sm-chips", role: "radiogroup", "aria-label": "لمتى" }, [[1, "باچر"], [3, "بعد ٣ أيام"], [7, "أسبوع"]].map(function (x) {
         return el("button", { class: "chip" + (x[0] === 1 ? " on" : ""), type: "button", role: "radio", "aria-checked": String(x[0] === 1), text: x[1], onclick: function (e) { days = x[0]; [].forEach.call(dchips.children, function (b) { var on = b === e.target; b.classList.toggle("on", on); b.setAttribute("aria-checked", String(on)); }); } });
       }));
-      after.replaceChildren(el("div", { class: "pc-ok late" }, [D.icon("clock", 16), el("span", { text: "ليش تأجّل؟ ولمتى؟" })]), chips(N.LATE_CHIPS, inp), inp, dchips,
+      after.replaceChildren(el("div", { class: "pc-ok late" }, [D.icon("clock", 16), el("span", { text: "ماكو مشكلة. نذكّرك شوكت؟" })]), chips(N.LATE_CHIPS, inp), inp, dchips,
         el("div", { class: "pc-btns" }, [el("button", { class: "btn primary sm", type: "button", text: "أجّل", onclick: function (e) {
           e.target.disabled = true; var until = D.addDays(d.today, days);
           logContact(c, d, "postpone", inp.value.trim() || null).then(function () { return D.db.update("contacts", c.id, { snooze_until: until }); }).then(function () { c.snooze_until = until; close(); paint(true); onChange && onChange(); D.toast("أجّلته لـ" + (days === 1 ? "باچر" : D.shortDate(until))); }).catch(function (x) { e.target.disabled = false; D.toast(D.friendly(x, "ما تأجّل"), true); });
@@ -141,6 +141,15 @@
     draw(); return host;
   }
 
+  /* birthdays and occasions, and soft suggestions: one line each, one tap to log it, one tap to put it off */
+  function specials(d, within) { var l = N.special(d.contacts, d.today, within); return l.length ? [el("section", { class: "card nasi-soft", id: "nasiSpecial" }, [el("h2", { class: "h2", text: "مناسبات قريبة" }), el("ul", { class: "nasi-lines" }, l.map(function (x) { return el("li", { class: "nl k-" + (N.CIRCLES[x.c.circle] || N.CIRCLES.relatives).color }, [D.icon("sparkle", 16), el("a", { href: "#/nasi/" + x.id, text: x.text })]); }))])] : []; }
+  function softLine(x, d) {
+    var li = el("li", { class: "nl k-" + (N.CIRCLES[x.c.circle] || N.CIRCLES.relatives).color }, [el("i", { class: "nl-dot", "aria-hidden": "true" }), el("a", { href: "#/nasi/" + x.id, text: x.text }),
+      el("button", { class: "btn secondary sm", type: "button", text: "تواصلت ✓", "aria-label": "تواصلت ويّا " + x.c.name, onclick: function (e) { e.target.disabled = true; logContact(x.c, d, x.c.channel || "call").then(function (row) { D.toastUndo("انحسب ✓", function () { return undoLog(x.c, d, row); }); D.render(); }).catch(function (er) { e.target.disabled = false; D.toast(D.friendly(er, "ما انحفظ"), true); }); } }),
+      el("button", { class: "btn quiet sm", type: "button", text: "بعدين", "aria-label": "ذكّرني ب" + x.c.name + " بعدين", onclick: function () { D.db.update("contacts", x.c.id, { snooze_until: D.addDays(d.today, 14) }).then(function () { D.toast("تمام، بعد أسبوعين"); D.render(); }).catch(function (er) { D.toast(D.friendly(er, "ما انحفظ"), true); }); } })]);
+    return li;
+  }
+
   /* ---------- main page ---------- */
   D.nasiView = function (p, q) {
     q = q || {};
@@ -155,7 +164,7 @@
         sumHost.replaceChildren(el("section", { class: "card nasi-sum" }, [
           el("div", { class: "nr", role: "img", "aria-label": r.score === null ? "ما أكو قياس بعد" : "هالشهر " + r.score + "٪" }, [ring(r.score || 0), el("b", { class: "num", text: r.score === null ? "—" : r.score + "%" })]),
           el("div", { class: "grow" }, [el("div", { class: "nasi-big", text: r.expected ? "هالشهر وصلت " + r.done + " من " + r.expected : active.length ? "كلشي بداية، اضغط ✓ أول ما تتواصل" : "ضيف أول شخص" }),
-            el("div", { class: "chips nasi-pills" }, [late ? el("span", { class: "tag late", text: "متأخر " + late }) : null, due ? el("span", { class: "tag wait", text: "دورهم اليوم " + due }) : null, !late && !due && active.length ? el("span", { class: "tag ok", text: "ما أحد ينطرك اليوم 💚" }) : null]),
+            el("div", { class: "chips nasi-pills" }, [late ? el("span", { class: "tag wait", text: "ينطرون سلامك " + late }) : null, due ? el("span", { class: "tag wait", text: "دورهم اليوم " + due }) : null, !late && !due && active.length ? el("span", { class: "tag ok", text: "ما أحد ينطرك اليوم 💚" }) : null]),
             ds.owedToMe || ds.iOwe ? el("div", { class: "nasi-debt small" }, [D.icon("cash", 16), el("span", { text: " إلك بذمة الناس " }), D.mnum(ds.owedToMe, "inc"), el("span", { text: " · عليك " }), D.mnum(ds.iOwe, "exp"), el("span", { text: " د.ع" })]) : null])]));
       }
       function cols() {
@@ -170,6 +179,8 @@
         /* 1) who is waiting for you today (all circles together, most late first) */
         var due = el("section", { class: "nasi-due", "aria-label": "ينطرون اتصالك" }, [el("div", { class: "nasi-sh" }, [el("h2", { class: "h2", text: "ينطرون اتصالك" }), waiting.length ? el("b", { class: "num nasi-cn", text: String(waiting.length) }) : null]),
           waiting.length ? el("div", { class: "pc-list" }, waiting.map(function (x) { return card(x.c, d, refresh, { flash: q.new === x.c.id }); })) : el("p", { class: "nasi-allgood", text: "ما أحد ينطرك اليوم، عفية 💚" })]);
+        var softs = specials(d, 7), sug = N.suggest(d.contacts, d.logs, d.today, 3);
+        if (sug.length) softs.push(el("section", { class: "card nasi-soft", id: "nasiSuggest" }, [el("h2", { class: "h2", text: "إذا صارلك مجال" }), el("ul", { class: "nasi-lines" }, sug.map(function (x) { return softLine(x, d); }))]));
         /* 2) everyone else, by circle */
         var seg = el("div", { class: "seg seg4 nasi-seg", role: "tablist", "aria-label": "المجموعة" }, [["all", "الكل"]].concat(N.CIRCLE_ORDER.map(function (k) { return [k, N.CIRCLES[k].label]; })).map(function (x) {
           return el("button", { class: "seg-b" + (filter === x[0] ? " on" : ""), type: "button", role: "tab", "aria-selected": String(filter === x[0]), text: x[1], onclick: function () { filter = x[0]; cols(); } });
@@ -184,7 +195,7 @@
               : el("p", { class: "muted small nasi-none", text: total ? "كلهم فوك بـ «ينطرون اتصالك» أو موقّفين." : k === "family" ? "ضيف أهلك هنا." : k === "relatives" ? "الأعمام والأخوال والأقارب." : "أصدقائك وزملائك." })]);
           wrap.appendChild(col);
         });
-        var kids = [due, el("div", { class: "nasi-sh nasi-sh2" }, [el("h2", { class: "h2", text: "كل ناسك" })]), seg, wrap];
+        var kids = [due].concat(softs, [el("div", { class: "nasi-sh nasi-sh2" }, [el("h2", { class: "h2", text: "كل ناسك" })]), seg, wrap]);
         /* 3) paused people, tucked away */
         if (paused.length) kids.push(el("details", { class: "nasi-paused" }, [el("summary", null, [el("span", { text: "موقّفين مؤقتاً" }), el("b", { class: "num nasi-cn", text: String(paused.length) })]),
           el("div", { class: "pc-list" }, paused.map(function (x) { return card(x.c, d, refresh, {}); }))]));
@@ -205,7 +216,8 @@
     var name = el("input", { type: "text", id: "nName", maxlength: "60", value: c.name || "", placeholder: "مثلاً: أم محمد، خالي أبو علي، أحمد", autocomplete: "off" });
     var rel = el("input", { type: "text", id: "nRel", maxlength: "30", value: f.relation, placeholder: "أو اكتبها", "aria-label": "صلة القرابة" });
     var phone = el("input", { type: "tel", id: "nPhone", inputmode: "tel", dir: "ltr", value: c.phone || "", placeholder: "07801234567", autocomplete: "off" });
-    var bday = el("input", { type: "date", id: "nBday", value: c.birthday || "" }), note = el("input", { type: "text", id: "nNote", maxlength: "200", value: c.note || "", placeholder: "اختياري" });
+    var occ = el("input", { type: "text", id: "nOcc", maxlength: "40", value: c.occasion || "", placeholder: "مثال: ذكرى زواجهم" }), occOn = el("input", { type: "date", id: "nOccOn", past: "90", value: c.occasion_on || "", "aria-label": "تاريخ المناسبة" });
+    var bday = el("input", { type: "date", id: "nBday", past: "100", value: c.birthday || "", "aria-label": "عيد الميلاد" }), note = el("input", { type: "text", id: "nNote", maxlength: "200", value: c.note || "", placeholder: "اختياري" });
     var circ = el("div", { class: "nasi-circ", role: "radiogroup", "aria-label": "المجموعة" }), relChips = el("div", { class: "chips sm-chips" }), cad = el("div", { class: "chips", role: "radiogroup", "aria-label": "شكد تتواصل" }), chan = el("div", { class: "seg seg3", role: "radiogroup", "aria-label": "شلون تتواصل" });
     function radio(host, items, cur, set, cls) {
       host.replaceChildren.apply(host, items.map(function (x) { var on = x[0] === cur; return el("button", { class: (cls || "chip") + (on ? " on" : ""), type: "button", role: "radio", "aria-checked": String(on), "data-v": String(x[0]), onclick: function () { set(x[0]); } }, x[2] ? [x[2], el("span", { text: x[1] })] : [document.createTextNode(x[1])]); }));
@@ -222,13 +234,15 @@
       var nm = name.value.trim(); if (!nm) { D.msg(box, "اكتب الاسم", true); return name.focus(); }
       var ph = D.nasiPhone(phone.value); if (!ph.ok) { D.msg(box, ph.msg, true); return phone.focus(); }
       var row = { name: nm, circle: f.circle, relation: rel.value.trim() || null, every_days: f.every || null, channel: f.channel, phone: ph.value, birthday: bday.value || null, note: note.value.trim() || null };
+      if (!!occ.value.trim() !== !!occOn.value) { D.msg(box, "اكتب المناسبة وتاريخها سوا، أو اتركهم فارغين.", true); return; }
+      if (occ.value.trim() || c.occasion) { row.occasion = occ.value.trim() || null; row.occasion_on = occOn.value || null; }
       btn.disabled = true; D.msg(box, "");
       onSave(row).catch(function (x) { btn.disabled = false; D.msg(box, D.friendly(x, "ما انحفظ"), true); });
     });
     function fld(label, node, id) { return el("div", null, [el("label", { for: id || null, text: label }), node]); }
     return el("div", { class: "stack nasi-form" }, [fld("الاسم", name, "nName"), el("div", null, [el("label", { text: "منو هو إلك؟" }), circ]), el("div", null, [el("label", { for: "nRel", text: "صلة القرابة" }), relChips, rel]),
       el("div", null, [el("label", { text: "شكد تريد تتواصل وياه؟" }), cad]), el("div", null, [el("label", { text: "شلون عادةً؟" }), chan]),
-      el("details", { class: "nasi-more" }, [el("summary", { text: "رقم الهاتف وعيد الميلاد (اختياري)" }), el("div", { class: "stack" }, [fld("رقم الهاتف (حتى تتصل بضغطة)", phone, "nPhone"), fld("عيد الميلاد", bday, "nBday"), fld("ملاحظة", note, "nNote")])]),
+      el("details", { class: "nasi-more" }, [el("summary", { text: "الهاتف وعيد الميلاد والمناسبات (اختياري)" }), el("div", { class: "stack" }, [fld("رقم الهاتف (حتى تتصل بضغطة)", phone, "nPhone"), fld("عيد الميلاد", bday, "nBday"), fld("مناسبة ثانية", occ, "nOcc"), fld("تاريخ المناسبة", occOn, "nOccOn"), fld("ملاحظة", note, "nNote")])]),
       box, btn]);
   }
   D.nasiNewView = function (p, q) {
@@ -309,9 +323,10 @@
     var host = el("div", { class: "nasi-hm" }), nudge = N.reportDue(d.today);
     function draw() {
       var now = sorted(dd, list).filter(function (x) { return N.isDue(x.s) || due.some(function (y) { return y.c.id === x.c.id; }); });
-      host.replaceChildren.apply(host, [now.length ? el("div", { class: "pc-list" }, now.slice(0, 4).map(function (x) { return card(x.c, dd, function () {}, { mini: true }); })) : el("p", { class: "nasi-allgood", text: "ما أحد ينطرك اليوم، عفية 💚" }),
+      var sp = N.special(list, d.today, 1);
+      host.replaceChildren.apply(host, sp.slice(0, 2).map(function (x) { return el("a", { class: "nasi-nudge small", href: "#/nasi/" + x.id }, [D.icon("sparkle", 16), el("span", { text: " " + x.text })]); }).concat([now.length ? el("div", { class: "pc-list" }, now.slice(0, 4).map(function (x) { return card(x.c, dd, function () {}, { mini: true }); })) : el("p", { class: "nasi-allgood", text: "ما أحد ينطرك اليوم، عفية 💚" }),
         now.length > 4 ? el("a", { class: "small", href: "#/nasi", text: "+" + (now.length - 4) + " غيرهم" }) : null,
-        nudge ? el("a", { class: "nasi-nudge small", href: "#/nasi?r=" + nudge }, [D.icon("sparkle", 16), el("span", { text: nudge === "last" ? " تقرير الشهر الماضي جاهز، شوف منو قصّرت وياه" : " تقرير نص الشهر جاهز" })]) : null].filter(Boolean));
+        nudge ? el("a", { class: "nasi-nudge small", href: "#/nasi?r=" + nudge }, [D.icon("sparkle", 16), el("span", { text: nudge === "last" ? " تقرير الشهر الماضي جاهز" : " تقرير نص الشهر جاهز" })]) : null].filter(Boolean)));
     }
     draw(); return host;
   };

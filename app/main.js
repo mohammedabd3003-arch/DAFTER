@@ -18,6 +18,8 @@
   R("/family/tasks", { title: "مسؤوليات البيت", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function () { return D.familyTasksView(); } });
   R("/family/tasks/pick", { title: "اختر مهامك", nav: "family", parent: "/family/tasks", parentTitle: "مسؤوليات البيت", view: function () { return D.familyPickView(); } });
   R("/family/review", { title: "مراجعة الأسبوع", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function () { return D.familyReviewView(); } });
+  R("/family/calendar", { title: "تقويم العائلة", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p, q) { return D.familyCalendarView(p, q); } });
+  R("/family/money", { title: "مصاريف الأولاد", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p, q) { return D.familyMoneyView(p, q); } });
   R("/family/member/:id", { title: "ملف", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p) { return D.familyMemberView(p); } });
   R("/nasi", { title: "ناسي وأهلي", nav: "nasi", view: function (p, q) { return D.nasiView(p, q); } });
   R("/nasi/new", { title: "شخص جديد", nav: "nasi", parent: "/nasi", parentTitle: "ناسي وأهلي", view: function (p, q) { return D.nasiNewView(p, q); } });

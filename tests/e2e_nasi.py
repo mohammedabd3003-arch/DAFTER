@@ -30,11 +30,11 @@ with sync_playwright() as p:
     go("#/goals"); go("#/nasi")
     uncle=q("async()=>(await Dafter.db.all('contacts')).find(c=>c.name==='خالي أبو علي').id")
     ut=pg.inner_text(f".pc[data-id='{uncle}']")
-    ok(n+" late uncle: 'تأخرت 5 أيام' + red state", "تأخرت 5 أيام" in ut and pg.locator(f".pc[data-id='{uncle}'].st-late").count()==1)
-    ok(n+" summary pills: late count", "متأخر 2" in pg.inner_text(".nasi-sum"))
+    ok(n+" late uncle: 'ينطر من 5 أيام'", "ينطر من 5 أيام" in ut and pg.locator(f".pc[data-id='{uncle}'].st-late").count()==1)
+    ok(n+" summary pills: late count", "ينطرون سلامك 2" in pg.inner_text(".nasi-sum"))
     ok(n+" «ينطرون اتصالك» on top: late first, then due today", [x.get_attribute("data-state") for x in pg.locator(".nasi-due .pc").all()][:3]==["late","late","today"])
     ok(n+" a person shows once on the page", pg.locator(f".pc[data-id='{uncle}']").count()==1)
-    ok(n+" status pill + cadence line", "تأخرت" in pg.inner_text(f".pc[data-id='{uncle}'] .pc-pill.late") and "كل أسبوع" in pg.inner_text(f".pc[data-id='{uncle}'] .pc-sub"))
+    ok(n+" status pill + cadence line", "ينطر" in pg.inner_text(f".pc[data-id='{uncle}'] .pc-pill.late") and "كل أسبوع" in pg.inner_text(f".pc[data-id='{uncle}'] .pc-sub"))
     # ✓ with after-effect
     btn=pg.locator(f".pc[data-id='{mom['id']}'] .pc-done"); btn.click(); pg.wait_for_timeout(120)
     ok(n+" tap: pop + burst", pg.locator(f".pc[data-id='{mom['id']}'] .pc-done.pop").count()==1 and pg.locator(f".pc[data-id='{mom['id']}'] .burst i").count()==10)
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     # undo
     fr=q("async()=>(await Dafter.db.all('contacts')).find(c=>c.name==='أحمد').id")
     pg.click(f".pc[data-id='{fr}'] .pc-done"); pg.wait_for_timeout(700); pg.click(f".pc[data-id='{fr}'] .pc-after .undo"); pg.wait_for_timeout(700)
-    ok(n+" undo removes the log and restores last date", q(f"async()=>(await Dafter.db.all('contact_logs')).filter(l=>l.contact_id==='{fr}').length")==0 and q(f"async()=>(await Dafter.db.all('contacts')).find(c=>c.id==='{fr}').last_contact_on")==q("()=>Dafter.addDays(Dafter.now().ymd,-3)") and "تأخرت" not in pg.inner_text(f".pc[data-id='{fr}']"))
+    ok(n+" undo removes the log and restores last date", q(f"async()=>(await Dafter.db.all('contact_logs')).filter(l=>l.contact_id==='{fr}').length")==0 and q(f"async()=>(await Dafter.db.all('contacts')).find(c=>c.id==='{fr}').last_contact_on")==q("()=>Dafter.addDays(Dafter.now().ymd,-3)") and "ينطر" not in pg.inner_text(f".pc[data-id='{fr}']"))
     # postpone with reason
     pg.click(f".pc[data-id='{uncle}'] .pc-ic.later"); pg.wait_for_timeout(300)
     pg.click(f".pc[data-id='{uncle}'] .pc-after .chip:has-text('مشغول')"); pg.click(f".pc[data-id='{uncle}'] .pc-after .chip:has-text('أسبوع')"); pg.click(f".pc[data-id='{uncle}'] .pc-after button:has-text('أجّل')"); pg.wait_for_timeout(700)
@@ -57,7 +57,7 @@ with sync_playwright() as p:
     # report
     rep=pg.inner_text(".nasi-rep")
     ok(n+" report present with Iraqi lines", pg.locator(".nl").count()>=2 and "{" not in rep)
-    ok(n+" grandfather (40 days) reproached", "جدي" in rep and pg.locator(".nl.none").count()>=1)
+    ok(n+" grandfather (40 days) mentioned gently", "جدي" in rep and pg.locator(".nl.none").count()>=1)
     pg.click(".nasi-rep .seg-b:has-text('الشهر الماضي')"); pg.wait_for_timeout(200); ok(n+" report period switch", pg.locator(".nasi-rep .seg-b.on").inner_text()=="الشهر الماضي")
     # person page: history, debts, pause
     go("#/nasi/"+uncle)

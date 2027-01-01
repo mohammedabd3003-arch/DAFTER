@@ -12,7 +12,7 @@ with sync_playwright() as p:
     ok(name+" role picker", pg.locator("[data-role]").count()==5)
     pg.click("[data-role=father]"); pg.wait_for_timeout(500)
     ok(name+" dashboard after role", pg.locator("#kidName").count()==1)
-    pg.fill("#kidName","محمد"); pg.select_option("#kidStage","ابتدائي"); pg.fill("#kidAge","9"); pg.click("#kidAddBtn"); pg.wait_for_timeout(600)
+    pg.fill("#kidName","محمد"); pg.select_option("#kidStage","school"); pg.click("#kidAddBtn"); pg.wait_for_timeout(600)
     ok(name+" kid profile opened", "member/" in pg.url and pg.locator("#subjName").count()==1)
     pg.fill("#subjName","رياضيات"); pg.select_option("#subjLevel","weak"); pg.click("#subjAdd"); pg.wait_for_timeout(500)
     pg.fill("#subjName","عربي"); pg.click("#subjAdd"); pg.wait_for_timeout(500)
@@ -24,7 +24,7 @@ with sync_playwright() as p:
     pg.evaluate("async()=>{const D=Dafter,s=(await D.db.all('member_subjects')).find(x=>x.name==='رياضيات'); await D.db.update('member_subjects',s.id,{exam_date:D.addDays(D.now().ymd,2)});}")
     pg.evaluate("h=>location.hash=h","#/family"); pg.wait_for_timeout(600)
     ok(name+" kid listed with weak tag", "رياضيات" in pg.locator(".kid-r").inner_text())
-    ok(name+" exam card", "امتحانات قريبة" in pg.inner_text("main, #app"))
+    ok(name+" exam card", "مواعيد الأولاد" in pg.inner_text("main, #app") and "امتحان رياضيات" in pg.inner_text("main, #app"))
     # household: pick templates
     pg.evaluate("h=>location.hash=h","#/family/tasks/pick"); pg.wait_for_timeout(500)
     pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)"); pg.check("#pk_w_tank"); pg.check("#pk_s_lock"); ok(name+" pick counter", pg.inner_text("#pickCount")=="2")

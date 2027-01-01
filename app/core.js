@@ -26,8 +26,9 @@
     var wrap = document.createElement("div"), init = /^\d{4}-\d{2}-\d{2}$/.test(attrs.value || "") ? attrs.value : "", ty = new Date().getFullYear();
     wrap.className = "dsel " + (attrs.class || ""); if (attrs.id) wrap.id = attrs.id; wrap.setAttribute("role", "group"); wrap.setAttribute("aria-label", attrs["aria-label"] || "التاريخ");
     function mk(label, n, from, textOf, cls) { var s = document.createElement("select"); s.setAttribute("aria-label", label); s.className = cls; var o0 = document.createElement("option"); o0.value = ""; o0.textContent = label; s.appendChild(o0); for (var i = 0; i < n; i++) { var o = document.createElement("option"); o.value = String(from + i); o.textContent = textOf(from + i); s.appendChild(o); } return s; }
-    var yFrom = Math.min(ty - 6, init ? +init.slice(0, 4) : ty), yTo = Math.max(ty + 6, init ? +init.slice(0, 4) : ty);
-    var dd = mk("اليوم", 31, 1, String, "d-d"), mm = mk("الشهر", 12, 1, function (i) { return MONTHS_AR[i - 1]; }, "d-m"), yy = mk("السنة", yTo - yFrom + 1, yFrom, String, "d-y");
+    var lo = attrs.past ? ty - +attrs.past : ty - 6, hi = attrs.past ? ty : ty + 6, yFrom = Math.min(lo, init ? +init.slice(0, 4) : ty), yTo = Math.max(hi, init ? +init.slice(0, 4) : ty);   // past: a birth date, that many years back
+    var dd = mk("اليوم", 31, 1, String, "d-d"), mm = mk("الشهر", 12, 1, function (i) { return MONTHS_AR[i - 1]; }, "d-m"), yy = attrs.past ? mk("السنة", yTo - yFrom + 1, -yTo, function (v) { return String(-v); }, "d-y") : mk("السنة", yTo - yFrom + 1, yFrom, String, "d-y");
+    if (attrs.past) [].forEach.call(yy.options, function (o) { if (o.value) o.value = String(-o.value); });   // newest year first
     wrap.appendChild(dd); wrap.appendChild(mm); wrap.appendChild(yy);
     function set(v) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ""); dd.value = m ? String(+m[3]) : ""; mm.value = m ? String(+m[2]) : ""; yy.value = m ? m[1] : ""; }
     function get() { if (!dd.value || !mm.value || !yy.value) return ""; var y = +yy.value, m = +mm.value, d = Math.min(+dd.value, new Date(Date.UTC(y, m, 0)).getUTCDate()); return y + "-" + ("0" + m).slice(-2) + "-" + ("0" + d).slice(-2); }
@@ -204,12 +205,13 @@
   DB.all = function (t, o) {
     o = o || {};
     if (!D.LIVE) {
-      var rows = memT(t).filter(function (r) { return !r.deleted_at && (!o.gte || String(r[o.gte[0]]) >= o.gte[1]) && (!o.lt || String(r[o.lt[0]]) < o.lt[1]); });
+      var rows = memT(t).filter(function (r) { return !r.deleted_at && (!o.gte || String(r[o.gte[0]]) >= o.gte[1]) && (!o.lt || String(r[o.lt[0]]) < o.lt[1]) && (!o.has || r[o.has]); });
       return Promise.resolve(rows.slice().sort(function (a, b) { return String(b.created_at) < String(a.created_at) ? -1 : 1; }));
     }
     var q = D.sb.from(t).select("*").is("deleted_at", null);
     if (o.gte) q = q.gte(o.gte[0], o.gte[1]);
     if (o.lt) q = q.lt(o.lt[0], o.lt[1]);
+    if (o.has) q = q.not(o.has, "is", null);                       // only rows linked to somebody
     return q.order("created_at", { ascending: false }).limit(1000).then(ok);
   };
   DB.get = function (t, id) {
@@ -217,7 +219,7 @@
     return D.sb.from(t).select("*").eq("id", id).is("deleted_at", null).maybeSingle().then(ok);
   };
   DB.insert = function (t, row) {
-    if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" }, commitments: { is_active: true, frequency: "monthly", amount_type: "fixed", kind: "other" }, commitment_payments: { status: "paid" }, planned_expenses: { status: "planned" }, contacts: { circle: "relatives", channel: "call", paused: false }, contact_logs: { kind: "call" }, day_tags: { repeat: "none" }, debts: { direction: "i_owe", kind: "debt", is_closed: false } };
+    if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" }, commitments: { is_active: true, frequency: "monthly", amount_type: "fixed", kind: "other" }, commitment_payments: { status: "paid" }, planned_expenses: { status: "planned" }, contacts: { circle: "relatives", channel: "call", paused: false }, contact_logs: { kind: "call" }, day_tags: { repeat: "none" }, member_events: { kind: "other", done: false }, edu_grades: { max_score: 100 }, debts: { direction: "i_owe", kind: "debt", is_closed: false } };
       var r = Object.assign({ id: D.uuid(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), deleted_at: null }, DEF[t] || {}, row); memT(t).push(r); return Promise.resolve(r); }
     return D.sb.from(t).insert(Object.assign({ client_id: D.uuid() }, row)).select().single().then(ok);
   };
@@ -226,6 +228,11 @@
     return D.sb.from(t).update(patch).eq("id", id).select().single().then(ok);
   };
   DB.remove = function (t, id) { return DB.update(t, id, { deleted_at: new Date().toISOString() }); };
+  /* really gone, not just hidden: used for a child's picture */
+  DB.purge = function (t, id) {
+    if (!D.LIVE) { mem[t] = memT(t).filter(function (x) { return x.id !== id; }); return Promise.resolve(); }
+    return D.sb.from(t).delete().eq("id", id).then(ok);
+  };
   DB.loadSetup = function () {
     if (!D.LIVE) return Promise.resolve({ setup: mem.setup, done: mem.setupDone, name: mem.name });
     return Promise.all([

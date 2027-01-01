@@ -18,7 +18,7 @@ function hStatus(t, today) {
   var d = diff(due, today);
   return { kind: d < 0 ? "overdue" : d === 0 ? "today" : "later", days: d };
 }
-function when(n) { return n === 0 ? "اليوم" : n === 1 ? "باجر" : "بعد " + n + " أيام"; }
+function when(n) { return n === 0 ? "اليوم" : n === 1 ? "باجر" : n === 2 ? "بعد يومين" : "بعد " + n + " أيام"; }
 // Reminder repeat: next fire = now + every minutes, but never at night (22:00–07:00 Baghdad, UTC+3) — then it waits for 07:00.
 function nextRemind(nowMs, everyMin) {
   var next = nowMs + everyMin * 60000, local = next + 3 * 3600000, day = Math.floor(local / 86400000), h = (local % 86400000) / 3600000;
@@ -63,6 +63,22 @@ function buildDigest(kind, d, today) {
   (d.subjects || []).filter(function (s) { return !s.deleted_at && s.exam_date && diff(s.exam_date, today) >= 0 && diff(s.exam_date, today) <= 3; })
     .sort(function (a, b) { return a.exam_date < b.exam_date ? -1 : 1; }).slice(0, 2)
     .forEach(function (s) { lines.push("📚 امتحان " + s.name + (names[s.member_id] ? " (" + names[s.member_id] + ")" : "") + " " + when(diff(s.exam_date, today))); });
+  // family calendar: children's appointments and instalments in the next 3 days (names and dates only, never an amount)
+  function soonRow(on) { var n = on ? diff(String(on).slice(0, 10), today) : -1; return n >= 0 && n <= 3; }
+  function whose(x) { return names[x.member_id] ? " (" + names[x.member_id] + ")" : ""; }
+  var examSeen = {}; (d.subjects || []).forEach(function (s) { if (!s.deleted_at && s.exam_date) examSeen[s.id + String(s.exam_date).slice(0, 10)] = 1; });
+  (d.events || []).filter(function (e) { return !e.deleted_at && !e.done && names[e.member_id] && soonRow(e.event_date) && !(e.kind === "exam" && e.subject_id && examSeen[e.subject_id + String(e.event_date).slice(0, 10)]); })
+    .sort(function (a, b) { var x = a.event_date + (a.event_time || "99"), y = b.event_date + (b.event_time || "99"); return x < y ? -1 : x > y ? 1 : 0; }).slice(0, 3)
+    .forEach(function (e) { lines.push("👨‍👩‍👧 " + e.title + whose(e) + " " + when(diff(String(e.event_date).slice(0, 10), today)) + (e.event_time ? " " + String(e.event_time).slice(0, 5) : "")); });
+  (d.planned || []).filter(function (p) { return !p.deleted_at && p.status === "planned" && names[p.member_id] && soonRow(p.expected_date); })
+    .sort(function (a, b) { return a.expected_date < b.expected_date ? -1 : 1; }).slice(0, 2)
+    .forEach(function (p) { lines.push("💳 " + p.name + whose(p) + " " + when(diff(String(p.expected_date).slice(0, 10), today))); });
+  // «ناسي وأهلي» (a separate section): only on the day itself
+  (d.contacts || []).filter(function (c) { return !c.deleted_at && !c.paused; }).forEach(function (c) {
+    function isToday(on) { if (!on) return false; var md = String(on).slice(5, 10); return md === today.slice(5) || (md === "02-29" && today.slice(5) === "02-28" && addD(today, 1).slice(5) === "03-01"); }
+    if (lines.length < 14 && isToday(c.birthday)) lines.push("🎂 اليوم عيد ميلاد " + c.name + "، لا تنسى تبارك.");
+    if (lines.length < 14 && isToday(c.occasion_on)) lines.push("💐 اليوم " + (c.occasion || "مناسبة") + " (" + c.name + ")");
+  });
   if (!lines.length) return null;
   return { title: "صباح الخير 👋", body: lines.join("\n"), url: "", tag: "dafter-morning" };
 }
@@ -116,8 +132,10 @@ Deno.serve(async (req) => {
     if (kind === "test") payload = { title: "نرتّبها", body: "تنبيه تجريبي من السيرفر ✅", url: "", tag: "dafter-test" };
     else {
       const q = (t: string, cols: string) => sb.from(t).select(cols).eq("user_id", uid).is("deleted_at", null);
-      const [ht, sj, fm, tk, up] = await Promise.all([q("household_tasks", "*"), q("member_subjects", "*"), q("family_members", "id,name"), q("tasks", "id,title,scheduled_date,scheduled_time,priority,status,deleted_at"), sb.from("user_preferences").select("setup").eq("user_id", uid).maybeSingle()]);
-      payload = buildDigest(kind, { household: ht.data, subjects: sj.data, members: fm.data, tasks: tk.data, setup: up.data?.setup }, today);
+      // the last three need migration 0017; before it they simply come back empty
+      const linked = sb.from("planned_expenses").select("id,member_id,name,expected_date,status,deleted_at").eq("user_id", uid).eq("status", "planned").not("member_id", "is", null).is("deleted_at", null);
+      const [ht, sj, fm, tk, up, ev, pl, ct] = await Promise.all([q("household_tasks", "*"), q("member_subjects", "*"), q("family_members", "id,name"), q("tasks", "id,title,scheduled_date,scheduled_time,priority,status,deleted_at"), sb.from("user_preferences").select("setup").eq("user_id", uid).maybeSingle(), q("member_events", "id,member_id,subject_id,kind,title,event_date,event_time,done,deleted_at").gte("event_date", today).lte("event_date", addD(today, 3)), linked, q("contacts", "id,name,birthday,occasion,occasion_on,paused,deleted_at")]);
+      payload = buildDigest(kind, { household: ht.data, subjects: sj.data, members: fm.data, tasks: tk.data, events: ev.data, planned: pl.data, contacts: ct.data, setup: up.data?.setup }, today);
     }
     if (!payload) { out.skipped++; continue; }
     if (dry) { out.preview.push(payload); continue; }

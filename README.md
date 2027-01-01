@@ -60,6 +60,7 @@ Phase 1 (foundation, in progress). See docs/ARCHITECTURE.md.
 - Brother/sister/solo: own status (school/uni/work/none); school/uni → own subjects profile; work → points to Money.
 - Household responsibilities: ~100 OPTIONAL templates in 11 groups (`app/household.js` → `GROUPS`, plain editable data). Nothing is inserted unless the user ticks it. Tick-to-done logs `household_logs` with undo. A never-done task with cycle > 14 days is first due 7 days after adding.
 - Weekly review: opens Thursday 18:00 (Asia/Baghdad) through Friday; records focus outcome (improved/same/worse), sets next week's focus, shows household done/late counts.
+- Phase 3 (needs `0017_family_profiles.sql`): six life stages, family calendar `#/family/calendar`, children's money `#/family/money`, majors list `data/edu-iq.json`. Details: `DEVELOPMENT_PLAN.md`, steps: `docs/SUPABASE_0017.md`.
 - DB: `supabase/migrations/0007_family.sql` (additive; RLS, audit, export_my_data updated). Tests: `tests/household.test.js` (252), `tests/e2e_family.py` (50, preview mode).
 - Limits: no notifications/reminders yet (tasks only show inside the app); every user manages their own account (siblings do not share data); the ~100 template list is a proposal.
 

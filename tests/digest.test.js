@@ -48,6 +48,16 @@ ok(M.buildDigest("review", base, today) === null, "no role → no review");
 ok(M.buildDigest("review", Object.assign({}, base, { setup: { family: { role: "father" }, push: { review: false } } }), today) === null, "review pref off");
 ok(M.buildDigest("bogus", d1, today) === null, "unknown kind");
 
+// ---- phase 3: family dates, instalments, birthdays (one and the same morning message)
+let d5 = Object.assign({}, base, { members: [{ id: "m", name: "علي" }], subjects: [{ id: "s", member_id: "m", name: "رياضيات", exam_date: "2026-12-11" }],
+  events: [{ member_id: "m", kind: "checkup", title: "مراجعة الطبيب", event_date: today, event_time: "10:30:00", note: "سري" }, { member_id: "m", kind: "exam", subject_id: "s", title: "امتحان رياضيات", event_date: "2026-12-11" }, { member_id: "m", kind: "other", title: "بعيد", event_date: "2026-12-20" }, { member_id: "m", kind: "other", title: "خلص", event_date: today, done: true }, { member_id: "gone", kind: "other", title: "محذوف", event_date: today }],
+  planned: [{ member_id: "m", name: "قسط 2 من 4 · الجامعة", status: "planned", expected_date: "2026-12-12", target_amount: 750000 }, { member_id: "m", name: "مدفوع", status: "paid", expected_date: today }, { member_id: null, name: "سيارة", status: "planned", expected_date: today }],
+  contacts: [{ name: "أم حسن", birthday: "1970-12-10" }, { name: "خالي", birthday: "1970-12-10", paused: true }, { name: "أحمد", occasion: "ذكرى زواجهم", occasion_on: "2015-12-10" }, { name: "بعيد", birthday: "1970-12-11" }] });
+g = M.buildDigest("morning", d5, today);
+ok(g && /مراجعة الطبيب \(علي\) اليوم 10:30/.test(g.body) && /قسط 2 من 4 · الجامعة \(علي\) بعد يومين/.test(g.body), "family lines " + (g && g.body));
+ok((g.body.match(/امتحان رياضيات/g) || []).length === 1, "an exam is mentioned once"); ok(!/بعيد|خلص|محذوف|مدفوع|سيارة|خالي|سري|750|undefined/.test(g.body), "nothing far, done, paid, unlinked or private"); ok(/🎂 اليوم عيد ميلاد أم حسن/.test(g.body) && /💐 اليوم ذكرى زواجهم \(أحمد\)/.test(g.body), "birthday and occasion on the day");
+ok(M.buildDigest("morning", Object.assign({}, base, { events: null, planned: null, contacts: null }), today) === null, "before migration 0017: no crash");
+
 // ---- per-task reminders + evening digest
 const B = (y, m, d, h, mi) => Date.UTC(y, m - 1, d, h - 3, mi || 0);   // Baghdad wall-clock → UTC ms
 const loc = (ms) => new Date(ms + 3 * 3600000).toISOString().slice(0, 16);

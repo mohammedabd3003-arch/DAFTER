@@ -71,18 +71,24 @@
   /* ---------- dashboard ---------- */
   D.familyView = function () {
     var f = fam(); if (!f.role) return Promise.resolve(rolePicker());
-    return load().then(function (d) {
-      var w = el("div", { class: "page-in" }), kids = d.members.filter(function (m) { return m.kind === "child"; }), me = d.members.filter(function (m) { return m.kind === "self"; })[0];
+    var parent = isParent(f.role);
+    return Promise.all([load(), parent ? D.kidsExtra() : null]).then(function (r) {
+      var d = r[0]; if (!parent || !r[1].ready) return [d, null, parent];
+      d = Object.assign({}, d, r[1]); return D.kidsSection(d).then(function (x) { return [d, x]; });
+    }).then(function (r) {
+      var d = r[0], w = el("div", { class: "page-in" }), kids = d.members.filter(function (m) { return m.kind === "child"; }), me = d.members.filter(function (m) { return m.kind === "self"; })[0];
       w.appendChild(el("div", { class: "sec-h" }, [el("h1", { text: "عائلتي" }), el("span", { class: "tag", text: H.ROLES[f.role] }), el("button", { type: "button", class: "btn quiet sm", id: "famRole", text: "غيّر", onclick: function () { saveFam({ role: null }).then(function () { D.render(); }); } })]));
       var rb = reviewBanner(d, f); if (rb) w.appendChild(rb);
-      var exams = H.examsSoon(d.subjects, d.today, 21);
+      var exams = r[1] ? [] : H.examsSoon(d.subjects, d.today, 21);          // the new calendar card already lists them
       if (exams.length) {
         var nameOf = {}; d.members.forEach(function (m) { nameOf[m.id] = m.name; });
         w.appendChild(el("section", { class: "card" }, [el("h2", { class: "h2", text: "امتحانات قريبة" }), el("ul", { class: "rows" }, exams.slice(0, 5).map(function (x) {
           return el("li", { class: "row" }, [el("span", { class: "grow", text: (nameOf[x.s.member_id] || "") + " · " + x.s.name }), el("span", { class: "tag " + (x.days <= 3 ? "bad" : "warn"), text: x.days === 0 ? "اليوم" : x.days === 1 ? "باجر" : "بعد " + x.days + " يوم" })]);
         }))]));
       }
-      if (isParent(f.role)) {
+      if (r[1]) r[1].forEach(function (x) { w.appendChild(x); });
+      else if (isParent(f.role)) {
+        w.appendChild(D.kidsNotReady());
         var add = addKidForm();
         var list = el("ul", { class: "rows" });
         kids.forEach(function (k) {
@@ -170,48 +176,57 @@
     });
   };
 
+  /* ---------- study cards, shared by the children's pages and «دراستي» ---------- */
+  function subjectsCard(m, subs) {
+    var sc = el("section", { class: "card stack", id: "subjects" }, [el("h2", { class: "h2", text: "المواد" })]);
+    if (!subs.length) sc.appendChild(el("p", { class: "muted", text: "أضف المواد وحدد مستوى كل وحدة. اللي تعلّمها «ضعيف» تطلع لك بالمراجعة الأسبوعية." }));
+    var ul = el("ul", { class: "rows" });
+    subs.forEach(function (s) {
+      var seg = el("div", { class: "chips lvl" }); ["weak", "ok", "strong"].forEach(function (k) {
+        seg.appendChild(el("button", { type: "button", class: "chip" + (s.level === k ? " on" : ""), "data-level": k, text: H.LEVELS[k], onclick: function () { D.db.update("member_subjects", s.id, { level: k }).then(function () { s.level = k; D.render(); }).catch(function (x) { D.toast(D.friendly(x, "ما انحفظ")); }); } }));
+      });
+      var ex = el("input", { type: "date", value: s.exam_date || "", id: "ex_" + s.id });
+      ex.addEventListener("change", function () { D.db.update("member_subjects", s.id, { exam_date: ex.value || null }).then(function () { D.toast("انحفظ موعد الامتحان"); if (ex.value && m.kind === "child") D.render(); }).catch(function (x) { D.toast(D.friendly(x, "ما انحفظ")); }); });
+      ul.appendChild(el("li", { class: "stack subj" }, [el("div", { class: "row" }, [el("strong", { class: "grow", text: s.name }), el("button", { type: "button", class: "btn quiet sm", "aria-label": "حذف " + s.name, text: "حذف", onclick: function () { if (!W.confirm("تحذف مادة " + s.name + "؟")) return; D.db.remove("member_subjects", s.id).then(function () { D.render(); }); } })]), seg, field("موعد الامتحان (اختياري)", ex, "ex_" + s.id)]));
+    });
+    sc.appendChild(ul);
+    var sn = el("input", { id: "subjName", type: "text", placeholder: "مثال: رياضيات" }), sl = select("subjLevel", [["weak", "ضعيف"], ["ok", "وسط"], ["strong", "قوي"]], "ok");
+    var sf = el("form", { class: "stack", onsubmit: function (e) {
+      e.preventDefault(); if (!sn.value.trim()) return D.msg(sf, "اكتب اسم المادة.", true);
+      D.db.insert("member_subjects", { member_id: m.id, name: sn.value.trim(), level: sl.value }).then(function () { D.toast("انضافت المادة"); D.render(); }).catch(function (x) { D.msg(sf, D.friendly(x, "ما انحفظت"), true); });
+    } }, [el("div", { class: "grid2" }, [sn, sl]), el("button", { class: "btn secondary", type: "submit", id: "subjAdd", text: "＋ أضف مادة" })]);
+    sc.appendChild(sf); return sc;
+  }
+  function focusCard(m, subs, fo, today) {
+    var wk = H.weekStart(today);
+    fo = fo.slice().sort(function (a, b) { return a.week_start < b.week_start ? 1 : -1; });
+    var now = fo.filter(function (x) { return x.week_start >= wk; }), past = fo.filter(function (x) { return x.week_start < wk; }).slice(0, 8);
+    var fc = el("section", { class: "card stack", id: "focus" }, [el("h2", { class: "h2", text: "تركيز الأسبوع" })]);
+    if (now.length) fc.appendChild(el("ul", { class: "rows" }, now.map(function (x) { return focusRow(x, subs); })));
+    var ft = el("input", { id: "focusText", type: "text", placeholder: "مثال: يراجع الرياضيات نص ساعة يومياً" }), fs = select("focusSubj", [["", "بدون مادة محددة"]].concat(subs.map(function (s) { return [s.id, s.name]; })), "");
+    var weak = H.weakOf(subs)[0]; if (weak) fs.value = weak.id;
+    var ff = el("form", { class: "stack", onsubmit: function (e) {
+      e.preventDefault(); if (!ft.value.trim()) return D.msg(ff, "اكتب شنو تريد يتحسن.", true);
+      D.db.insert("member_focus", { member_id: m.id, subject_id: fs.value || null, text: ft.value.trim(), week_start: wk }).then(function () { D.toast("انضاف التركيز"); D.render(); }).catch(function (x) { D.msg(ff, D.friendly(x, "ما انحفظ"), true); });
+    } }, [field("التركيز", ft, "focusText"), field("المادة", fs, "focusSubj"), el("button", { class: "btn secondary", type: "submit", id: "focusAdd", text: "＋ أضف تركيز" })]);
+    fc.appendChild(ff);
+    if (past.length) fc.appendChild(el("details", null, [el("summary", { text: "الأسابيع السابقة" }), el("ul", { class: "rows" }, past.map(function (x) { return focusRow(x, subs, true); }))]));
+    return fc;
+  }
+  D.familyParts = { subjects: subjectsCard, focus: focusCard, privacy: privacyNote };
+  D.familyLoad = load;
+
   /* ---------- member profile ---------- */
   D.familyMemberView = function (p) {
-    return load().then(function (d) {
-      var m = d.members.filter(function (x) { return x.id === p.id; })[0];
+    return Promise.all([load(), D.kidsExtra()]).then(function (r) {
+      var d = r[0], m = d.members.filter(function (x) { return x.id === p.id; })[0];
       if (!m) return el("div", { class: "empty" }, [el("p", { text: "الملف غير موجود." }), el("a", { class: "btn secondary sm", href: "#/family", text: "رجوع" })]);
+      if (m.kind === "child" && r[1].ready) return D.kidView(m, Object.assign({}, d, r[1]));      // children's page by life stage
       var w = el("div", { class: "page-in" }, [backLink("#/family", "عائلتي"), el("h1", { text: m.kind === "self" ? "دراستي" : m.name })]);
-      var subs = d.subjects.filter(function (s) { return s.member_id === m.id; }), wk = H.weekStart(d.today);
+      var subs = d.subjects.filter(function (s) { return s.member_id === m.id; });
 
-      /* subjects */
-      var sc = el("section", { class: "card stack", id: "subjects" }, [el("h2", { class: "h2", text: "المواد" })]);
-      if (!subs.length) sc.appendChild(el("p", { class: "muted", text: "أضف المواد وحدد مستوى كل وحدة. اللي تعلّمها «ضعيف» تطلع لك بالمراجعة الأسبوعية." }));
-      var ul = el("ul", { class: "rows" });
-      subs.forEach(function (s) {
-        var seg = el("div", { class: "chips lvl" }); ["weak", "ok", "strong"].forEach(function (k) {
-          seg.appendChild(el("button", { type: "button", class: "chip" + (s.level === k ? " on" : ""), "data-level": k, text: H.LEVELS[k], onclick: function () { D.db.update("member_subjects", s.id, { level: k }).then(function () { s.level = k; D.render(); }).catch(function (x) { D.toast(D.friendly(x, "ما انحفظ")); }); } }));
-        });
-        var ex = el("input", { type: "date", value: s.exam_date || "", id: "ex_" + s.id });
-        ex.addEventListener("change", function () { D.db.update("member_subjects", s.id, { exam_date: ex.value || null }).then(function () { D.toast("انحفظ موعد الامتحان"); }).catch(function (x) { D.toast(D.friendly(x, "ما انحفظ")); }); });
-        ul.appendChild(el("li", { class: "stack subj" }, [el("div", { class: "row" }, [el("strong", { class: "grow", text: s.name }), el("button", { type: "button", class: "btn quiet sm", "aria-label": "حذف " + s.name, text: "حذف", onclick: function () { if (!W.confirm("تحذف مادة " + s.name + "؟")) return; D.db.remove("member_subjects", s.id).then(function () { D.render(); }); } })]), seg, field("موعد الامتحان (اختياري)", ex, "ex_" + s.id)]));
-      });
-      sc.appendChild(ul);
-      var sn = el("input", { id: "subjName", type: "text", placeholder: "مثال: رياضيات" }), sl = select("subjLevel", [["weak", "ضعيف"], ["ok", "وسط"], ["strong", "قوي"]], "ok");
-      var sf = el("form", { class: "stack", onsubmit: function (e) {
-        e.preventDefault(); if (!sn.value.trim()) return D.msg(sf, "اكتب اسم المادة.", true);
-        D.db.insert("member_subjects", { member_id: m.id, name: sn.value.trim(), level: sl.value }).then(function () { D.toast("انضافت المادة"); D.render(); }).catch(function (x) { D.msg(sf, D.friendly(x, "ما انحفظت"), true); });
-      } }, [el("div", { class: "grid2" }, [sn, sl]), el("button", { class: "btn secondary", type: "submit", id: "subjAdd", text: "＋ أضف مادة" })]);
-      sc.appendChild(sf); w.appendChild(sc);
-
-      /* weekly focus */
-      var fo = d.focus.filter(function (x) { return x.member_id === m.id; }).sort(function (a, b) { return a.week_start < b.week_start ? 1 : -1; });
-      var now = fo.filter(function (x) { return x.week_start >= wk; }), past = fo.filter(function (x) { return x.week_start < wk; }).slice(0, 8);
-      var fc = el("section", { class: "card stack", id: "focus" }, [el("h2", { class: "h2", text: "تركيز الأسبوع" })]);
-      if (now.length) fc.appendChild(el("ul", { class: "rows" }, now.map(function (x) { return focusRow(x, subs); })));
-      var ft = el("input", { id: "focusText", type: "text", placeholder: "مثال: يراجع الرياضيات نص ساعة يومياً" }), fs = select("focusSubj", [["", "بدون مادة محددة"]].concat(subs.map(function (s) { return [s.id, s.name]; })), "");
-      var weak = H.weakOf(subs)[0]; if (weak) fs.value = weak.id;
-      var ff = el("form", { class: "stack", onsubmit: function (e) {
-        e.preventDefault(); if (!ft.value.trim()) return D.msg(ff, "اكتب شنو تريد يتحسن.", true);
-        D.db.insert("member_focus", { member_id: m.id, subject_id: fs.value || null, text: ft.value.trim(), week_start: wk }).then(function () { D.toast("انضاف التركيز"); D.render(); }).catch(function (x) { D.msg(ff, D.friendly(x, "ما انحفظ"), true); });
-      } }, [field("التركيز", ft, "focusText"), field("المادة", fs, "focusSubj"), el("button", { class: "btn secondary", type: "submit", id: "focusAdd", text: "＋ أضف تركيز" })]);
-      fc.appendChild(ff);
-      if (past.length) fc.appendChild(el("details", null, [el("summary", { text: "الأسابيع السابقة" }), el("ul", { class: "rows" }, past.map(function (x) { return focusRow(x, subs, true); }))]));
-      w.appendChild(fc);
+      var fo = d.focus.filter(function (x) { return x.member_id === m.id; });
+      w.appendChild(subjectsCard(m, subs)); w.appendChild(focusCard(m, subs, fo, d.today));
 
       /* info */
       var nm = el("input", { id: "mName", type: "text", value: m.name }), st = select("mStage", [["", "—"]].concat(H.STAGES.map(function (x) { return [x, x]; })), m.stage || ""), ag = el("input", { id: "mAge", type: "number", inputmode: "numeric", min: "0", max: "99", value: m.age == null ? "" : String(m.age) });
@@ -268,11 +283,18 @@
   };
 
   /* ---------- home card ---------- */
+  /* «باچر امتحان الرياضيات لعلي»: parents only, within a week */
+  function near(d, f) {
+    if (!isParent(f.role) || !(d.fm || []).length) return "";
+    var ppl = D.kids.people(d.fm, f.role), x = D.kids.upcoming({ members: ppl, events: d.fe, subjects: d.fs, planned: d.pl, commitments: d.cm, payments: d.cp }, d.today, 7).filter(function (y) { return y.date >= d.today; })[0];
+    return x ? D.kids.sentence(x, (ppl.filter(function (m) { return m.id === x.member_id; })[0] || {}).name, d.today) : "";
+  }
   D.familyTileInfo = function (d) {
     var f = fam(); if (!f.role) return { role: false, dismissed: !!f.dismissed };
     var tasks = d.ht || [], today = d.today, late = tasks.filter(function (t) { return H.status(t, today).kind === "overdue"; }).length, due = tasks.filter(function (t) { return H.status(t, today).kind === "today"; }).length;
     var weak = H.weakOf(d.fs || []).length, ex = H.examsSoon(d.fs || [], today, 14).length, now = D.now(), lines = [];
-    if (late) lines.push(late + " مهمة بيت متأخرة"); if (due) lines.push(due + " مستحقة اليوم"); if (ex) lines.push(ex + " امتحان خلال أسبوعين"); if (weak) lines.push(weak + " مادة ضعيفة");
+    var nx = near(d, f); if (nx) { lines.push(nx); ex = 0; }
+    if (late) lines.push(late + " مهمة بيت متأخرة"); if (due) lines.push(due + " مستحقة اليوم"); if (ex) lines.push(ex + " امتحان خلال أسبوعين"); if (weak) lines.push(weak + " مادة تحتاج متابعة");
     return { role: true, lines: lines, late: late, reviewDue: H.reviewOpen(now.ymd, now.hour) && f.reviewed !== H.reviewWeek(now.ymd) };
   };
   D.familyHomeCard = function (d, sec) {
@@ -280,12 +302,12 @@
     if (!f.role) {
       if (f.dismissed) return null;
       return sec("عائلتي", null, [el("div", { class: "card stack", style: "margin-top:0" }, [el("p", { text: "رتّب مسؤوليات البيت ومتابعة دراسة الأولاد بمكان واحد." }),
-        el("div", { class: "row-btns" }, [el("a", { class: "btn primary sm", href: "#/family", id: "homeFamStart", text: "ابدأ" }), el("button", { type: "button", class: "btn quiet sm", id: "homeFamLater", text: "لاحقاً", onclick: function () { saveFam({ dismissed: true }).then(function () { D.render(); }); } })])])], "family");
+        el("div", { class: "row-btns" }, [el("a", { class: "btn primary sm", href: "#/family", id: "homeFamBegin", text: "ابدأ" }), el("button", { type: "button", class: "btn quiet sm", id: "homeFamLater", text: "لاحقاً", onclick: function () { saveFam({ dismissed: true }).then(function () { D.render(); }); } })])])], "family");
     }
     var tasks = d.ht || [], today = d.today, late = tasks.filter(function (t) { return H.status(t, today).kind === "overdue"; }).length, due = tasks.filter(function (t) { return H.status(t, today).kind === "today"; }).length;
     var kids = (d.fm || []).filter(function (m) { return m.kind === "child"; }).length, weak = H.weakOf(d.fs || []).length, ex = H.examsSoon(d.fs || [], today, 14).length, now = D.now();
-    var lines = [];
-    if (late) lines.push(late + " مهمة بيت متأخرة"); if (due) lines.push(due + " مستحقة اليوم"); if (ex) lines.push(ex + " امتحان خلال أسبوعين"); if (weak) lines.push(weak + " مادة ضعيفة");
+    var lines = [], nx = near(d, f); if (nx) { lines.push(nx); ex = 0; }
+    if (late) lines.push(late + " مهمة بيت متأخرة"); if (due) lines.push(due + " مستحقة اليوم"); if (ex) lines.push(ex + " امتحان خلال أسبوعين"); if (weak) lines.push(weak + " مادة تحتاج متابعة");
     var reviewDue = H.reviewOpen(now.ymd, now.hour) && f.reviewed !== H.reviewWeek(now.ymd);
     return sec("عائلتي", ["/family", "افتح"], [el("a", { class: "card wk-a fam-sum", href: reviewDue ? "#/family/review" : "#/family", style: "margin-top:0;display:block" }, [reviewDue ? el("strong", { text: "وقت مراجعة الأسبوع ←" }) : el("span", { text: lines.length ? lines.join(" · ") : (tasks.length || kids ? "كل شي مرتب" : "ابدأ بإضافة مهام البيت" + (isParent(f.role) ? " أو الأولاد" : "")) })])], "family");
   };

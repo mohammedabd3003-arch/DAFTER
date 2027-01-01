@@ -20,9 +20,9 @@
 
   function load() {
     var ms = D.monthStart(), from = D.addDays(D.now().ymd, -42); if (from > ms) from = ms;
-    return Promise.all([D.db.all("tasks"), D.db.all("expenses", { gte: ["spent_on", from] }), D.db.all("income_transactions"), D.db.all("income_sources"), D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.all("planned_expenses"), D.db.all("debt_payments").catch(function () { return []; }), D.db.all("savings_goals").catch(function () { return []; }), D.db.all("savings_contributions").catch(function () { return []; }), D.db.all("household_tasks").catch(function () { return []; }), D.db.all("family_members").catch(function () { return []; }), D.db.all("member_subjects").catch(function () { return []; }), D.db.all("contacts").catch(function () { return []; }), D.db.all("contact_logs", { gte: ["logged_on", D.addDays(D.now().ymd, -70)] }).catch(function () { return []; })]).then(function (r) {
+    return Promise.all([D.db.all("tasks"), D.db.all("expenses", { gte: ["spent_on", from] }), D.db.all("income_transactions"), D.db.all("income_sources"), D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.all("planned_expenses"), D.db.all("debt_payments").catch(function () { return []; }), D.db.all("savings_goals").catch(function () { return []; }), D.db.all("savings_contributions").catch(function () { return []; }), D.db.all("household_tasks").catch(function () { return []; }), D.db.all("family_members").catch(function () { return []; }), D.db.all("member_subjects").catch(function () { return []; }), D.db.all("contacts").catch(function () { return []; }), D.db.all("contact_logs", { gte: ["logged_on", D.addDays(D.now().ymd, -70)] }).catch(function () { return []; }), D.kidsNear()]).then(function (r) {
       var cats = {}; r[4].forEach(function (c) { cats[c.id] = c.name; });
-      return { tasks: r[0], exp: r[1], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8], sg: r[9] || [], sc: r[10] || [], ht: r[11] || [], fm: r[12] || [], fs: r[13] || [], contacts: r[14] || [], logs: r[15] || [] };
+      return { tasks: r[0], exp: r[1], inc: r[2], src: r[3], cats: cats, ms: ms, today: D.now().ymd, cm: r[5], cp: r[6], pl: r[7], dp: r[8], sg: r[9] || [], sc: r[10] || [], ht: r[11] || [], fm: r[12] || [], fs: r[13] || [], contacts: r[14] || [], logs: r[15] || [], fe: r[16] || [] };
     });
   }
 
@@ -147,7 +147,7 @@
     var f = D.familyTileInfo ? D.familyTileInfo(d) : { role: false };
     if (!f.role) return mt("fam", "#/family", "عائلتي", "users", [el("div", { class: "mt-v small-v", text: "رتّب البيت والدراسة" }), el("div", { class: "mt-s", text: "ابدأ" })], "homeFamStart");
     var head = f.reviewDue ? "وقت مراجعة الأسبوع" : f.lines.length ? f.lines[0] : "كلشي مرتب";
-    return mt("fam t-family", f.reviewDue ? "#/family/review" : "#/family", "عائلتي", "users", [el("div", { class: "mt-v small-v", text: head }), el("div", { class: "mt-s", text: f.lines.length > 1 ? "و" + (f.lines.length - 1) + " غيرها" : "افتح عائلتي" })]);
+    return mt("fam t-family", f.reviewDue ? "#/family/review" : "#/family", "عائلتي", "users", [el("div", { class: "mt-v small-v", text: head }), el("div", { class: "mt-s", text: f.reviewDue && f.lines.length ? f.lines[0] : f.lines.length > 1 ? "و" + (f.lines.length - 1) + " غيرها" : "افتح عائلتي" })]);
   }
   function tileSafe(d, a) {
     var m = D.fin.month({ income: d.inc, expenses: d.exp, commitments: d.cm, commitmentPayments: d.cp, planned: d.pl, debtPayments: d.dp }, d.ms), day = +d.today.slice(8), ts = 0, ds = {}, tot = 0;

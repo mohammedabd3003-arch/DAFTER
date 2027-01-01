@@ -25,7 +25,7 @@ ok(N.status(mom, [L("m", "2026-12-23")], today).warm === 1 && N.status(mom, [L("
 ok(N.isFem(mom) && !N.isFem(uncle) && N.isFem({ name: "بنت خالتي سارة" }) && N.isFem({ relation: "خالتي" }), "feminine detection");
 ok(N.whenText(N.status(mom, [L("m", "2026-12-20")], today), mom).indexOf("دورها اليوم") === 0, "دورها for mother");
 ok(N.whenText(N.status(uncle, [L("u", "2026-12-08")], today), uncle).indexOf("دوره اليوم") === 0, "دوره for uncle");
-ok(N.whenText(N.status(mom, [L("m", "2026-12-15")], today), mom).indexOf("تأخرت 5 أيام") === 0, "late text");
+ok(N.whenText(N.status(mom, [L("m", "2026-12-15")], today), mom).indexOf("تنطر سلامك من 5 أيام") === 0, "late text is gentle");
 ok(N.whenText({ state: "paused", reason: "deceased" }, mom) === "الله يرحمها", "deceased mother text");
 
 // ---- report
@@ -34,11 +34,19 @@ eq([r.expected, r.done], [5 + 1 + 0, 2 + 1 + 0], "expected/done counts (14 days:
 ok(r.lines[0].id === "m" && r.lines[0].kind === "short", "family shortfall first");
 ok(r.lines.find(x => x.id === "u").kind === "great", "uncle complete");
 ok(r.lines.find(x => x.id === "f").kind === "great", "friend contacted though not required");
-ok(r.score === 50 && r.headline.indexOf("قصّرت") === 0, "score 50% → strong headline");
+ok(r.score === 50 && r.headline.indexOf("هالفترة كانت مزحومة") === 0, "score 50% → kind headline");
 const r2 = N.report([mom, uncle], [], "2026-12-10", today, today);
 ok(r2.lines.every(x => x.kind === "none") && r2.lines[0].circle === "family", "nobody called → family line first");
-ok(/(صوتك|تنطر|قصّرت)/.test(r2.lines[0].text) && !/\{/.test(r2.lines[0].text), "family reproach filled, no leftover tokens");
-ok(r2.lines[0].text.indexOf("يسمع") < 0 && (r2.lines[0].text.indexOf("قلبها") >= 0 || r2.lines[0].text.indexOf("سمعت") >= 0 || r2.lines[0].text.indexOf("قصّرت") >= 0), "mother line uses feminine forms");
+ok(r2.lines.every((l) => !/\{|undefined/.test(l.text)), "templates filled, no leftover tokens");
+for (let i = 0; i < 60; i++) for (const c of [mom, uncle, friend]) for (const lg of [[], [L(c.id, "2026-12-20")]]) { const q = N.report([Object.assign({}, c, { id: c.id + i, every_days: 3 })], lg.map((l) => Object.assign({}, l, { contact_id: c.id + i })), "2026-12-10", today, today); ok(q.lines.length === 1 && !/\{|undefined|(?<!ما )قصّرت|شنو ناطر|تأخرت|ما ينعوضون/.test(q.lines[0].text + q.headline), "never a reproach: " + q.lines[0].text); }
+ok(/(بيها|تفرح|قلبها)/.test(r2.lines[0].text), "mother line uses feminine forms");
+// ---- occasions and soft suggestions
+const sp = N.special([Object.assign({}, mom, { birthday: "1970-12-23" }), Object.assign({}, friend, { birthday: "1999-12-25", occasion: "ذكرى زواجهم", occasion_on: "2020-12-24" }), Object.assign({}, uncle, { birthday: "1960-12-23", paused: true }), { id: "l", name: "ليث", birthday: "2000-01-20" }], today, 7);
+ok(sp.length === 3 && sp[0].text === "اليوم عيد ميلاد " + mom.name + "، لا تنسى تباركلها." && /^باچر ذكرى زواجهم/.test(sp[1].text) && sp[2].text === "بعد يومين عيد ميلاد " + friend.name + ".", "birthday and occasion lines " + sp.map((x) => x.text).join(" | "));
+ok(N.special([{ id: "x", name: "س", birthday: "2000-02-29" }], "2027-02-27", 3)[0].date === "2027-02-28" && N.special([{ id: "x", name: "س", birthday: "1990-01-02" }], "2026-12-30", 7)[0].date === "2027-01-02", "29 Feb and the new year");
+const sg = N.suggest([Object.assign({}, friend, { every_days: null, created_at: "2026-01-01" }), Object.assign({}, uncle, { every_days: 0, last_contact_on: "2026-12-10" }), Object.assign({}, mom, { id: "z", every_days: 3 })], [L("f", "2026-10-01")], today);
+ok(sg.length === 1 && sg[0].since === 83 && /^صارلك فترة ما مطمّن على .*، شرايك تتصل بيه؟$/.test(sg[0].text), "only long-silent people without a schedule " + JSON.stringify(sg.map((x) => x.text)));
+ok(!N.suggest([Object.assign({}, friend, { every_days: null, created_at: "2026-01-01", snooze_until: "2026-12-30" })], [], today).length, "a postponed suggestion stays quiet");
 const r3 = N.report([Object.assign({}, mom, { paused: true })], [], "2026-12-10", today, today);
 ok(r3.lines.length === 0 && r3.score === null, "paused person never reproached");
 const added = Object.assign({}, uncle, { created_at: "2026-12-20T10:00:00Z" });
