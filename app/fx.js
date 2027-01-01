@@ -58,7 +58,7 @@
       if (!r) return;
       var old = FX.stale(r);
       rate.textContent = "";
-      rate.appendChild(el("b", { class: "num", text: "$100 = " + D.fmt(r.per_100_usd) }));
+      rate.appendChild(el("b", { class: "num", text: "100$ = " + D.fmt(r.per_100_usd) }));
       rate.appendChild(el("small", { text: "بغداد · " + FX.whenRow(r) }));
       /* the "not updated" warning is for the admin only; everyone else just sees the price with its date */
       if (old) FX.isAdmin().then(function (a) { if (a) rate.classList.add("is-stale"); if (a) rate.appendChild(el("span", { class: "fx-warn", role: "status", text: "السعر غير محدّث" })); });

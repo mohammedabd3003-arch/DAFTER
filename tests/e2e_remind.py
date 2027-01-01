@@ -32,7 +32,7 @@ with sync_playwright() as p:
     past=(bg-_dt.timedelta(hours=1)).strftime("%H:%M") if bg.hour>=1 else "00:00"  # just after midnight "an hour ago" is still ahead today
     fut=(bg+_dt.timedelta(hours=2)).strftime("%H:%M")
     pg.fill("#rmTime",past); pg.wait_for_timeout(150)
-    ok(n+" past time today rolls to tomorrow automatically", pg.locator("#rmDay_tom.on").count()==1 and "راح أذكّرك" in pg.inner_text("#rmResolved"))
+    ok(n+" past time today rolls to tomorrow automatically", pg.locator("#rmDay_tom.on").count()==1 and "راح أذكّرك باجر" in pg.inner_text("#rmResolved"))
     if bg.hour>=2 and bg.hour<=20:
       pg.fill("#rmTime",fut); pg.wait_for_timeout(150)
       ok(n+" future time today stays today", pg.locator("#rmDay_today.on").count()==1)
