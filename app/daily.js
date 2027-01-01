@@ -39,14 +39,28 @@
     var ymd = D.now().ymd, nowMs = Date.now();
     var picks = [["h1", "بعد ساعة", new Date(nowMs + 3600000).toISOString()], ["h3", "بعد 3 ساعات", new Date(nowMs + 3 * 3600000).toISOString()],
       ["tonight", "الليلة 8:00 م", D.task.zoned(ymd, "20:00", D.tz())], ["tomorrow", "باجر 9:00 ص", D.task.zoned(D.addDays(ymd, 1), "09:00", D.tz())]].filter(function (p) { return new Date(p[2]).getTime() > nowMs + 60000; });
-    var picked = null, dayPick = "today", autoTom = false, timeIn = el("input", { type: "time", id: "rmTime", class: "num", "aria-label": "ساعة التذكير" }), resolved = el("p", { class: "muted small", id: "rmResolved", "aria-live": "polite" }), dayRow = el("div", { class: "chips", role: "group", "aria-label": "اليوم" });
-    var custom = el("div", { class: "stack", id: "rmCustomBox" }, [el("label", { for: "rmTime", text: "الساعة (مثلاً 1:55 م)" }), timeIn, dayRow, resolved]);
-    if (pickIso) { var l = D.task.local(pickIso, D.tz()); timeIn.value = l.hm; dayPick = l.ymd === ymd ? "today" : "tom"; picked = "custom"; resolved.textContent = "راح أذكّرك " + remindWhen(pickIso); }
+    var picked = null, timeIn = el("input", { type: "time", id: "rmTime", class: "num", "aria-label": "ساعة التذكير" }), resolved = el("p", { class: "muted small", id: "rmResolved", "aria-live": "polite" }), passed = el("p", { class: "msg err", id: "rmPassed", role: "alert", hidden: true, text: "هذا الوقت فات، اختار وقت بعده" }), dayRow = el("div", { class: "chips", role: "group", "aria-label": "اليوم" });
+    var custom = el("div", { class: "stack", id: "rmCustomBox" }, [el("label", { for: "rmTime", text: "الساعة (مثلاً 1:55 م)" }), timeIn, dayRow, passed, resolved]);
+    /* hand = the day the person chose: null (follow the hour), "tom", or a later date saved before */
+    var hand = null, dayPick = "today";
+    if (pickIso) {
+      var l = D.task.local(pickIso, D.tz()); timeIn.value = l.hm; picked = "custom";
+      /* tomorrow at an hour still ahead today was a real choice; at an hour already gone it was only the next one coming */
+      if (l.ymd > D.addDays(ymd, 1)) hand = l.ymd; else if (l.ymd > ymd && new Date(D.task.zoned(ymd, l.hm, D.tz())).getTime() > nowMs) hand = "tom";
+      resolveCustom();
+    }
+    /* the day always follows the hour as it is now: still ahead = today, already gone = tomorrow */
+    function plan() {
+      if (!timeIn.value) return null;
+      var td = D.now().ymd, tm = D.addDays(td, 1), today = D.task.zoned(td, timeIn.value, D.tz()), ahead = new Date(today).getTime() > Date.now();
+      var day = hand === "tom" ? tm : hand || (ahead ? td : tm);
+      return { iso: day === td ? today : D.task.zoned(day, timeIn.value, D.tz()), ahead: ahead, pick: day === td ? "today" : day === tm ? "tom" : "" };
+    }
+    function says(iso) { var y = D.task.local(iso, D.tz()).ymd, td = D.now().ymd; return "راح أذكّرك " + (y === td ? "اليوم، " : y === D.addDays(td, 1) ? "باجر، " : D.shortDate(y) + "، ") + remindWhen(iso); }
     function resolveCustom() {
-      if (!timeIn.value) { pickIso = null; resolved.textContent = ""; return; }
-      var ms = new Date(D.task.zoned(dayPick === "tom" ? D.addDays(ymd, 1) : ymd, timeIn.value, D.tz())).getTime();
-      if (ms <= Date.now() + 60000 && dayPick === "today") { dayPick = "tom"; autoTom = true; ms = new Date(D.task.zoned(D.addDays(ymd, 1), timeIn.value, D.tz())).getTime(); }
-      pickIso = new Date(ms).toISOString(); resolved.textContent = "راح أذكّرك " + remindWhen(pickIso);
+      var p = plan(); passed.hidden = true;
+      if (!p) { pickIso = null; resolved.textContent = ""; dayPick = hand === "tom" ? "tom" : "today"; return; }
+      pickIso = p.iso; dayPick = p.pick; resolved.textContent = says(p.iso);
     }
     var whenRow = el("div", { class: "chips", role: "group", "aria-label": "متى" }), repRow = el("div", { class: "chips", role: "group", "aria-label": "تكرار" });
     var reps = [[0, "بدون تكرار"], [60, "كل ساعة"], [120, "كل ساعتين"], [180, "كل 3 ساعات"], [360, "كل 6 ساعات"]];
@@ -57,20 +71,24 @@
       whenRow.appendChild(chip("حدد الساعة", picked === "custom", function () { picked = "custom"; resolveCustom(); draw(); timeIn.focus(); }, "rm_custom"));
       custom.style.display = picked === "custom" ? "" : "none";
       dayRow.textContent = "";
-      dayRow.appendChild(chip("اليوم", dayPick === "today", function () { dayPick = "today"; autoTom = false; resolveCustom(); draw(); }, "rmDay_today"));
-      dayRow.appendChild(chip("باجر", dayPick === "tom", function () { dayPick = "tom"; autoTom = false; resolveCustom(); draw(); }, "rmDay_tom"));
+      dayRow.appendChild(chip("اليوم", dayPick === "today", function () { hand = null; resolveCustom(); var p = plan(); passed.hidden = !p || p.ahead; draw(); }, "rmDay_today"));
+      dayRow.appendChild(chip("باجر", dayPick === "tom", function () { hand = "tom"; resolveCustom(); draw(); }, "rmDay_tom"));
       reps.forEach(function (r) { repRow.appendChild(chip(r[1], every === r[0], function () { every = r[0]; draw(); }, "rr_" + r[0])); });
     }
-    timeIn.addEventListener("input", function () { if (autoTom) { dayPick = "today"; autoTom = false; } resolveCustom(); draw(); });
+    ["input", "change"].forEach(function (n) { timeIn.addEventListener(n, function () { resolveCustom(); draw(); }); });
     var note = el("p", { class: "muted small", id: "rmNote" });
     function setNote(on) { note.textContent = on ? "التكرار يشتغل من الساعة 7 صباحاً حتى 10 مساءً فقط، ويتوقف إذا أنجزت المهمة." : "فعّل التنبيهات حتى توصلك التذكيرات."; }
     setNote(true);
     var warn = el("div", { class: "msg", id: "rmWarn", style: "display:none" }, [document.createTextNode("التنبيهات مطفية على هذا الجهاز. "), el("a", { href: "#/notifications", text: "فعّلها من هنا", onclick: function () { dlg.close(); } })]);
     if (D.push && D.push.status) D.push.status().then(function (st) { if (st !== "on") warn.style.display = ""; });
     var save = el("button", { class: "btn primary", type: "button", id: "rmSave", text: "احفظ التذكير", onclick: function () {
+      if (picked === "custom" && pickIso) {                                                // the sheet may have been open a while: count again, and never save a day that was not shown
+        var shown = pickIso; resolveCustom(); draw();
+        if (pickIso !== shown) { passed.hidden = false; return; }
+      }
       if (!pickIso || isNaN(new Date(pickIso).getTime())) return D.msg(b, "اختر وقت التذكير.", true);
       if (new Date(pickIso).getTime() <= Date.now()) return D.msg(b, "الوقت اللي اخترته راح. اختر وقت جاي.", true);
-      D.db.update("tasks", t.id, Object.assign({ remind_at: pickIso, remind_every_minutes: every || null, remind_last_sent: null }, t.repeat_rule ? { remind_time: D.task.local(pickIso, D.tz()).hm } : {})).then(function (r) { t.remind_at = pickIso; t.remind_every_minutes = every || null; dlg.close(); D.toast("راح أذكّرك " + remindWhen(pickIso)); if (done) done(); }).catch(function (e) { D.msg(b, "ما انحفظ: " + (e && e.message || e), true); });
+      D.db.update("tasks", t.id, Object.assign({ remind_at: pickIso, remind_every_minutes: every || null, remind_last_sent: null }, t.repeat_rule ? { remind_time: D.task.local(pickIso, D.tz()).hm } : {})).then(function (r) { t.remind_at = pickIso; t.remind_every_minutes = every || null; dlg.close(); D.toast(says(pickIso)); if (done) done(); }).catch(function (e) { D.msg(b, "ما انحفظ: " + (e && e.message || e), true); });
     } });
     var clear = t.remind_at ? el("button", { class: "btn quiet", type: "button", id: "rmClear", text: "إلغاء التذكير", onclick: function () {
       D.db.update("tasks", t.id, Object.assign({ remind_at: null, remind_every_minutes: null }, t.repeat_rule ? { remind_time: null } : {})).then(function () { t.remind_at = null; t.remind_every_minutes = null; dlg.close(); D.toast("انلغى التذكير"); if (done) done(); }).catch(function (e) { D.msg(b, "ما انلغى: " + (e && e.message || e), true); });

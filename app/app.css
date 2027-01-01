@@ -205,6 +205,12 @@ dialog.sheet{width:calc(100% - 24px);max-width:480px}
 /* calendar */
 .cal-ctl{display:grid;gap:12px;margin:12px 0 16px}
 .mstat{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px 16px;border-radius:var(--radius-card);background:var(--surface-200);border:1px solid var(--border);margin-bottom:16px} @media(max-width:640px){.mstat{grid-template-columns:1fr 1fr}}
+/* calendar summary: month name on top, the grand total on its own line at the bottom */
+.mcal .mc-m,.mcal .mc-total{grid-column:1/-1} .mcal .mc-m{font-weight:600;font-size:var(--t-md);color:var(--ink-muted)} @media(min-width:641px){.mcal{grid-template-columns:repeat(5,1fr)}}
+.mcal>div{min-width:0} .mc-left{display:block;margin-top:2px;font-size:var(--t-xs);color:var(--ink-muted)}
+.mc-total{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;padding-top:12px;border-top:1px solid var(--border);font-weight:700;font-size:var(--t-base)} .mc-sum{font-size:var(--t-xl);font-weight:700}
+/* iOS gives a time field its own width; keep it inside the sheet */
+#rmCustomBox{grid-template-columns:minmax(0,1fr)} #rmTime{display:block;-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-width:0;max-width:100%}
 .mstat .label{display:block;font-size:var(--t-xs)} .mstat b{font-size:var(--t-lg)} .big2{display:block;font-size:var(--t-lg);font-weight:700}
 .cal{background:var(--surface-200);border:1px solid var(--border);border-radius:var(--radius-hero);padding:16px;box-shadow:var(--sh1)}
 .cal-head{display:flex;align-items:center;gap:8px;margin-bottom:12px} .cal-head h2{flex:1;text-align:center}
@@ -500,9 +506,9 @@ html{overflow-x:hidden} body{overflow-x:clip;max-width:100%}
 /* top strip on home: today's date + Al-Kifah dollar rate */
 .fx-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:-4px 0 10px;font-size:var(--t-sm,.8125rem);color:var(--ink-muted)}
 .fx-date{font-weight:500}
-.fx-rate{display:inline-flex;align-items:baseline;gap:6px;padding:4px 10px;border-radius:999px;background:var(--surface-200);border:1px solid var(--border);box-shadow:var(--sh1)}
+.fx-rate{display:inline-flex;align-items:baseline;gap:5px;padding:2px 9px;font-size:12px;line-height:1.6;max-width:100%;border-radius:999px;background:var(--surface-200);border:1px solid var(--border);box-shadow:var(--sh1)}
 .fx-rate b{color:var(--ink);font-weight:700;direction:ltr;unicode-bidi:isolate}
-.fx-rate small{font-size:.72rem;color:var(--ink-muted)}
+.fx-rate small{font-size:10.5px;color:var(--ink-muted)}
 /* task groups: البيت / العمل / عامة */
 .tg-filter{margin-top:8px} .tg-filter .chip,.tgroup .chip{display:inline-flex;align-items:center;gap:6px}
 .tg-filter .chip b{font-weight:700;opacity:.75}
@@ -837,7 +843,7 @@ html[data-theme="light"] .home-page::before{content:"";position:absolute;top:-56
 .hh-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px solid rgba(241,227,190,.28);font-size:var(--t-sm);color:#F1E3BE}
 .hh-foot .num{font-weight:700;color:#FFFDF5;margin-inline-start:4px} .hh-sep{width:1px;height:18px;background:rgba(241,227,190,.35)}
 .hh-in .svg{color:#8FE0B5} .hh-out .svg{color:#FFB4A0}
-.home-page .fx-strip{margin:-2px auto 0;justify-content:center}
+.home-page .fx-strip{margin:-6px 0 12px;width:100%;font-size:13px;gap:6px 8px} .home-page .fx-strip .fx-date{white-space:nowrap}
 /* ---- today's checklist card ---- */
 .today2{padding:16px 16px 12px;border-radius:24px;background:var(--surface-200);border:1px solid var(--border);box-shadow:var(--sh1),var(--hl)}
 .t2-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px} .t2-h h2{margin:0;font-size:var(--t-lg)}

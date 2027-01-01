@@ -44,11 +44,19 @@
       var tot = 0, max = 1, cnt = 0; Object.keys(state.byDay).forEach(function (k) { var s = sum(state.byDay[k].exp); tot += s; max = Math.max(max, s); cnt += state.byDay[k].exp.length; });
       var ptot = sum(d.expenses.filter(function (x) { return String(x.spent_on).slice(0, 7) === pv; })), elapsed = m === today.slice(0, 7) ? +today.slice(8) : days, avg = elapsed ? tot / elapsed : 0;
       var diff = ptot > 0 ? Math.round((tot - ptot) / ptot * 100) : null;
-      stripHost.replaceChildren(el("div", { class: "mstat" }, [
-        el("div", null, [el("span", { class: "label", text: "إجمالي " + monthName(m) }), el("span", { class: "big2" }, [D.mnum(tot), document.createTextNode(" د.ع")])]),
+      /* paid commitments live in commitment_payments, never in expenses, so the two parts never overlap.
+         Without a start date, a commitment is not "left to pay" in months before it was added. */
+      var cms = d.commitments.filter(function (x) { return x.start_date || !x.created_at || String(x.created_at).slice(0, 7) <= m; });
+      var cmt = F.month({ income: [], commitments: cms, commitmentPayments: d.payments }, m + "-01");
+      function dinar(v, cls) { return el("span", { class: cls }, [D.mnum(v), document.createTextNode(" د.ع")]); }
+      stripHost.replaceChildren(el("div", { class: "mstat mcal" }, [
+        el("div", { class: "mc-m", text: monthName(m) }),
+        el("div", null, [el("span", { class: "label", text: "المصاريف اليومية" }), dinar(tot, "big2")]),
+        el("div", { id: "calCommit" }, [el("span", { class: "label", text: "الالتزامات الشهرية" }), dinar(cmt.commitPaid, "big2"), cmt.commitUnpaid > 0 ? el("small", { class: "mc-left" }, [document.createTextNode("باقي: "), D.mnum(cmt.commitUnpaid), document.createTextNode(" د.ع")]) : null]),
         el("div", null, [el("span", { class: "label", text: "المعدل اليومي" }), el("b", null, [D.mnum(avg)])]),
         el("div", null, [el("span", { class: "label", text: "العمليات" }), el("b", { class: "num", text: String(cnt) })]),
-        el("div", null, [el("span", { class: "label", text: "مقارنة بالشهر السابق" }), el("b", { class: diff === null ? "" : diff > 0 ? "exp" : "inc", text: diff === null ? "—" : (diff > 0 ? "أعلى بـ " : "أقل بـ ") + Math.abs(diff) + "%" })])]));
+        el("div", null, [el("span", { class: "label", text: "مقارنة بالشهر السابق" }), el("b", { class: diff === null ? "" : diff > 0 ? "exp" : "inc", text: diff === null ? "—" : (diff > 0 ? "أعلى بـ " : "أقل بـ ") + Math.abs(diff) + "%" })]),
+        el("div", { class: "mc-total", id: "calTotal" }, [el("span", { text: "المجموع الكلي" }), dinar(F.sum([tot, cmt.commitPaid]), "mc-sum")])]));
       var big = DT.biggestDay(d.expenses, state.tags, m);
       if (big && cnt > 1) stripHost.appendChild(el("button", { class: "bigday", type: "button", id: "bigDay", onclick: function () { openDay(big.ymd); } }, [D.icon("bolt", 16), el("span", { text: " أكبر يوم صرف: " + dayShort(big.ymd) + " " }), D.mnum(big.amount), document.createTextNode(" د.ع"),
         big.tags.length ? el("span", { class: "bd-why" }, [document.createTextNode(" · كان ")].concat(big.tags.slice(0, 2).map(function (x) { return tagChip(x, true); }))) : el("span", { class: "muted", text: " · صنّف هذا اليوم حتى تتذكر ليش" })]));

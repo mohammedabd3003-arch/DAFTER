@@ -1,5 +1,5 @@
 /* Phase 1 in a real browser: amounts + eye, and the task page. Preview mode only: any request to Supabase fails the test.
-   PLAYWRIGHT_CORE=<folder of playwright-core> CHROME=<chrome.exe> SHOTS=<folder> node tests/e2e_phase1.mjs [money|tasks|old|views]   (no part = all) */
+   PLAYWRIGHT_CORE=<folder of playwright-core> CHROME=<chrome.exe> SHOTS=<folder> node tests/e2e_phase1.mjs [money|tasks|old|remind|calendar|top|views]   (no part = all) */
 import http from "http"; import fs from "fs"; import path from "path"; import { createRequire } from "module"; import { fileURLToPath } from "url";
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_CORE || "playwright-core");
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), ".."), PART = process.argv[2] || "all", SHOTS = process.env.SHOTS;
@@ -121,6 +121,44 @@ async function old() {
     await pg.done(m);
   }));
 }
+/* reminder sheet: the day follows the hour. 1 January 2027, 5:00 pm in Baghdad */
+async function remind() {
+  const at = "2027-01-01T14:00:00Z", T = "موعد طبيب الأسنان", on = (pg, k) => pg.locator("#rmDay_" + k + ".on").count(), said = (pg) => pg.innerText("#rmResolved"), got = async (pg) => (await db(pg, T))[0].remind_at;
+  const open = async (pg) => { await pg.go("#/daily"); await pg.locator(".item:has-text('موعد طبيب') .bell").first().click(); await pg.waitForSelector("dialog[open] #rmSave"); }, save = async (pg) => { await pg.click("#rmSave"); await pg.waitForSelector("dialog[open]", { state: "detached" }); };
+  await Promise.all([[375, "light"], [430, "dark"], [320, "light"]].map(async ([w, theme]) => {
+    const m = "remind" + w, pg = await boot({ w, theme, at }); await seedTasks(pg); await open(pg); await pg.click("#rm_custom");
+    for (const [hm, day, word] of [["18:00", "today", "اليوم، .*6:00 م"], ["16:00", "tom", "باجر، .*4:00 م"], ["17:01", "today", "اليوم، .*5:01 م"], ["23:59", "today", "اليوم، .*11:59 م"], ["00:00", "tom", "باجر، .*12:00 ص"], ["17:00", "tom", "باجر"], ["20:30", "today", "اليوم"]]) { await pg.fill("#rmTime", hm); ok(m + " " + hm + " → " + day, (await on(pg, day)) === 1 && new RegExp(word).test(await said(pg))); }
+    await pg.fill("#rmTime", "16:00"); ok(m + " no scolding on its own", !(await pg.isVisible("#rmPassed"))); await pg.click("#rmDay_today"); ok(m + " today on a passed hour explains", (await pg.innerText("#rmPassed")) === "هذا الوقت فات، اختار وقت بعده" && (await on(pg, "tom")) === 1); await pg.shot(m + "-passed");
+    await pg.fill("#rmTime", "18:00"); ok(m + " then a later hour is today", (await on(pg, "today")) === 1 && !(await pg.isVisible("#rmPassed"))); const f = await pg.locator("#rmTime").boundingBox(), dl = await pg.locator("dialog[open]").boundingBox(); ok(m + " time field inside the sheet", f.x >= dl.x + 12 && f.x + f.width <= dl.x + dl.width - 12); await pg.shot(m + "-today");
+    await save(pg); ok(m + " saved today 18:00 Baghdad", /^2027-01-01T15:00:00/.test(await got(pg)));
+    await open(pg); ok(m + " reopens on today", (await on(pg, "today")) === 1); await pg.click("#rmDay_tom"); await pg.fill("#rmTime", "19:00"); ok(m + " tomorrow by hand stays", (await on(pg, "tom")) === 1); await save(pg); ok(m + " saved tomorrow 19:00", /^2027-01-02T16:00:00/.test(await got(pg)));
+    await open(pg); ok(m + " reopens on tomorrow", (await on(pg, "tom")) === 1); await pg.click("#rmDay_today"); ok(m + " back to today works", (await on(pg, "today")) === 1); await pg.fill("#rmTime", "00:00"); await save(pg); ok(m + " midnight is the coming one", /^2027-01-01T21:00:00/.test(await got(pg))); await pg.done(m);
+  }));
+  const s = await boot({ at }); await seedTasks(s); await open(s); await s.click("#rm_custom"); await s.fill("#rmTime", "17:01"); await s.clock.runFor(120000); await s.click("#rmSave"); ok("hour passed while open: not saved silently", (await s.isVisible("#rmPassed")) && (await on(s, "tom")) === 1 && !(await got(s))); await s.fill("#rmTime", "17:30"); await save(s); ok("next hour saved today", /^2027-01-01T14:30/.test(await got(s))); await s.done("remind open");
+  const re = await boot({ at }); await seedTasks(re); await open(re); await re.click("#rm_custom"); await re.fill("#rmTime", "16:00"); await save(re); await open(re); ok("moved to tomorrow by the hour: reopens there", (await on(re, "tom")) === 1); await re.fill("#rmTime", "18:00"); ok("and a coming hour brings it back to today", (await on(re, "today")) === 1); await save(re); ok("saved today", /^2027-01-01T15:00/.test(await got(re))); await re.done("remind reopen");
+  const far = await boot({ at }); await seedTasks(far); await far.evaluate(async (T) => { const x = (await Dafter.db.all("tasks")).find((t) => t.title === T); await Dafter.db.update("tasks", x.id, { remind_at: "2027-01-10T06:00:00Z" }); }, T); await open(far); ok("later date shown as it is", (await on(far, "today")) + (await on(far, "tom")) === 0 && /10/.test(await said(far))); await save(far); ok("later date kept", /^2027-01-10T06:00/.test(await got(far))); await far.done("remind far");
+}
+/* calendar box: daily spending + paid commitments, nothing twice */
+async function calendar() {
+  await Promise.all([375, 430, 320, 1280].flatMap((w) => ["light", "dark"].map(async (theme) => {
+    const m = "cal" + w + theme, pg = await boot({ w, theme, at: "2027-01-15T09:00:00Z" }), flat = async (s) => (await pg.innerText(s)).replace(/\s+/g, " "); await pg.evaluate(async () => { await Dafter.db.insert("expenses", { amount: 31000, spent_on: "2026-12-07" }); const c = (await Dafter.db.all("commitments"))[0]; await Dafter.db.insert("commitment_payments", { commitment_id: c.id, due_date: "2026-12-01", status: "paid", actual_amount: 240000, paid_on: "2026-12-02" }); await Dafter.db.insert("commitment_payments", { commitment_id: (await Dafter.db.all("commitments"))[1].id, due_date: "2026-12-28", status: "paid", actual_amount: 60000, paid_on: "2026-12-28" }); });
+    await pg.go("#/calendar"); if (await pg.evaluate(() => Dafter.moneyHidden())) { ok(m + " hidden by the eye", !/\d{2,}/.test((await pg.innerText("#calTotal")) + (await pg.innerText("#calCommit")))); await pg.evaluate(() => Dafter.toggleMoney()); await pg.clock.runFor(1500); await pg.waitForTimeout(300); }
+    const box = await flat(".mcal"); ok(m + " unpaid month", /كانون الثاني 2027/.test(box) && /المصاريف اليومية 82,000/.test(box) && /الالتزامات الشهرية 250,000 د.ع باقي: 60,000/.test(box) && /المجموع الكلي 332,000/.test(box) && !/إجمالي/.test(box)); ok(m + " average from daily spending only", /المعدل اليومي 5,467/.test(box)); await pg.shot(m);
+    const back = async () => { await pg.click("[aria-label='الشهر السابق']"); await pg.clock.runFor(500); await pg.waitForTimeout(150); }; await back(); const dec = await flat(".mcal"); ok(m + " paid month", /كانون الأول 2026/.test(dec) && /الالتزامات الشهرية 300,000/.test(dec) && !/باقي/.test(dec) && /المجموع الكلي 331,000/.test(dec)); await back(); const nov = await flat(".mcal"); ok(m + " month without commitments", /الالتزامات الشهرية 0/.test(nov) && !/باقي/.test(nov) && /المجموع الكلي 0/.test(nov));
+    ok(m + " fits", await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll(".mcal *")].every((e) => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === "inline"))); await pg.done(m);
+  })));
+}
+/* home: date at the greeting's edge, dollar pill opposite */
+async function top() {
+  /* all positions at one moment, after the page has settled */
+  const boxes = async (pg, sels) => { await pg.waitForSelector(".fx-rate:not([hidden])"); await pg.clock.runFor(1500); await pg.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect.getTiming().iterations === Infinity)); return pg.evaluate((q) => q.map((x) => { const b = document.querySelector(x).getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; }), sels); };
+  const n = await boot({ w: 320, at: "2026-11-25T14:48:00Z" }); await n.evaluate(() => { Dafter.fx.latest = () => Promise.resolve({ per_100_usd: 168450, observed_at: "2026-10-28T10:00:00Z", precision: "time", stale_after_hours: 9999 }); }); await n.go("#/goals"); await n.go("#/"); await n.addStyleTag({ content: ".fx-date{letter-spacing:1.5px}" }); const [nd, nr, nb] = await boxes(n, [".fx-date", ".fx-rate", ".fx-strip + *"]); ok("long date: pill drops under it, same edge, nothing cut", nr.y >= nd.y + nd.height && Math.abs(nr.x + nr.width - nd.x - nd.width) < 2 && nr.x >= 0 && nb.y >= nr.y + nr.height + 8); await n.shot("top-wrap"); await n.done("top wrap");
+  await Promise.all([375, 430, 320].flatMap((w) => ["light", "dark"].map(async (theme) => {
+    const m = "top" + w + theme, pg = await boot({ w, theme, at: "2027-01-01T14:48:00Z" }); await pg.evaluate(() => Dafter.fx.add(168450)); await pg.go("#/goals"); await pg.go("#/"); const [h, d, r] = await boxes(pg, [".hello2 h1", ".fx-date", ".fx-rate"]), R = (x) => x.x + x.width;
+    ok(m + " date starts with the greeting", Math.abs(R(d) - R(h)) < 2); if (w > 350) ok(m + " one line, pill at the other edge, centred", Math.abs(d.y + d.height / 2 - r.y - r.height / 2) < 2 && Math.abs(r.x - h.x) < 2 && R(r) < d.x); else ok(m + " no overlap, inside", r.x >= 0 && R(r) <= w && (r.y >= d.y + d.height - 1 || R(r) <= d.x));
+    ok(m + " sizes", (await pg.evaluate(() => [".fx-date", ".fx-rate b", ".fx-rate small"].map((s) => parseFloat(getComputedStyle(document.querySelector(s)).fontSize)).join())) === "13,12,10.5"); ok(m + " text", /100\$ = 168,450/.test(await pg.innerText(".fx-rate")) && /بغداد · 17:48/.test(await pg.innerText(".fx-rate"))); await pg.shot(m); await pg.done(m);
+  })));
+}
 /* text contrast of the figures and the eye, measured on the rendered picture */
 async function views() {
   await Promise.all(["light", "dark"].flatMap((theme) => [320, 430].map(async (w) => {
@@ -134,5 +172,5 @@ async function views() {
     await pg.done(theme + w);
   })));
 }
-try { for (const [k, f] of Object.entries({ money, tasks, old, views })) if (PART === "all" || PART === k) await f(); } catch (e) { fails.push("crash"); console.log("CRASH", e.message.slice(0, 600)); }
+try { for (const [k, f] of Object.entries({ money, tasks, old, remind, calendar, top, views })) if (PART === "all" || PART === k) await f(); } catch (e) { fails.push("crash"); console.log("CRASH", e.message.slice(0, 600)); }
 await br.close(); srv.close(); console.log(`${PART}: ${n - fails.length}/${n} passed`); process.exit(fails.length ? 1 : 0);

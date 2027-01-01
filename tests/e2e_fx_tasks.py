@@ -19,7 +19,7 @@ with sync_playwright() as p:
     pg.click("#fxAdmin button:has-text('حدّث السعر')"); pg.wait_for_timeout(400)
     ok(n+" saved message", "انحفظ" in pg.inner_text("#fxAdmin"))
     go("#/"); t=pg.inner_text(".fx-strip")
-    ok(n+" home shows $100 = 167,900 for بغداد", "$100 = 167,900" in t and "بغداد" in t)
+    ok(n+" home shows 100$ = 167,900 for بغداد", "100$ = 167,900" in t and "بغداد" in t)
     ok(n+" manual price has no source credit and no warning", "المصدر" not in t and "غير محدّث" not in t)
     def fake(row): pg.evaluate("(r)=>{Dafter.fx.latest=()=>Promise.resolve(r)}", row); go("#/goals"); go("#/"); return pg.inner_text(".fx-strip")
     from datetime import datetime, timedelta, timezone
