@@ -186,7 +186,7 @@
         seg.appendChild(el("button", { type: "button", class: "chip" + (s.level === k ? " on" : ""), "data-level": k, text: H.LEVELS[k], onclick: function () { D.db.update("member_subjects", s.id, { level: k }).then(function () { s.level = k; D.render(); }).catch(function (x) { D.toast(D.friendly(x, "ما انحفظ")); }); } }));
       });
       var ex = el("input", { type: "date", value: s.exam_date || "", id: "ex_" + s.id });
-      ex.addEventListener("change", function () { D.db.update("member_subjects", s.id, { exam_date: ex.value || null }).then(function () { D.toast("انحفظ موعد الامتحان"); if (ex.value && m.kind === "child") D.render(); }).catch(function (x) { D.toast(D.friendly(x, "ما انحفظ")); }); });
+      ex.addEventListener("change", function () { D.db.update("member_subjects", s.id, { exam_date: ex.value || null }).then(function () { D.toast("انحفظ موعد الامتحان"); if (ex.value) D.render(); }).catch(function (x) { D.toast(D.friendly(x, "ما انحفظ")); }); });
       ul.appendChild(el("li", { class: "stack subj" }, [el("div", { class: "row" }, [el("strong", { class: "grow", text: s.name }), el("button", { type: "button", class: "btn quiet sm", "aria-label": "حذف " + s.name, text: "حذف", onclick: function () { if (!W.confirm("تحذف مادة " + s.name + "؟")) return; D.db.remove("member_subjects", s.id).then(function () { D.render(); }); } })]), seg, field("موعد الامتحان (اختياري)", ex, "ex_" + s.id)]));
     });
     sc.appendChild(ul);
@@ -201,7 +201,7 @@
     var wk = H.weekStart(today);
     fo = fo.slice().sort(function (a, b) { return a.week_start < b.week_start ? 1 : -1; });
     var now = fo.filter(function (x) { return x.week_start >= wk; }), past = fo.filter(function (x) { return x.week_start < wk; }).slice(0, 8);
-    var fc = el("section", { class: "card stack", id: "focus" }, [el("h2", { class: "h2", text: "تركيز الأسبوع" })]);
+    var fc = el("section", { class: "card stack", id: "focus" }, [el("h2", { class: "h2", text: m.kind === "self" ? "هدفي لهالأسبوع" : "تركيز الأسبوع" })]);
     if (now.length) fc.appendChild(el("ul", { class: "rows" }, now.map(function (x) { return focusRow(x, subs); })));
     var ft = el("input", { id: "focusText", type: "text", placeholder: "مثال: يراجع الرياضيات نص ساعة يومياً" }), fs = select("focusSubj", [["", "بدون مادة محددة"]].concat(subs.map(function (s) { return [s.id, s.name]; })), "");
     var weak = H.weakOf(subs)[0]; if (weak) fs.value = weak.id;
@@ -221,6 +221,7 @@
     return Promise.all([load(), D.kidsExtra()]).then(function (r) {
       var d = r[0], m = d.members.filter(function (x) { return x.id === p.id; })[0];
       if (!m) return el("div", { class: "empty" }, [el("p", { text: "الملف غير موجود." }), el("a", { class: "btn secondary sm", href: "#/family", text: "رجوع" })]);
+      if (m.kind === "self" && r[1].ready) return D.studyView();                                    // the owner's own study: app/study-ui.js
       if (m.kind === "child" && r[1].ready) return D.kidView(m, Object.assign({}, d, r[1]));      // children's page by life stage
       var w = el("div", { class: "page-in" }, [backLink("#/family", "عائلتي"), el("h1", { text: m.kind === "self" ? "دراستي" : m.name })]);
       var subs = d.subjects.filter(function (s) { return s.member_id === m.id; });
@@ -284,6 +285,8 @@
 
   /* ---------- home card ---------- */
   /* «باچر امتحان الرياضيات لعلي»: parents only, within a week */
+  /* a parent can also be a student: the counters about children must not include the parent's own subjects */
+  function kidSubs(d, f) { var own = {}; (d.fm || []).forEach(function (m) { if (m.kind === "self") own[m.id] = 1; }); return (d.fs || []).filter(function (s) { return !isParent(f.role) || !own[s.member_id]; }); }
   function near(d, f) {
     if (!isParent(f.role) || !(d.fm || []).length) return "";
     var ppl = D.kids.people(d.fm, f.role), x = D.kids.upcoming({ members: ppl, events: d.fe, subjects: d.fs, planned: d.pl, commitments: d.cm, payments: d.cp }, d.today, 7).filter(function (y) { return y.date >= d.today; })[0];
@@ -292,7 +295,7 @@
   D.familyTileInfo = function (d) {
     var f = fam(); if (!f.role) return { role: false, dismissed: !!f.dismissed };
     var tasks = d.ht || [], today = d.today, late = tasks.filter(function (t) { return H.status(t, today).kind === "overdue"; }).length, due = tasks.filter(function (t) { return H.status(t, today).kind === "today"; }).length;
-    var weak = H.weakOf(d.fs || []).length, ex = H.examsSoon(d.fs || [], today, 14).length, now = D.now(), lines = [];
+    var weak = H.weakOf(kidSubs(d, f)).length, ex = H.examsSoon(kidSubs(d, f), today, 14).length, now = D.now(), lines = [];
     var nx = near(d, f); if (nx) { lines.push(nx); ex = 0; }
     if (late) lines.push(late + " مهمة بيت متأخرة"); if (due) lines.push(due + " مستحقة اليوم"); if (ex) lines.push(ex + " امتحان خلال أسبوعين"); if (weak) lines.push(weak + " مادة تحتاج متابعة");
     return { role: true, lines: lines, late: late, reviewDue: H.reviewOpen(now.ymd, now.hour) && f.reviewed !== H.reviewWeek(now.ymd) };
@@ -305,7 +308,7 @@
         el("div", { class: "row-btns" }, [el("a", { class: "btn primary sm", href: "#/family", id: "homeFamBegin", text: "ابدأ" }), el("button", { type: "button", class: "btn quiet sm", id: "homeFamLater", text: "لاحقاً", onclick: function () { saveFam({ dismissed: true }).then(function () { D.render(); }); } })])])], "family");
     }
     var tasks = d.ht || [], today = d.today, late = tasks.filter(function (t) { return H.status(t, today).kind === "overdue"; }).length, due = tasks.filter(function (t) { return H.status(t, today).kind === "today"; }).length;
-    var kids = (d.fm || []).filter(function (m) { return m.kind === "child"; }).length, weak = H.weakOf(d.fs || []).length, ex = H.examsSoon(d.fs || [], today, 14).length, now = D.now();
+    var kids = (d.fm || []).filter(function (m) { return m.kind === "child"; }).length, weak = H.weakOf(kidSubs(d, f)).length, ex = H.examsSoon(kidSubs(d, f), today, 14).length, now = D.now();
     var lines = [], nx = near(d, f); if (nx) { lines.push(nx); ex = 0; }
     if (late) lines.push(late + " مهمة بيت متأخرة"); if (due) lines.push(due + " مستحقة اليوم"); if (ex) lines.push(ex + " امتحان خلال أسبوعين"); if (weak) lines.push(weak + " مادة تحتاج متابعة");
     var reviewDue = H.reviewOpen(now.ymd, now.hour) && f.reviewed !== H.reviewWeek(now.ymd);

@@ -62,6 +62,7 @@ Phase 1 (foundation, in progress). See docs/ARCHITECTURE.md.
 - Weekly review: opens Thursday 18:00 (Asia/Baghdad) through Friday; records focus outcome (improved/same/worse), sets next week's focus, shows household done/late counts.
 - Phase 3 (needs `0017_family_profiles.sql`): six life stages, family calendar `#/family/calendar`, children's money `#/family/money`, majors list `data/edu-iq.json`. Details: `DEVELOPMENT_PLAN.md`, steps: `docs/SUPABASE_0017.md`.
 - Phase 4 (needs `0018_career.sql`): duty rota `#/duty`, career file with raise/promotion dates `#/career`. Details: `DEVELOPMENT_PLAN.md`, steps: `docs/SUPABASE_0018.md`.
+- Phase 5 (needs `0019_work_expense.sql`): own study `#/study`, own work `#/work`, work costs kept apart from personal ones. Steps: `docs/SUPABASE_0019.md`.
 - DB: `supabase/migrations/0007_family.sql` (additive; RLS, audit, export_my_data updated). Tests: `tests/household.test.js` (252), `tests/e2e_family.py` (50, preview mode).
 - Limits: no notifications/reminders yet (tasks only show inside the app); every user manages their own account (siblings do not share data); the ~100 template list is a proposal.
 

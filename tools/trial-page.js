@@ -2,14 +2,14 @@
    An invented family, no account, no sign-in, no database. What is typed stays in this browser until «من جديد» is pressed. */
 (function (W) {
   "use strict";
-  var D = W.Dafter, DB = D.db, el = D.el, KEY = "nratbha-trial-2", used = {}, timer = 0, loadSetup = DB.loadSetup;
+  var D = W.Dafter, DB = D.db, el = D.el, KEY = "nratbha-trial-3", used = {}, timer = 0, loadSetup = DB.loadSetup;
   if (D.LIVE) throw new Error("The trial copy must never have database keys.");
 
   /* ---------- the invented family ---------- */
   async function sample() {
     const t = D.now().ymd, a = (k) => D.addDays(t, k), born = (years, k) => a(-Math.round(years * 365.25) - k), I = (table, row) => DB.insert(table, row);
     const cats = await DB.categories().catch(() => []), cat = (w) => (cats.find((c) => c.name.includes(w)) || {}).id || null, dow = new Date(t + "T12:00:00Z").getUTCDay();
-    await DB.saveSetup({ identity_at: t, answers: { roles: ["gov_employee"], focus: ["family"] }, family: { role: "father" } }, true, "سالم");
+    await DB.saveSetup({ identity_at: t, answers: { roles: ["gov_employee", "student", "freelancer"], focus: ["family"] }, family: { role: "father" }, work: { what: "تصوير مناسبات", steady: "varies", goal: 50000, days: 3, costs: "yes" } }, true, "سالم");
     const pay = await I("income_sources", { name: "راتب", kind: "gov_salary", frequency: "monthly", expected_amount: 1100000 }); await I("income_transactions", { amount: 1100000, source_id: pay.id, status: "received", received_date: t });
     const z = await I("family_members", { name: "زهراء", kind: "child", relation: "daughter", birth_date: born(20, 150), life_stage: "uni", color: "rose", details: { gov: "بغداد", uni: "جامعة بغداد", major: "المحاسبة", grade: "الثانية", shift: "morning" } });
     const s = await I("family_members", { name: "علي", kind: "child", relation: "son", birth_date: born(10, 150), life_stage: "school", color: "sky", details: { place: "مدرسة النهضة", level: "primary", grade: "الخامس", symbol: "star" } });
@@ -27,6 +27,11 @@
     await I("career_profile", { details: { body: "وزارة الصحة", gov: "بغداد", dept: "دائرة وهمية", title: "ملاحظ", cert: "بكالوريوس", hired: born(11, 100), grade: "7", step: "3", nominal: 400000, received: 1100000 } });
     await I("career_tracks", { kind: "raise", last_date: a(-337), next_date: a(28), remind_days: [90, 30, 7], status: "papers", checklist: [{ t: "تأييد الخدمة", d: true }, { t: "آخر أمر علاوة", d: false }, { t: "المستمسكات المطلوبة", d: false }] }); await I("career_tracks", { kind: "promotion", last_date: a(-1100), next_date: a(360) });
     await I("career_records", { kind: "thanks", title: "كتاب شكر وتقدير", on_date: a(-200) }); await I("career_records", { kind: "leave", title: "إجازة", on_date: a(-60), to_date: a(-56) });
+    const me = await I("family_members", { name: "أنا", kind: "self", life_stage: "uni", details: { uni: "جامعة وهمية", major: "إدارة أعمال", grade: "الأولى", shift: "evening" } }), st = await I("member_subjects", { member_id: me.id, name: "الإحصاء", level: "weak", exam_date: a(6) });
+    for (const l of [[(dow + 1) % 7, "16:00", "17:30", "مبادئ الإدارة"], [(dow + 1) % 7, "17:30", "19:00", "الإحصاء"], [(dow + 3) % 7, "16:00", "17:30", "المحاسبة"]]) await I("edu_schedule", { member_id: me.id, day: l[0], start_time: l[1], end_time: l[2], title: l[3] });
+    await I("edu_grades", { member_id: me.id, subject_id: st.id, title: "امتحان أول", score: 31, max_score: 40, graded_on: a(-15) }); await I("tasks", { title: "تقرير الإدارة", category: "study", scheduled_date: a(2) });
+    for (let i = 0; i < 24; i++) { const k = -i * 3; await I("income_transactions", { amount: 30000 + (new Date(a(k) + "T12:00:00Z").getUTCDay() * 5000), status: "received", received_date: a(k), note: "جلسة تصوير" }); if (i % 4 === 0) await I("expenses", { amount: 15000, description: "طباعة صور", spent_on: a(k), is_business: true }); }
+    await I("income_transactions", { amount: 150000, status: "expected", expected_date: a(4), note: "تصوير حفلة" });
     await I("tasks", { title: "أجدّد اشتراك الإنترنت", scheduled_date: t, priority: 1 }); await I("tasks", { title: "اجتماع القسم", category: "work", scheduled_date: a(1), scheduled_time: "09:00" });
   }
 

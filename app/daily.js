@@ -243,7 +243,7 @@
 
   D.newTaskView = function (q) {
     var key = "dafter-draft-task", d = {}; try { d = JSON.parse(sessionStorage.getItem(key) || "{}"); } catch (e) {}
-    q = q || {}; if (q.c === "home" || q.c === "work" || q.c === "personal" || q.c === "study") d.c = q.c; if (q.p === "1") d.p = "1";
+    q = q || {}; if (q.c === "home" || q.c === "work" || q.c === "personal" || q.c === "study") d.c = q.c; if (q.p === "1") d.p = "1"; if (/^\d{4}-\d\d-\d\d$/.test(q.d || "")) d.dt = q.d;
     var title = el("input", { id: "tt", type: "text", value: d.t || "", placeholder: "شنو المهمة؟" });
     var desc = el("input", { id: "td", type: "text", value: d.d || "" });
     var cat = D.taskGroupPicker(d.c || "personal"), pri = sel("tp", priOpts, d.p || "3");

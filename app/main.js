@@ -23,6 +23,8 @@
   R("/family/member/:id", { title: "ملف", nav: "family", parent: "/family", parentTitle: "عائلتي", view: function (p) { return D.familyMemberView(p); } });
   R("/career", { title: "مسيرتي الوظيفية", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.careerView(); } });
   R("/duty", { title: "دوامي", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function (p, q) { return D.dutyView(p, q); } });
+  R("/study", { title: "دراستي", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.studyView(); } });
+  R("/work", { title: "شغلي", nav: "more", parent: "/", parentTitle: "الرئيسية", view: function () { return D.workView(); } });
   R("/nasi", { title: "ناسي وأهلي", nav: "nasi", view: function (p, q) { return D.nasiView(p, q); } });
   R("/nasi/new", { title: "شخص جديد", nav: "nasi", parent: "/nasi", parentTitle: "ناسي وأهلي", view: function (p, q) { return D.nasiNewView(p, q); } });
   R("/nasi/:id", { title: "الشخص", nav: "nasi", parent: "/nasi", parentTitle: "ناسي وأهلي", view: function (p) { return D.nasiPersonView(p); } });

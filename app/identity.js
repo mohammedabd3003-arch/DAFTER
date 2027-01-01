@@ -65,7 +65,7 @@
     }
     if (has(r, "gov_employee") && d.career) out.push({ k: "career", icon: "briefcase", t: "مسيرتي الوظيفية", sub: (D || W.Dafter).career.homeLine(d.career.tracks, d.today), href: "/career", btn: "افتح" });
     if (earner) {
-      var td = 0, mo = 0; got.forEach(function (x) { if (isPay(x)) return; if (x.received_date === d.today) td += +x.amount; if (x.received_date.slice(0, 7) === month) mo += +x.amount; });
+      var td = 0, mo = 0, help = (d.src || []).filter(function (s) { return s.kind === "family_support"; }).map(function (s) { return s.id; }); got.forEach(function (x) { if (isPay(x) || help.indexOf(x.source_id) >= 0) return; if (x.received_date === d.today) td += +x.amount; if (x.received_date.slice(0, 7) === month) mo += +x.amount; });
       out.push({ k: "earn", icon: "store", t: "رزق اليوم", today: td, month: mo, href: "/money/income/receive", btn: "سجّل" });
     }
     if (has(r, "homemaker")) out.push({ k: "home", icon: "house", t: "البيت", sub: "شغل البيت موزّع ومرتّب", href: "/family/tasks", btn: "افتح" });

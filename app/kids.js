@@ -84,6 +84,18 @@
   K.DOW = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   K.lessons = function (rows, memberId, dow) { return (rows || []).filter(function (r) { return r.member_id === memberId && (dow === undefined || +r.day === dow); }).sort(function (a, b) { return +a.day - +b.day || (String(a.start_time || "99") < String(b.start_time || "99") ? -1 : 1); }); };
 
+  /* the next day that has lessons: what is left of today, else the first day of the coming week */
+  K.nextLessons = function (rows, memberId, today, hm) {
+    var w = new Date(today + "T12:00:00Z").getUTCDay(), all = K.lessons(rows, memberId, w), left = all.filter(function (r) { return String(r.end_time || r.start_time || "99").slice(0, 5) > hm; });
+    if (left.length) return { days: 0, dow: w, list: left, rest: left.length < all.length };
+    for (var i = 1; i <= 7; i++) { var l = K.lessons(rows, memberId, (w + i) % 7); if (l.length) return { days: i, dow: (w + i) % 7, list: l, rest: false }; }
+    return null;
+  };
+  /* seven days from today, built only from saved rows: timetable, exams (from K.upcoming) and study tasks */
+  K.weekPlan = function (memberId, rows, near, tasks, today) {
+    var out = []; for (var i = 0; i < 7; i++) { var on = addD(today, i), w = new Date(on + "T12:00:00Z").getUTCDay(); out.push({ date: on, dow: w, lessons: K.lessons(rows, memberId, w), exams: near.filter(function (x) { return x.type === "exam" && x.date === on; }), tasks: tasks.filter(function (t) { return t.scheduled_date === on; }) }); } return out;
+  };
+
   /* who appears in the family pages: a parent follows the children, anybody else their own study file */
   K.people = function (members, role) { var par = role === "father" || role === "mother"; return (members || []).filter(function (m) { return !m.deleted_at && (par ? m.kind === "child" : m.kind === "self"); }); };
 

@@ -39,23 +39,24 @@
   var PAGE = 15;
   D.expensesView = function (p, q) {
     return Promise.all([D.db.all("expenses"), catMap(), D.kidsList()]).then(function (r) {
-      var kid = q.kid || "", kidOf = {}; r[2].forEach(function (k) { kidOf[k.id] = k; }); if (!kidOf[kid]) kid = "";
+      var hasBiz = r[0].some(function (x) { return x.is_business; }), biz = hasBiz && (q.b === "work" || q.b === "me") ? q.b : "", kid = q.kid || "", kidOf = {}; r[2].forEach(function (k) { kidOf[k.id] = k; }); if (!kidOf[kid]) kid = "";
       var cm = r[1].map, term = (q.s || "").trim(), cat = q.cat || "", sort = q.o || "date", pg = Math.max(1, +q.p || 1);
-      var rows = r[0].filter(function (x) { return (!cat || (x.category_id || "") === cat) && (!kid || x.member_id === kid) && (!term || ((x.description || "") + " " + (cm[x.category_id] || "")).indexOf(term) >= 0); });
+      var rows = r[0].filter(function (x) { return (!cat || (x.category_id || "") === cat) && (!kid || x.member_id === kid) && (!biz || !!x.is_business === (biz === "work")) && (!term || ((x.description || "") + " " + (cm[x.category_id] || "")).indexOf(term) >= 0); });
       rows.sort(function (a, b) { return sort === "amount" ? b.amount - a.amount : (String(b.spent_on) + b.created_at < String(a.spent_on) + a.created_at ? -1 : 1); });
       var total = rows.reduce(function (s, x) { return s + +x.amount; }, 0), pages = Math.max(1, Math.ceil(rows.length / PAGE)); if (pg > pages) pg = pages;
-      function go(over) { var o = Object.assign({ s: term, cat: cat, kid: kid, o: sort, p: 1 }, over), u = []; for (var k in o) if (o[k]) u.push(k + "=" + encodeURIComponent(o[k])); D.go("/money/expenses" + (u.length ? "?" + u.join("&") : "")); }
+      function go(over) { var o = Object.assign({ s: term, cat: cat, kid: kid, b: biz, o: sort, p: 1 }, over), u = []; for (var k in o) if (o[k]) u.push(k + "=" + encodeURIComponent(o[k])); D.go("/money/expenses" + (u.length ? "?" + u.join("&") : "")); }
       var w = el("div", { class: "page-in" }); w.appendChild(el("h1", { text: "المصروفات" }));
       var si = el("input", { type: "search", value: term, placeholder: "ابحث بالوصف أو التصنيف", "aria-label": "بحث" }); si.addEventListener("keydown", function (e) { if (e.key === "Enter") go({ s: si.value }); });
       var cs = sel("fc", [["", "كل التصنيفات"]].concat(r[1].list.map(function (c) { return [c.id, c.name]; })), cat); cs.setAttribute("aria-label", "تصفية بالتصنيف"); cs.addEventListener("change", function () { go({ cat: cs.value }); });
       var so = sel("fo", [["date", "الأحدث"], ["amount", "الأعلى مبلغاً"]], sort); so.setAttribute("aria-label", "ترتيب"); so.addEventListener("change", function () { go({ o: so.value }); });
       w.appendChild(el("div", { class: "filters" }, [si, cs, so]));
+      if (hasBiz) w.appendChild(el("div", { class: "chips", id: "bizFilter" }, [["", "الكل"], ["me", "شخصية"], ["work", "للشغل"]].map(function (x) { return el("button", { class: "chip" + (biz === x[0] ? " on" : ""), type: "button", "aria-pressed": String(biz === x[0]), "data-b": x[0] || "all", text: x[1], onclick: function () { go({ b: x[0] }); } }); })));
       if (r[2].length) w.appendChild(el("div", { class: "chips scroll-x kid-f", id: "kidFilter" }, [el("button", { class: "chip" + (kid ? "" : " on"), type: "button", "aria-pressed": String(!kid), text: "الكل", onclick: function () { go({ kid: "" }); } })].concat(r[2].map(function (k) { return el("button", { class: "chip" + (kid === k.id ? " on" : ""), type: "button", "aria-pressed": String(kid === k.id), onclick: function () { go({ kid: k.id }); } }, [D.kidDot(k, r[2]), document.createTextNode(k.name)]); }))));
       w.appendChild(el("p", { class: "muted small" }, [document.createTextNode(rows.length + " عملية · المجموع "), D.mnum(total), document.createTextNode(" د.ع")]));
       if (!rows.length) { w.appendChild(el("div", { class: "empty" }, [el("p", { text: r[0].length ? "ما في نتائج. جرّب تغيّر البحث." : "ما سجّلت مصروفات بعد. اضغط ＋ وسجّل أول مصروف." })])); return w; }
       w.appendChild(D.table(["التاريخ", "الوصف", "التصنيف", "المبلغ"], rows.slice((pg - 1) * PAGE, pg * PAGE).map(function (x) {
         var n = cm[x.category_id] || "بدون تصنيف";
-        return { href: "/money/expenses/" + x.id, cells: [D.shortDate(x.spent_on), kidOf[x.member_id] ? el("span", { class: "catcell" }, [document.createTextNode(x.description || "—"), D.kidDot(kidOf[x.member_id], r[2], true)]) : x.description || "—", el("span", { class: "catcell" }, [D.catBadge(n, 16), document.createTextNode(n)]), D.mnum(-x.amount, "amt exp")] };
+        return { href: "/money/expenses/" + x.id, cells: [D.shortDate(x.spent_on), kidOf[x.member_id] ? el("span", { class: "catcell" }, [document.createTextNode(x.description || "—"), D.kidDot(kidOf[x.member_id], r[2], true)]) : x.is_business && !biz ? el("span", { class: "catcell" }, [document.createTextNode(x.description || "—"), el("span", { class: "tag", text: "شغل" })]) : x.description || "—", el("span", { class: "catcell" }, [D.catBadge(n, 16), document.createTextNode(n)]), D.mnum(-x.amount, "amt exp")] };
       })));
       if (pages > 1) w.appendChild(el("div", { class: "pager" }, [el("button", { class: "btn secondary sm", type: "button", disabled: pg <= 1, text: "السابق", onclick: function () { go({ p: pg - 1 }); } }), el("span", { class: "muted small", text: "صفحة " + pg + " من " + pages }), el("button", { class: "btn secondary sm", type: "button", disabled: pg >= pages, text: "التالي", onclick: function () { go({ p: pg + 1 }); } })]));
       return w;
@@ -63,14 +64,14 @@
   };
 
   D.expenseView = function (p) {
-    return Promise.all([D.db.get("expenses", p.id), catMap(), D.kidsList()]).then(function (r) {
+    return Promise.all([D.db.get("expenses", p.id), catMap(), D.kidsList(), D.bizReady()]).then(function (r) {
       var x = r[0]; if (!x) return el("div", { class: "empty" }, [el("p", { text: "العملية غير موجودة." }), el("a", { class: "btn secondary sm", href: "#/money/expenses", text: "رجوع" })]);
       var amt = D.amount.field(el("input", { id: "xa", type: "text", inputmode: "numeric", autocomplete: "off", class: "num", value: D.fmt(x.amount) })), desc = el("input", { id: "xd", type: "text", value: x.description || "" });
-      var cat = sel("xc", [["", "— بدون تصنيف —"]].concat(r[1].list.map(function (c) { return [c.id, c.name]; })), x.category_id || ""), date = el("input", { id: "xt", type: "date", class: "num", value: x.spent_on }), kid = r[2].some(function (k) { return k.id === x.member_id; }) ? x.member_id : "", kid0 = kid;
+      var cat = sel("xc", [["", "— بدون تصنيف —"]].concat(r[1].list.map(function (c) { return [c.id, c.name]; })), x.category_id || ""), date = el("input", { id: "xt", type: "date", class: "num", value: x.spent_on }), kid = r[2].some(function (k) { return k.id === x.member_id; }) ? x.member_id : "", kid0 = kid, biz = !!x.is_business, biz0 = biz, kidBox = r[2].length ? D.kidPicker(r[2], kid, function (v) { kid = v; }) : el("span", { hidden: true }); if (r[2].length) kidBox.hidden = biz;
       var form = el("form", { class: "stack", onsubmit: function (e) {
         e.preventDefault(); var n = amt.num(); if (!(n > 0)) return D.msg(form, amt.bad() || "اكتب مبلغاً صحيحاً.", true);
-        D.db.update("expenses", x.id, D.withKid({ amount: n, description: desc.value.trim() || null, category_id: cat.value || null, spent_on: date.value }, kid, kid !== kid0)).then(function () { D.toast("انحفظت التعديلات"); D.back("/money/expenses"); }).catch(function (e2) { D.msg(form, "ما انحفظت: " + e2.message, true); });
-      } }, [field("المبلغ (د.ع)", amt, "xa"), field("الوصف", desc, "xd"), field("التصنيف", cat, "xc"), field("التاريخ", date, "xt"), r[2].length ? D.kidPicker(r[2], kid, function (v) { kid = v; }) : el("span", { hidden: true }), el("button", { class: "btn primary", type: "submit", text: "حفظ" }),
+        D.db.update("expenses", x.id, D.withBiz(D.withKid({ amount: n, description: desc.value.trim() || null, category_id: cat.value || null, spent_on: date.value }, biz ? "" : kid, (biz ? "" : kid) !== kid0), biz, biz !== biz0)).then(function () { D.toast("انحفظت التعديلات"); D.back("/money/expenses"); }).catch(function (e2) { D.msg(form, "ما انحفظت: " + e2.message, true); });
+      } }, [field("المبلغ (د.ع)", amt, "xa"), field("الوصف", desc, "xd"), field("التصنيف", cat, "xc"), field("التاريخ", date, "xt"), r[3] || biz ? D.bizPicker(biz, function (v) { biz = v; if (r[2].length) kidBox.hidden = v; }) : el("span", { hidden: true }), kidBox, el("button", { class: "btn primary", type: "submit", text: "حفظ" }),
         el("button", { class: "btn danger", type: "button", text: "حذف العملية", onclick: function () { if (!W.confirm("تحذف هذه العملية؟")) return; D.db.remove("expenses", x.id).then(function () { D.toast("انحذفت"); D.back("/money/expenses"); }).catch(function (e2) { D.msg(form, e2.message, true); }); } })]);
       return el("div", { class: "page-in" }, [el("h1", { text: "تفاصيل المصروف" }), form, D.receiptSection ? D.receiptSection(x) : null].filter(Boolean));
     });

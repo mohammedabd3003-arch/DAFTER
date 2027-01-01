@@ -205,13 +205,14 @@
   DB.all = function (t, o) {
     o = o || {};
     if (!D.LIVE) {
-      var rows = memT(t).filter(function (r) { return !r.deleted_at && (!o.gte || String(r[o.gte[0]]) >= o.gte[1]) && (!o.lt || String(r[o.lt[0]]) < o.lt[1]) && (!o.has || r[o.has]); });
+      var rows = memT(t).filter(function (r) { return !r.deleted_at && (!o.gte || String(r[o.gte[0]]) >= o.gte[1]) && (!o.lt || String(r[o.lt[0]]) < o.lt[1]) && (!o.has || r[o.has]) && (!o.is || r[o.is[0]] === o.is[1]); });
       return Promise.resolve(rows.slice().sort(function (a, b) { return String(b.created_at) < String(a.created_at) ? -1 : 1; }));
     }
     var q = D.sb.from(t).select("*").is("deleted_at", null);
     if (o.gte) q = q.gte(o.gte[0], o.gte[1]);
     if (o.lt) q = q.lt(o.lt[0], o.lt[1]);
     if (o.has) q = q.not(o.has, "is", null);                       // only rows linked to somebody
+    if (o.is) q = q.eq(o.is[0], o.is[1]);
     return q.order("created_at", { ascending: false }).limit(1000).then(ok);
   };
   DB.get = function (t, id) {
@@ -219,7 +220,7 @@
     return D.sb.from(t).select("*").eq("id", id).is("deleted_at", null).maybeSingle().then(ok);
   };
   DB.insert = function (t, row) {
-    if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" }, commitments: { is_active: true, frequency: "monthly", amount_type: "fixed", kind: "other" }, commitment_payments: { status: "paid" }, planned_expenses: { status: "planned" }, contacts: { circle: "relatives", channel: "call", paused: false }, contact_logs: { kind: "call" }, day_tags: { repeat: "none" }, member_events: { kind: "other", done: false }, career_tracks: { status: "none", remind_days: [90, 30, 7], checklist: [] }, work_patterns: { start_time: "08:00", end_time: "15:00" }, edu_grades: { max_score: 100 }, debts: { direction: "i_owe", kind: "debt", is_closed: false } };
+    if (!D.LIVE) { var DEF = { tasks: { status: "todo", priority: 2, completion_pct: 0, category: "personal" }, income_transactions: { status: "expected" }, commitments: { is_active: true, frequency: "monthly", amount_type: "fixed", kind: "other" }, commitment_payments: { status: "paid" }, planned_expenses: { status: "planned" }, contacts: { circle: "relatives", channel: "call", paused: false }, contact_logs: { kind: "call" }, day_tags: { repeat: "none" }, member_events: { kind: "other", done: false }, career_tracks: { status: "none", remind_days: [90, 30, 7], checklist: [] }, work_patterns: { start_time: "08:00", end_time: "15:00" }, edu_grades: { max_score: 100 }, expenses: { is_business: false }, debts: { direction: "i_owe", kind: "debt", is_closed: false } };
       var r = Object.assign({ id: D.uuid(), created_at: new Date().toISOString(), updated_at: new Date().toISOString(), deleted_at: null }, DEF[t] || {}, row); memT(t).push(r); return Promise.resolve(r); }
     return D.sb.from(t).insert(Object.assign({ client_id: D.uuid() }, row)).select().single().then(ok);
   };

@@ -2,7 +2,8 @@
    Money is summed as integer cents so 0.1 + 0.2 never drifts. Separation rules (see docs/FINANCE.md):
    - income: only status=received counts as money in hand; expected/due are shown apart
    - commitments: only PAID payments (commitment_payments) count; a due-but-unpaid commitment is "expected", never "spent"
-   - variable spending: rows in `expenses`; planned expenses count only once marked paid
+   - work costs (expenses.is_business) leave the pocket but are their own bucket: never in personal spending, categories or budgets
+   - variable spending: the other rows in `expenses`; planned expenses count only once marked paid
    - debt repayments are their own bucket (principal is not consumer spending)
    - budgets are limits, never money movement */
 (function (root) {
@@ -59,17 +60,19 @@
     var commitUnpaid = sum(unpaidItems, function (i) { return i.expected; });
     var commitPaid = sum((d.commitmentPayments || []).filter(function (p) { return p.status === "paid" && inMonth(p.paid_on, ms); }), function (p) { return p.actual_amount; });   // cash basis
     var varRows = (d.expenses || []).filter(function (x) { return inMonth(x.spent_on, ms); });
+    var business = sum(varRows.filter(function (x) { return x.is_business; }), function (x) { return x.amount; });   // work costs: money that left, but not personal spending
+    varRows = varRows.filter(function (x) { return !x.is_business; });
     var variable = sum(varRows, function (x) { return x.amount; });
     var plannedRows = d.planned || [];
     var plannedPaid = sum(plannedRows.filter(function (p) { return p.status === "paid" && inMonth(p.paid_on, ms); }), function (p) { return p.paid_amount; });
     var plannedDue = sum(plannedRows.filter(function (p) { return p.status === "planned" && inMonth(p.expected_date, ms); }), function (p) { return p.target_amount; });
     var debtPaid = sum((d.debtPayments || []).filter(function (p) { return inMonth(p.paid_on, ms); }), function (p) { return p.amount; });
-    var out = (c(commitPaid) + c(variable) + c(plannedPaid) + c(debtPaid)) / 100;
+    var out = (c(commitPaid) + c(variable) + c(business) + c(plannedPaid) + c(debtPaid)) / 100;
     var actualRemaining = (c(received) - c(out)) / 100;
     var expectedRemaining = (c(actualRemaining) - c(commitUnpaid)) / 100;       // after still-unpaid commitments (planned is shown apart)
     var byCat = {}; varRows.forEach(function (x) { var k = x.category_id || ""; byCat[k] = (byCat[k] || 0) + c(x.amount); }); Object.keys(byCat).forEach(function (k) { byCat[k] /= 100; });
     return { received: received, incomeExpected: incomeExpected, commitments: items, commitExpectedTotal: commitExpectedTotal, commitPaid: commitPaid, commitUnpaid: commitUnpaid,
-      variable: variable, variableCount: varRows.length, plannedPaid: plannedPaid, plannedDue: plannedDue, debtPaid: debtPaid, totalOut: out,
+      variable: variable, variableCount: varRows.length, business: business, plannedPaid: plannedPaid, plannedDue: plannedDue, debtPaid: debtPaid, totalOut: out,
       actualRemaining: actualRemaining, expectedRemaining: expectedRemaining, afterPlanned: (c(expectedRemaining) - c(plannedDue)) / 100, byCat: byCat,
       spentRatio: received > 0 ? Math.min(1, out / received) : (out > 0 ? 1 : 0) };
   };

@@ -23,20 +23,21 @@
       var nx = shiftMonth(m, 1), pv = shiftMonth(m, -1), ms = m + "-01";
       return Promise.all([D.db.all("expenses", { gte: ["spent_on", pv + "-01"], lt: ["spent_on", nx + "-01"] }), D.db.all("tasks", { gte: ["scheduled_date", ms], lt: ["scheduled_date", nx + "-01"] }), D.db.all("income_transactions"), D.db.all("commitments"), D.db.all("commitment_payments"), D.db.categories(), D.db.all("day_tags").catch(function () { return []; })]).then(function (r) {
         var cm = {}; r[5].forEach(function (c) { cm[c.id] = c.name; });
-        var d = { expenses: r[0], tasks: r[1].filter(function (t) { return t.status !== "dropped"; }), income: r[2].filter(function (x) { return x.status === "received" && String(x.received_date).slice(0, 7) === m; }), commitments: r[3], payments: r[4], cats: r[5] };
+        var sp = D.earn.split(r[0]), d = { expenses: sp.personal, business: sp.business, tasks: r[1].filter(function (t) { return t.status !== "dropped"; }), income: r[2].filter(function (x) { return x.status === "received" && String(x.received_date).slice(0, 7) === m; }), commitments: r[3], payments: r[4], cats: r[5] };
         state.m = m; state.data = d; state.cats = r[5]; state.catMap = cm; state.tags = r[6] || []; index(); return d;
       });
     }
     function index() {
-      var m = state.m, d = state.data, by = {}; function B(y) { return by[y] = by[y] || { exp: [], tasks: [], inc: [], due: [], tags: [] }; }
+      var m = state.m, d = state.data, by = {}; function B(y) { return by[y] = by[y] || { exp: [], biz: [], tasks: [], inc: [], due: [], tags: [] }; }
       d.expenses.forEach(function (x) { if (String(x.spent_on).slice(0, 7) === m) B(x.spent_on).exp.push(x); });
+      d.business.forEach(function (x) { if (String(x.spent_on).slice(0, 7) === m) B(x.spent_on).biz.push(x); });
       d.tasks.forEach(function (t) { B(t.scheduled_date).tasks.push(t); });
       d.income.forEach(function (x) { B(x.received_date).inc.push(x); });
       F.commitmentsMonth(d.commitments, d.payments, m + "-01").forEach(function (i) { if (i.status === "due") B(i.due_date).due.push(i); });
       var tm = DT.forMonth(state.tags, m); Object.keys(tm).forEach(function (y) { B(y).tags = tm[y]; });
       state.byDay = by;
     }
-    function dayData(y) { return state.byDay[y] || { exp: [], tasks: [], inc: [], due: [], tags: [] }; }
+    function dayData(y) { return state.byDay[y] || { exp: [], biz: [], tasks: [], inc: [], due: [], tags: [] }; }
 
     /* ---------- month strip + grid (repainted in place) ---------- */
     function paint() {
@@ -48,6 +49,7 @@
          Without a start date, a commitment is not "left to pay" in months before it was added. */
       var cms = d.commitments.filter(function (x) { return x.start_date || !x.created_at || String(x.created_at).slice(0, 7) <= m; });
       var cmt = F.month({ income: [], commitments: cms, commitmentPayments: d.payments }, m + "-01");
+      var btot = sum(d.business.filter(function (x) { return String(x.spent_on).slice(0, 7) === m; }));
       function dinar(v, cls) { return el("span", { class: cls }, [D.mnum(v), document.createTextNode(" د.ع")]); }
       stripHost.replaceChildren(el("div", { class: "mstat mcal" }, [
         el("div", { class: "mc-m", text: monthName(m) }),
@@ -56,7 +58,8 @@
         el("div", null, [el("span", { class: "label", text: "المعدل اليومي" }), el("b", null, [D.mnum(avg)])]),
         el("div", null, [el("span", { class: "label", text: "العمليات" }), el("b", { class: "num", text: String(cnt) })]),
         el("div", null, [el("span", { class: "label", text: "مقارنة بالشهر السابق" }), el("b", { class: diff === null ? "" : diff > 0 ? "exp" : "inc", text: diff === null ? "—" : (diff > 0 ? "أعلى بـ " : "أقل بـ ") + Math.abs(diff) + "%" })]),
-        el("div", { class: "mc-total", id: "calTotal" }, [el("span", { text: "المجموع الكلي" }), dinar(F.sum([tot, cmt.commitPaid]), "mc-sum")])]));
+        el("div", { class: "mc-total", id: "calTotal" }, [el("span", { text: "المجموع الكلي" }), dinar(F.sum([tot, cmt.commitPaid]), "mc-sum")]),
+        btot ? el("div", { class: "mc-biz", id: "calBiz" }, [document.createTextNode("مصاريف الشغل وحدها: "), D.mnum(btot), document.createTextNode(" د.ع")]) : null].filter(Boolean)));
       var big = DT.biggestDay(d.expenses, state.tags, m);
       if (big && cnt > 1) stripHost.appendChild(el("button", { class: "bigday", type: "button", id: "bigDay", onclick: function () { openDay(big.ymd); } }, [D.icon("bolt", 16), el("span", { text: " أكبر يوم صرف: " + dayShort(big.ymd) + " " }), D.mnum(big.amount), document.createTextNode(" د.ع"),
         big.tags.length ? el("span", { class: "bd-why" }, [document.createTextNode(" · كان ")].concat(big.tags.slice(0, 2).map(function (x) { return tagChip(x, true); }))) : el("span", { class: "muted", text: " · صنّف هذا اليوم حتى تتذكر ليش" })]));
@@ -69,10 +72,10 @@
       for (var i = 0; i < col(m + "-01"); i++) grid.appendChild(el("div", { class: "cal-pad", "aria-hidden": "true" }));
       for (var k = 1; k <= days; k++) {
         var y = m + "-" + pad(k), b = dayData(y), t = sum(b.exp), lv = t ? (t / max > .66 ? 3 : t / max > .33 ? 2 : 1) : 0;
-        var tg = b.tags || [], lab = dayShort(y) + (tg.length ? "، " + tg.map(function (x) { return "يوم " + DT.info(x).label; }).join(" و") : "") + (t ? (D.moneyHidden() ? "، مصروف مخفي" : "، المصروف " + D.fmt(t) + " دينار") : "") + (b.inc.length ? "، دخل" : "") + (b.tasks.length ? "، " + b.tasks.length + " مهام" : "") + (b.due.length ? "، التزام مستحق" : "") + (!t && !b.inc.length && !b.tasks.length && !b.due.length ? "، لا حركة" : "");
+        var tg = b.tags || [], lab = dayShort(y) + (tg.length ? "، " + tg.map(function (x) { return "يوم " + DT.info(x).label; }).join(" و") : "") + (t ? (D.moneyHidden() ? "، مصروف مخفي" : "، المصروف " + D.fmt(t) + " دينار") : "") + (b.inc.length ? "، دخل" : "") + (b.tasks.length ? "، " + b.tasks.length + " مهام" : "") + (b.due.length ? "، التزام مستحق" : "") + (b.biz.length ? "، مصروف شغل" : "") + (!t && !b.inc.length && !b.tasks.length && !b.due.length && !b.biz.length ? "، لا حركة" : "");
         var btn = el("button", { class: "cal-day h" + lv + (y === today ? " today" : "") + (open === y ? " sel" : "") + (tg.length ? " tagged" : ""), type: "button", role: "gridcell", "aria-label": lab, onclick: (function (yy) { return function () { openDay(yy); }; })(y) }, [el("span", { class: "dn num", text: String(k) }), t ? D.mtext((function (v) { return function (f) { var s = f(v); return s === D.fmt(v) ? compact(v) : "•••"; }; })(t), "span", { class: "dt num" }) : null,
           tg.length ? el("span", { class: "dtag k-" + DT.info(tg[0]).color, "aria-hidden": "true" }, [D.icon(DT.info(tg[0]).icon, 11)]) : null,
-          (b.tasks.length || b.inc.length || b.due.length) ? el("span", { class: "dots", "aria-hidden": "true" }, [b.tasks.length ? el("i", { class: "dot-t" }) : null, b.inc.length ? el("i", { class: "dot-i" }) : null, b.due.length ? el("i", { class: "dot-c" }) : null]) : null]);
+          (b.tasks.length || b.inc.length || b.due.length || b.biz.length) ? el("span", { class: "dots", "aria-hidden": "true" }, [b.tasks.length ? el("i", { class: "dot-t" }) : null, b.inc.length ? el("i", { class: "dot-i" }) : null, b.due.length ? el("i", { class: "dot-c" }) : null, b.biz.length ? el("i", { class: "dot-b" }) : null]) : null]);
         btn.dataset.ymd = y; grid.appendChild(btn);
       }
       gridHost.replaceChildren(el("section", { class: "cal" }, [head, grid]));
@@ -125,6 +128,7 @@
       ui.list.replaceChildren(el("h3", { class: "sub", text: "مصروفات اليوم" }), b.exp.length ? ul : el("div", { class: "empty small", text: "ما سجّلت مصروف بهذا اليوم. سجّله من فوق." }));
       var ex = [];
       if (b.tasks.length) { ex.push(el("h3", { class: "sub", text: "مهام اليوم" })); ex.push(el("ul", { class: "list" }, b.tasks.map(function (tk) { var ok = tk.status === "done"; return el("li", { class: "row" }, [el("span", { class: "cbadge k-lavender" }, [D.icon("check", 16)]), el("a", { class: "grow", href: "#/daily/" + tk.id, onclick: closeSheet }, [el("div", { class: "t" + (ok ? " done" : ""), text: tk.title }), tk.scheduled_time ? el("div", { class: "m num", text: tk.scheduled_time.slice(0, 5) }) : null]), el("span", { class: "tag " + (ok ? "ok" : "wait"), text: ok ? "مكتملة" : "مفتوحة" })]); }))); }
+      if (b.biz.length) { ex.push(el("h3", { class: "sub", text: "مصاريف الشغل" })); ex.push(el("ul", { class: "list" }, b.biz.map(function (x) { return el("li", { class: "row" }, [el("span", { class: "cbadge k-teal" }, [D.icon("store", 16)]), el("a", { class: "grow t", href: "#/money/expenses/" + x.id, onclick: closeSheet, text: x.description || state.catMap[x.category_id] || "مصروف شغل" }), D.mnum(-x.amount, "amt exp")]); }))); }
       if (b.inc.length) { ex.push(el("h3", { class: "sub", text: "دخل اليوم" })); ex.push(el("ul", { class: "list" }, b.inc.map(function (x) { return el("li", { class: "row" }, [el("span", { class: "cbadge k-sage" }, [D.icon("wallet", 16)]), el("div", { class: "grow t", text: x.note || "دخل" }), D.mnum(x.amount, "amt inc", { sign: true })]); }))); }
       if (b.due.length) { ex.push(el("h3", { class: "sub", text: "التزامات مستحقة" })); ex.push(el("ul", { class: "list" }, b.due.map(function (i) { return el("li", { class: "row" }, [el("span", { class: "cbadge k-clay" }, [D.icon("house", 16)]), el("a", { class: "grow t", href: "#/money/commitments", onclick: closeSheet, text: i.commitment.name }), D.mnum(i.expected, "amt")]); }))); }
       ui.extra.replaceChildren.apply(ui.extra, ex);
@@ -244,7 +248,7 @@
     root.appendChild(el("div", { class: "sec-h" }, [el("h1", { text: "التقويم" })]));
     root.appendChild(el("p", { class: "muted", text: "اضغط على أي يوم حتى تشوف مصروفاته وتسجّل بيه." }));
     root.appendChild(stripHost); root.appendChild(gridHost);
-    root.appendChild(el("div", { class: "cal-key small muted" }, [el("span", null, [el("i", { class: "dtag-key" }), document.createTextNode(" نوع اليوم (سفر، طبيب…)")]),el("span", null, [el("i", { class: "dot-t" }), document.createTextNode(" مهام")]), el("span", null, [el("i", { class: "dot-i" }), document.createTextNode(" دخل")]), el("span", null, [el("i", { class: "dot-c" }), document.createTextNode(" التزام مستحق")]), el("span", null, [document.createTextNode("اللون الأغمق = صرف أكثر")])]));
+    root.appendChild(el("div", { class: "cal-key small muted" }, [el("span", null, [el("i", { class: "dtag-key" }), document.createTextNode(" نوع اليوم (سفر، طبيب…)")]),el("span", null, [el("i", { class: "dot-t" }), document.createTextNode(" مهام")]), el("span", null, [el("i", { class: "dot-i" }), document.createTextNode(" دخل")]), el("span", null, [el("i", { class: "dot-c" }), document.createTextNode(" التزام مستحق")]), D.isEarner() ? el("span", null, [el("i", { class: "dot-b" }), document.createTextNode(" مصروف شغل")]) : el("span", { hidden: true }), el("span", null, [document.createTextNode("اللون الأغمق = صرف أكثر")])]));
     return load(state.m).then(function () { paint(); if (q.d) openDay(q.d); return root; });
   };
   D.calendarView = D.calendarPage;

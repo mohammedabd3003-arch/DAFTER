@@ -61,13 +61,14 @@
         tile("/money/commitments", "house", "clay", "الالتزامات الشهرية", m.commitExpectedTotal, unpaidN ? function (f) { return unpaidN + " غير مدفوعة · " + f(m.commitUnpaid); } : "كلها مدفوعة أو ما في التزامات"),
         tile("/money/commitments?f=paid", "check", "sky", "المدفوع فعلياً", m.commitPaid, "من الالتزامات (بالمبلغ الفعلي)"),
         tile("/money/expenses", "cart", "orange", "المصروفات المتغيرة", m.variable, m.variableCount + " عملية هذا الشهر", "exp"),
+        m.business ? tile("/work", "store", "teal", "مصاريف الشغل", m.business, "مفصولة عن الشخصية", "exp") : null,
         tile("/money/planned", "ticket", "lavender", "المصروفات المخطط لها", m.plannedDue, m.plannedPaid > 0 ? function (f) { return "مدفوع منها " + f(m.plannedPaid); } : "غير مخصومة قبل الدفع"),
-        tile("/money/budgets", "target", "butter", "الميزانيات", d.budgets.filter(function (b) { return String(b.month).slice(0, 7) === ms.slice(0, 7); }).length, "قارن الصرف بحدّك", "", true)]));
+        tile("/money/budgets", "target", "butter", "الميزانيات", d.budgets.filter(function (b) { return String(b.month).slice(0, 7) === ms.slice(0, 7); }).length, "قارن الصرف بحدّك", "", true)].filter(Boolean)));
       w.appendChild(el("section", { class: "blk soft-g" }, [
         el("div", { class: "two" }, [el("div", null, [el("span", { class: "label", text: "المتبقي الفعلي" }), money(m.actualRemaining, "big2")]), el("div", null, [el("span", { class: "label", text: "المتبقي المتوقع بعد الالتزامات" }), money(m.expectedRemaining, "big2 " + (m.expectedRemaining < 0 ? "exp" : ""))])]),
         D.mtext(function (f) { return "المتوقع = الفعلي − التزامات ما انسددت بعد. المخطط له (" + f(m.plannedDue) + ") يبقى منفصل لحد ما تدفعه."; }, "p", { class: "muted small" })]));
       (function () {
-        var sh = D.fin.shares([{ key: "fixed", label: "التزامات مدفوعة", value: m.commitPaid }, { key: "var", label: "مصروفات متغيرة", value: m.variable }, { key: "planned", label: "مخطط له مدفوع", value: m.plannedPaid }, { key: "debt", label: "تسديد ديون", value: m.debtPaid }]);
+        var sh = D.fin.shares([{ key: "fixed", label: "التزامات مدفوعة", value: m.commitPaid }, { key: "var", label: "مصروفات متغيرة", value: m.variable }, { key: "biz", label: "مصاريف الشغل", value: m.business }, { key: "planned", label: "مخطط له مدفوع", value: m.plannedPaid }, { key: "debt", label: "تسديد ديون", value: m.debtPaid }]);
         if (!sh.items.length) return;
         var ns = "http://www.w3.org/2000/svg", R = 40, C = 2 * Math.PI * R, svg = document.createElementNS(ns, "svg"), acc = 0;
         svg.setAttribute("viewBox", "0 0 100 100"); svg.setAttribute("class", "dn-svg"); svg.setAttribute("aria-hidden", "true");
@@ -144,14 +145,14 @@
     dlg = dialog(c.name, form); setTimeout(function () { var x = document.getElementById("pa"); if (x) x.focus(); }, 40);
   }
   D.newCommitmentView = function (p, q) { return D.kidsList().then(function (kids) {
-    var kid = kids.some(function (k) { return k.id === q.kid; }) ? q.kid : "";
+    var own = q.own === "1" && !!q.kid, kid = own || kids.some(function (k) { return k.id === q.kid; }) ? q.kid : "";      // own: «دراستي»
     var w = el("div", { class: "page-in" }), form = el("form", { class: "stack card-f", novalidate: "novalidate" });
     var kind = sel("c_kind", KINDS, q.kind || "rent"), name = el("input", { id: "c_name", type: "text", placeholder: "مثال: إيجار البيت", value: q.name || "" }), amt = num("c_amt", "0"), at = sel("c_at", [["fixed", "ثابت"], ["variable", "متغير (مثل المولدة)"]], "fixed"), fr = sel("c_fr", FREQ, "monthly");
     var dd = el("input", { id: "c_dd", type: "text", inputmode: "numeric", class: "num", placeholder: "مثال: 1" }), iv = el("input", { id: "c_iv", type: "text", inputmode: "numeric", class: "num", placeholder: "كل كم يوم" }), s = el("input", { id: "c_s", type: "date" }), e = el("input", { id: "c_e", type: "date" });
     var ivw = field("كل كم يوم", iv, "c_iv"); ivw.hidden = true; fr.addEventListener("change", function () { ivw.hidden = fr.value !== "custom"; });
     kind.addEventListener("change", function () { if (!name.value) name.value = lbl(KINDS, kind.value); if (kind.value === "generator") at.value = "variable"; });
     [field("النوع", kind, "c_kind"), field("الاسم", name, "c_name"), field("المبلغ المتوقع (د.ع)", amt, "c_amt"), field("نوع المبلغ", at, "c_at"), field("التكرار", fr, "c_fr"), ivw, field("يوم الاستحقاق من الشهر", dd, "c_dd"), el("div", { class: "row2" }, [field("تاريخ البداية (اختياري)", s, "c_s"), field("تاريخ النهاية (اختياري)", e, "c_e")])].forEach(function (n) { form.appendChild(n); });
-    if (kids.length) form.appendChild(D.kidPicker(kids, kid, function (v) { kid = v; }));
+    if (kids.length && !own) form.appendChild(D.kidPicker(kids, kid, function (v) { kid = v; }));
     var save = el("button", { class: "btn primary block", type: "submit", text: "حفظ الالتزام" }); form.appendChild(save);
     form.addEventListener("submit", function (ev) {
       ev.preventDefault(); if (!name.value.trim()) return D.msg(form, "اكتب اسم الالتزام.", true);
@@ -160,7 +161,7 @@
       if (fr.value === "custom" && !+iv.value) return D.msg(form, "اكتب كل كم يوم يتكرر.", true);
       if (fr.value === "weekly" && !s.value) return D.msg(form, "الأسبوعي يحتاج تاريخ بداية حتى نعرف اليوم.", true);
       save.disabled = true;
-      D.db.insert("commitments", D.withKid({ name: name.value.trim(), kind: kind.value, expected_amount: val("c_amt"), amount_type: at.value, frequency: fr.value, interval_days: fr.value === "custom" ? +iv.value : null, due_day: day || null, start_date: s.value || null, end_date: e.value || null }, kid)).then(function (r) { D.toast("انضاف الالتزام ✓"); D.go(q.kid ? "/family/member/" + q.kid : "/money/commitments"); }).catch(function (x) { save.disabled = false; err(form, x); });
+      D.db.insert("commitments", D.withKid({ name: name.value.trim(), kind: kind.value, expected_amount: val("c_amt"), amount_type: at.value, frequency: fr.value, interval_days: fr.value === "custom" ? +iv.value : null, due_day: day || null, start_date: s.value || null, end_date: e.value || null }, kid)).then(function (r) { D.toast("انضاف الالتزام ✓"); D.go(own ? "/study" : q.kid ? "/family/member/" + q.kid : "/money/commitments"); }).catch(function (x) { save.disabled = false; err(form, x); });
     });
     w.appendChild(el("h1", { text: "التزام جديد" })); w.appendChild(el("p", { class: "muted", text: "الالتزام ما ينخصم من رصيدك لحد ما تسجّل دفعه." })); w.appendChild(form); return w;
   }); };
@@ -208,7 +209,7 @@
   function plannedForm(pre) { pre = pre || {}; D.kidsList().then(function (kids) {
     var kid = pre.member || "";
     var form = el("div", { class: "stack" }), name = el("input", { id: "p_n", type: "text", placeholder: pre.ph || "مثال: صيانة السيارة", value: pre.name || "" }), kind = sel("p_k", PKINDS, pre.kind || "car"), amt = num("p_a", "0"), bud = num("p_b", "0"), dt = el("input", { id: "p_d", type: "date" }), dlg;
-    [field("الاسم", name, "p_n"), field("النوع", kind, "p_k"), field("المبلغ المستهدف", amt, "p_a"), field("ميزانية (اختياري)", bud, "p_b"), field("الموعد المتوقع", dt, "p_d"), kids.length ? D.kidPicker(kids, kid, function (v) { kid = v; }) : el("span", { hidden: true }), el("button", { class: "btn primary block", type: "button", text: "حفظ", onclick: function () {
+    [field("الاسم", name, "p_n"), field("النوع", kind, "p_k"), field("المبلغ المستهدف", amt, "p_a"), field("ميزانية (اختياري)", bud, "p_b"), field("الموعد المتوقع", dt, "p_d"), kids.length && !pre.own ? D.kidPicker(kids, kid, function (v) { kid = v; }) : el("span", { hidden: true }), el("button", { class: "btn primary block", type: "button", text: "حفظ", onclick: function () {
       if (!name.value.trim()) return D.msg(form, "اكتب الاسم.", true); if (badAmt(form, "p_a", "p_b")) return; if (!val("p_a")) return D.msg(form, "اكتب المبلغ المستهدف.", true);
       D.db.insert("planned_expenses", D.withKid({ name: name.value.trim(), kind: kind.value, target_amount: val("p_a"), budget_amount: val("p_b") || null, expected_date: dt.value || null }, kid)).then(function () { dlg.close(); D.toast("انضاف ✓"); D.render(); }).catch(function (e) { err(form, e); });
     } })].forEach(function (n) { form.appendChild(n); });
