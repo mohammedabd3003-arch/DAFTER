@@ -28,15 +28,16 @@
     function amountBox(initial) {
       var inp = el("input", { class: "amt-in num", type: "text", inputmode: "numeric", autocomplete: "off", placeholder: "0", "aria-label": "المبلغ بالدينار العراقي", value: initial ? D.fmt(initial) : "" });
       D.amount.field(inp);
-      var box = el("div", { class: "amtbox" }, [inp, el("span", { class: "cur", text: "د.ع" })]);
-      box.get = function () { return inp.num(); }; box.bad = function () { return inp.bad(); }; box.set = function (n) { inp.value = n ? D.fmt(n) : ""; }; box.input = inp;
+      var unit = el("span", { class: "cur", text: "د.ع" }), box = el("div", { class: "amtbox" }, [inp, unit]), usdBox = D.usd.attach(inp, { unit: unit, date: function () { return state.date; } });
+      box.get = function () { return inp.num(); }; box.bad = function () { return inp.bad(); }; box.set = function (n) { inp.setIqd(n); }; box.usdBox = usdBox; box.input = inp;
       return box;
     }
+    function repaintUsd() { body.querySelectorAll(".amt-in").forEach(function (i) { i.usdPaint(); }); }
     function dateRow() {
       var di = el("input", { type: "date", class: "num", value: state.date, "aria-label": "التاريخ" });
       var chips = el("div", { class: "chips" });
-      function paint() { chips.textContent = ""; [["اليوم", D.now().ymd], ["أمس", D.addDays(D.now().ymd, -1)]].forEach(function (x) { chips.appendChild(el("button", { class: "chip" + (state.date === x[1] ? " on" : ""), type: "button", "aria-pressed": String(state.date === x[1]), text: x[0], onclick: function () { state.date = x[1]; di.value = x[1]; paint(); } })); }); }
-      di.addEventListener("change", function () { state.date = di.value; paint(); }); paint();
+      function paint() { chips.textContent = ""; [["اليوم", D.now().ymd], ["أمس", D.addDays(D.now().ymd, -1)]].forEach(function (x) { chips.appendChild(el("button", { class: "chip" + (state.date === x[1] ? " on" : ""), type: "button", "aria-pressed": String(state.date === x[1]), text: x[0], onclick: function () { state.date = x[1]; di.value = x[1]; paint(); repaintUsd(); } })); }); }
+      di.addEventListener("change", function () { state.date = di.value; paint(); repaintUsd(); }); paint();
       return el("div", null, [el("label", { text: "التاريخ" }), chips, el("div", { style: "margin-top:8px" }, [di])]);
     }
     function success(text, amt, go) {
@@ -64,39 +65,40 @@
       var hint = el("div");
       var sf = el("form", { class: "smart", onsubmit: function (e) {
         e.preventDefault(); if (!smart.value.trim()) return;
-        var p = W.DafterParse.parseEntry(smart.value.trim(), D.now().ymd); hint.textContent = "";
-        if (p.intent === "income") { tab = "income"; opts.amount = p.amount ? D.amount.compound(W.DafterParse.normalize(smart.value), p.amount) : p.amount; return draw(cats, SRC); }
+        var p = D.usd.parseEntry(smart.value.trim(), D.now().ymd); hint.textContent = "";
+        if (p.intent === "income") { tab = "income"; if (p.date) state.date = p.date; opts.usd = p.isUsd ? { v: p.usd, msg: p.usdMsg } : null; opts.amount = p.amount ? D.amount.compound(W.DafterParse.normalize(smart.value), p.amount) : p.amount; return draw(cats, SRC); }
         if (p.intent === "saving_goal" || p.intent === "appointment") return D.msg(hint, "هذا النوع يُدعم بمرحلة لاحقة.", true);
         if (p.amount) p.amount = D.amount.compound(W.DafterParse.normalize(smart.value), p.amount);
         if (p.alternatives && p.amount < 1000) { var ch = [p.amount * 1000, p.amount]; p.amount = null; amt.input.value = ""; p.unitQ = ch; p.reasons = []; }
-        if (p.amount) amt.set(p.amount); if (p.description) note.value = p.description; if (p.date) { state.date = p.date; }
+        if (p.isUsd) { amt.input.setUsd(p.usd); if (p.usdMsg) p.reasons = ["usd"]; } else if (p.amount) amt.set(p.amount); if (p.description) note.value = p.description; if (p.date) { state.date = p.date; }
         var c = p.category && byName[p.category]; if (c) state.cat = c.id; paintGrid();
-        var rs = (p.reasons || []).map(function (x) { return REASONS[x]; }).filter(Boolean); if (p.unitQ) hint.replaceChildren(D.unitChoice(p.unitQ, function (v) { amt.set(v); })); else if (rs.length) D.msg(hint, rs.join(" "), false); else D.msg(hint, "");
+        var rs = (p.reasons || []).map(function (x) { return x === "usd" ? p.usdMsg : REASONS[x]; }).filter(Boolean); if (p.unitQ) hint.replaceChildren(D.unitChoice(p.unitQ, function (v) { amt.set(v); })); else if (rs.length) D.msg(hint, rs.join(" "), false); else D.msg(hint, "");
         draw2();
       } }, [smart, el("button", { class: "btn secondary sm", type: "submit", text: "فهِّم" })]);
       var dr = dateRow(); function draw2() { var n = dateRow(); dr.replaceWith(n); dr = n; }
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ المصروف", onclick: function () {
         var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, amt.bad() || "اكتب المبلغ أولاً.", true); } if (!state.date) return D.msg(host, "اختر التاريخ.", true);
         save.disabled = true;
-        D.db.insert("expenses", D.withBiz(D.withKid({ amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null }, state.biz ? "" : state.kid), state.biz))
+        D.db.insert("expenses", Object.assign(D.withBiz(D.withKid({ amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null }, state.biz ? "" : state.kid), state.biz), amt.input.usdRow()))
           .then(function () { success(state.biz ? "تم حفظ مصروف الشغل" : "تم حفظ المصروف", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });
       } });
       var kidBox = KIDS.length ? D.kidPicker(KIDS, state.kid, function (v) { state.kid = v; }) : null; if (kidBox) kidBox.hidden = state.biz;      // a work cost is never a child's cost
-      [sf, hint, el("div", { class: "amt-wrap" }, [el("label", { text: "المبلغ" }), amt]), BIZ && !opts.member ? D.bizPicker(state.biz, function (v) { state.biz = v; if (kidBox) kidBox.hidden = v; }) : null, el("div", null, [el("label", { text: "التصنيف" }), grid, el("a", { class: "small hint-l", href: "#/money/commitments", onclick: function () { dlg.close(); }, text: "الإيجار والمولدة والأقساط تسجّلها من «الالتزامات»" })]), dr, el("div", { class: "row2" }, [el("div", null, [el("label", { text: "الوقت (اختياري)" }), time]), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note])]), el("div", null, [el("label", { text: "طريقة الدفع (اختياري)" }), pays]), kidBox, save].filter(Boolean).forEach(function (n) { host.appendChild(n); });
+      [sf, hint, el("div", { class: "amt-wrap" }, [el("label", { text: "المبلغ" }), amt, amt.usdBox]), BIZ && !opts.member ? D.bizPicker(state.biz, function (v) { state.biz = v; if (kidBox) kidBox.hidden = v; }) : null, el("div", null, [el("label", { text: "التصنيف" }), grid, el("a", { class: "small hint-l", href: "#/money/commitments", onclick: function () { dlg.close(); }, text: "الإيجار والمولدة والأقساط تسجّلها من «الالتزامات»" })]), dr, el("div", { class: "row2" }, [el("div", null, [el("label", { text: "الوقت (اختياري)" }), time]), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note])]), el("div", null, [el("label", { text: "طريقة الدفع (اختياري)" }), pays]), kidBox, save].filter(Boolean).forEach(function (n) { host.appendChild(n); });
       setTimeout(function () { amt.input.focus(); }, 40);
     }
     function income(host, sources) {
       sources = sources || [];
       var amt = amountBox(opts.amount), note = el("input", { type: "text", placeholder: "مثال: راتب كانون الأول" });
       var src = el("select", { "aria-label": "المصدر" }, [el("option", { value: "", text: "— بدون مصدر —" })].concat(sources.map(function (x) { return el("option", { value: x.id, text: x.name }); })));
-      src.addEventListener("change", function () { var x = sources.filter(function (y) { return y.id === src.value; })[0]; if (x && x.expected_amount && !amt.get()) amt.set(+x.expected_amount); });
+      src.addEventListener("change", function () { var x = sources.filter(function (y) { return y.id === src.value; })[0]; if (x && x.expected_amount && !amt.get() && !amt.input.isUsd()) amt.set(+x.expected_amount); });
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ الدخل", onclick: function () {
         var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, amt.bad() || "اكتب المبلغ أولاً.", true); }
         save.disabled = true;
-        D.db.insert("income_transactions", { source_id: src.value || null, amount: n, status: "received", received_date: state.date, note: note.value.trim() || null })
+        D.db.insert("income_transactions", Object.assign({ source_id: src.value || null, amount: n, status: "received", received_date: state.date, note: note.value.trim() || null }, amt.input.usdRow()))
           .then(function () { success("تم حفظ الدخل", n); }).catch(function (x) { save.disabled = false; D.msg(host, "ما انحفظ: " + x.message, true); });
       } });
-      [el("p", { class: "muted small", text: "سجّل فقط ما استلمته فعلاً." }), el("div", null, [el("label", { text: "المبلغ المستلَم" }), amt]), el("div", null, [el("label", { text: "المصدر" }), src]), dateRow(), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note]), save].forEach(function (n) { host.appendChild(n); });
+      [el("p", { class: "muted small", text: "سجّل فقط ما استلمته فعلاً." }), el("div", null, [el("label", { text: "المبلغ المستلَم" }), amt, amt.usdBox]), el("div", null, [el("label", { text: "المصدر" }), src]), dateRow(), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note]), save].forEach(function (n) { host.appendChild(n); });
+      if (opts.usd) { amt.input.setUsd(opts.usd.v); if (opts.usd.msg) D.msg(host, opts.usd.msg, true); opts.usd = null; }
       setTimeout(function () { amt.input.focus(); }, 40);
     }
     function task(host) {

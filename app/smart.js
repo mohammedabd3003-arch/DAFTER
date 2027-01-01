@@ -2,8 +2,8 @@
    Layers on top of DafterParse.parseEntry (unchanged) and Dafter.fin. Works in the browser and in Node tests. */
 (function (root) {
   "use strict";
-  var P = (root.DafterParse), F = (root.Dafter && root.Dafter.fin), A = root.DafterAmount;
-  if (typeof module !== "undefined" && module.exports) { P = P || root.DafterParse; F = F || require("./finance.js"); A = A || require("./amount.js"); }
+  var P = (root.DafterParse), F = (root.Dafter && root.Dafter.fin), A = root.DafterAmount, X = root.DafterUsd;
+  if (typeof module !== "undefined" && module.exports) { P = P || root.DafterParse; F = F || require("./finance.js"); A = A || require("./amount.js"); X = X || require("./usd.js"); }
   var S = {};
   function n(s) { return P.normalize(String(s || "")); }
   function words(s) { return n(s).split(/[\s,]+/).filter(Boolean); }
@@ -21,7 +21,7 @@
 
   /* compound amounts ("2 مليون و200 الف" = 2,200,000, "مليون ومية" = 1,100,000) come from the shared reader (amount.js) */
   /* words used to remember a category choice ("حلاقة" -> the category the user picked); skips numbers, units, verbs and date words */
-  var MEM_SKIP = ["صرفت", "دفعت", "اشتريت", "استلمت", "دينار", "الف", "الاف", "لاف", "تلاف", "مليون", "اليوم", "امس", "باجر", "على", "الى", "مال", "حق"].map(function (w) { return strip(n(w)); });
+  var MEM_SKIP = ["صرفت", "دفعت", "اشتريت", "استلمت", "دينار", "الف", "الاف", "لاف", "تلاف", "مليون", "اليوم", "امس", "باجر", "على", "الى", "مال", "حق", "دولار", "دولارات", "بالدولار"].map(function (w) { return strip(n(w)); });
   S.memKeys = function (text) { return words(text).map(strip).filter(function (w) { return w.length >= 3 && !/\d/.test(w) && MEM_SKIP.indexOf(w) < 0 && DROP.indexOf(w) < 0; }).slice(0, 3); };
   S.adjustAmount = function (norm, amount) { return A.compound(norm, amount); };
   /* a typed amount that would change value if guessed: "12.50" (IQD has no fractions) or "25.000" (thousands or fraction?) */
@@ -36,7 +36,9 @@
   function catByName(cats, name) { if (!name) return null; for (var i = 0; i < cats.length; i++) if (cats[i].name === name) return cats[i]; return null; }
   function done(o) { o.ok = o.needs.length === 0; return o; }
 
-  S.classify = function (text, ctx) {
+  /* dollars are taken out first (app/usd.js), so the reader below only ever sees dinars */
+  S.classify = function (text, ctx) { return X ? X.classify(classify, text, ctx) : classify(text, ctx); };
+  function classify(text, ctx) {
     var raw = String(text || "").trim(), today = ctx.today, cats = ctx.categories || [], norm = n(raw), toks = words(raw);
     var out = { kind: "unknown", raw: raw, fields: {}, needs: [], warn: [], summary: "" };
     if (!raw) return done(Object.assign(out, { needs: ["text"] }));
@@ -112,7 +114,7 @@
     out.kind = "task"; out.fields = { title: title, date: base.date || today, time: tm };
     out.summary = "مهمة · " + title + " · " + dayLabel(out.fields.date, today) + (tm ? " · " + tm : "");
     return done(out);
-  };
+  }
 
   if (typeof module !== "undefined" && module.exports) module.exports = S; else { root.Dafter = root.Dafter || {}; root.Dafter.smart = S; }
 })(typeof window !== "undefined" ? window : global);

@@ -35,14 +35,15 @@
   };
 
   D.smartCtx = function () {
-    return Promise.all([D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments")]).then(function (r) { return { today: D.now().ymd, categories: r[0], commitments: r[1], commitmentPayments: r[2], catMemory: D.catMemory() }; });
+    return Promise.all([D.db.categories(), D.db.all("commitments"), D.db.all("commitment_payments"), D.usd.rate()]).then(function (r) { return { usdRate: r[3] && !r[3].old ? r[3].rate : null, today: D.now().ymd, categories: r[0], commitments: r[1], commitmentPayments: r[2], catMemory: D.catMemory() }; });
   };
 
   /* write a confirmed draft. Resolves { table, row, label } so callers can undo. */
   D.smartSave = function (dr) {
-    var f = dr.fields, ins;
-    if (dr.kind === "expense") ins = ["expenses", { amount: f.amount, category_id: f.categoryId || null, description: f.description || null, spent_on: f.date }];
-    else if (dr.kind === "income") ins = ["income_transactions", { amount: f.amount, status: "received", received_date: f.date, note: f.description || null }];
+    var f = dr.fields, ins, usd = f.usd_amount ? { usd_amount: f.usd_amount, usd_rate: f.usd_rate } : {};
+    if (usd.usd_amount && !dr.usdOk) usd = {};      // before 0020: the right dinars, without the two columns
+    if (dr.kind === "expense") ins = ["expenses", Object.assign({ amount: f.amount, category_id: f.categoryId || null, description: f.description || null, spent_on: f.date }, usd)];
+    else if (dr.kind === "income") ins = ["income_transactions", Object.assign({ amount: f.amount, status: "received", received_date: f.date, note: f.description || null }, usd)];
     else if (dr.kind === "commitment_payment") ins = ["commitment_payments", { commitment_id: f.commitmentId, due_date: f.dueDate, status: "paid", actual_amount: f.amount, paid_on: f.paidOn }];
     else if (dr.kind === "planned") ins = ["planned_expenses", { name: f.name, kind: f.planKind, target_amount: f.amount, expected_date: f.date || null }];
     else if (dr.kind === "task") ins = ["tasks", { title: f.title, scheduled_date: f.date, scheduled_time: f.time || null }];
@@ -67,6 +68,9 @@
       dr.warn.forEach(function (w) { card.appendChild(el("p", { class: "muted small", text: w })); });
       var f = dr.fields, host = el("div", { class: "stack" }), askedCat = dr.needs.indexOf("category") >= 0, unitQ = dr.needs.indexOf("amount_unit") >= 0;
       if (unitQ) { f.amount = null; host.appendChild(D.unitChoice(f.amountChoices, function (v) { f.amount = v; var b = card.querySelector(".scard-h b"); if (b) b.textContent = dr.summary.replace(/[\d,]+ لو [\d,]+ د\.ع؟/, D.fmt(v) + " د.ع"); })); }
+      if (dr.usd) {
+        var ua = D.amount.field(el("input", { type: "text", class: "num", autocomplete: "off", "aria-label": "المبلغ" })), ub = D.usd.attach(ua, { date: function () { return f.date || f.paidOn; } }); ua.setUsd(dr.usd.usd, dr.usd.rate); host.appendChild(el("div", null, [el("label", { text: "المبلغ" }), ub])); host.__amount = ua;
+      }
       if (dr.needs.indexOf("amount") >= 0) {
         var a = el("input", { type: "text", inputmode: "numeric", class: "num", placeholder: "شكد المبلغ؟", "aria-label": "المبلغ" }); D.amount.field(a);
         a.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); apply(); } });
@@ -79,7 +83,7 @@
         host.appendChild(el("div", null, [el("label", { text: "شنو التصنيف؟" }), chips, el("p", { class: "muted small", text: "تكدر تحفظه بدون تصنيف إذا ما تريد." })]));
       }
       function apply() {
-        if (host.__amount) { var v = host.__amount.num(); if (!(v > 0)) { host.__amount.focus(); return D.msg(host, host.__amount.bad() || "اكتب المبلغ.", true); } f.amount = v; }
+        if (host.__amount) { var v = host.__amount.num(); if (!(v > 0)) { host.__amount.focus(); return D.msg(host, host.__amount.bad() || "اكتب المبلغ.", true); } f.amount = v; if (dr.usd) { var ur = host.__amount.usdRow(); delete f.usd_amount; delete f.usd_rate; dr.usdOk = !!ur.usd_amount; Object.assign(f, ur); } }
         if (unitQ && !(f.amount > 0)) return D.msg(host, "اختار المبلغ: " + D.fmt(f.amountChoices[0]) + " لو " + D.fmt(f.amountChoices[1]) + " دينار؟", true);
         if (dr.needs.indexOf("occurrence") >= 0 || dr.needs.indexOf("text") >= 0) return;
         save.disabled = true;
@@ -92,7 +96,7 @@
       var blocked = dr.needs.indexOf("occurrence") >= 0;
       var save = el("button", { class: "btn primary", type: "button", text: dr.needs.length && !blocked ? "حفظ" : "تأكيد وحفظ", disabled: blocked ? "disabled" : null, onclick: apply });
       card.appendChild(host); card.appendChild(el("div", { class: "row2" }, [save, el("button", { class: "btn quiet", type: "button", text: "إلغاء", onclick: function () { onCancel && onCancel(); } })]));
-      setTimeout(function () { var first = host.__amount || save; first.focus && first.focus({ preventScroll: true }); }, 30);
+      setTimeout(function () { var first = (dr.usd && dr.usd.rate ? null : host.__amount) || save; first.focus && first.focus({ preventScroll: true }); }, 30);
     }
     draw(); return card;
   };

@@ -1,0 +1,22 @@
+/* dollar rules: node tests/usd.test.js */
+global.window = {}; require("../app/parse-entry.global.js"); global.DafterParse = window.DafterParse;
+const X = require("../app/usd.js"), S = require("../app/smart.js"); let n = 0, bad = 0;
+const eq = (a, b, m) => { n++; if (JSON.stringify(a) !== JSON.stringify(b)) { bad++; console.log("FAIL", m, "\n  got ", JSON.stringify(a), "\n  want", JSON.stringify(b)); } };
+// the typed field
+for (const [t, v] of [["20", 20], ["٢٠", 20], ["12.5", 12.5], ["12.50", 12.5], ["1,250.75", 1250.75], ["$20", 20], ["20 دولار", 20], ["٫5", null], ["12.505", null], ["1.500", null], ["1,2", null], ["0", null], ["", null], ["abc", null], ["6000000", null]]) eq(X.parse(t).value, v, "field " + t);
+// dinars
+eq([X.iqd(20, 168450), X.iqd(100, 168450), X.iqd(12.5, 168450), X.iqd(0.01, 168450), X.iqd(1.15, 150000), X.iqd(8.03, 147350)], [33690, 168450, 21056, 17, 1725, 11832], "conversion");
+eq([X.fmt(20), X.fmt(12.5), X.fmt(1250.75), X.fmt(0.05)], ["20$", "12.50$", "1,250.75$", "0.05$"], "shown"); eq([1684, 168450, 50000, 500001, 168450.5, NaN].map(X.goodRate), [false, true, true, false, false, false], "rate limits");
+eq([X.of({ amount: 33690, usd_amount: "20.00", usd_rate: 168450 }), X.of({ amount: 5000, usd_amount: 20, usd_rate: 168450 }), X.of({ amount: 5000 }), X.of({ amount: 5000, usd_amount: null, usd_rate: null })], [{ usd: 20, rate: 168450 }, null, null, null], "a changed dinar amount hides the old dollars");
+// sentences
+for (const [t, v] of [["صرفت 20 دولار مطعم", 20], ["صرفت ٢٠ دولار مطعم", 20], ["اشتريت موبايل ب 300$", 300], ["موبايل $300", 300], ["غداء 12.5 دولار", 12.5], ["ميتين دولار ايجار", 200], ["استلمت مية دولار", 100], ["استلمت الف دولار", 1000], ["2 الف دولار سيارة", 2000], ["صرفت 20 بالدولار", 20], ["خمسين دولار بنزين", 50], ["دولار 20 مطعم", 20], ["20 USD lunch", 20]]) eq((X.find(t) || {}).usd, v, "sentence " + t);
+for (const t of ["صرفت 50 الف دينار بنزين", "بنزين 25 الف", "اسأل عن سعر الدولار", "حلاقة 5", "اشتري خبز"]) eq(X.find(t), null, "not dollars: " + t);
+for (const t of ["صرفت 20 دولار و5 الاف", "صرفت الف ومية دولار", "مليون و20 دولار"]) eq([X.find(t).usd, X.find(t).msg], [null, X.MSG.mixed], "two amounts are not guessed: " + t); eq(X.find("1.500 دولار").usd, null, "1.500 dollars not guessed");
+// whole reading
+const cats = [{ id: "r", name: "المطاعم" }], rent = { id: "c", name: "إيجار البيت", kind: "rent", expected_amount: 500000, amount_type: "fixed", frequency: "monthly", due_day: 1, is_active: true }, ctx = (o) => Object.assign({ today: "2026-12-06", categories: cats, commitments: [rent], commitmentPayments: [], usdRate: 168450 }, o), c = (t, o) => S.classify(t, ctx(o));
+let r = c("صرفت 20 دولار مطعم"); eq([r.kind, r.fields.amount, r.fields.usd_amount, r.fields.usd_rate, r.fields.categoryId, r.ok, r.raw], ["expense", 33690, 20, 168450, "r", true, "صرفت 20 دولار مطعم"], "expense in dollars"); eq(/20\$/.test(r.summary) && !/7,777/.test(r.summary), true, "summary " + r.summary);
+r = c("استلمت 500 دولار امس"); eq([r.kind, r.fields.amount, r.fields.usd_amount, r.fields.date], ["income", 842250, 500, "2026-12-05"], "income in dollars"); r = c("صرفت 20 دولار مطعم", { usdRate: null }); eq([r.ok, r.needs, r.fields.amount, r.fields.usd_amount], [false, ["usd"], null, undefined], "no rate: asks");
+r = c("دفعت 100 دولار ايجار"); eq([r.kind, r.fields.amount, r.fields.usd_amount], ["commitment_payment", 168450, undefined], "commitment gets the right dinars"); r = c("20 دولار و5 الاف مطعم"); eq([r.ok, r.fields.amount], [false, null], "mixed asks"); r = c("اسأل عن سعر الدولار"); eq(r.kind, "task", "a task stays a task");
+r = c("مطعم 20 الف"); eq([r.fields.amount, r.usd, r.ok], [20000, undefined, true], "dinars exactly as before"); r = c("حلاقة 5"); eq(r.fields.amountChoices, [5000, 5], "small number still asked"); r = c("موبايل 300 دولار باجر"); eq([r.kind, r.fields.amount, /7777|دينار/.test(r.fields.name)], ["planned", 505350, false], "planned in dollars");
+const p = X.parseEntry("صرفت 20 دولار مطعم", "2026-12-06"); eq([p.isUsd, p.usd, p.amount, p.alternatives, p.category, /دولار|دينار|7777/.test(p.description || "")], [true, 20, undefined, undefined, "المطاعم", false], "quick sheet reader"); eq(X.parseEntry("صرفت 5 الاف", "2026-12-06"), window.DafterParse.parseEntry("صرفت 5 الاف", "2026-12-06"), "without dollars it is the old reader");
+console.log(`usd: ${n - bad}/${n} passed`); process.exit(bad ? 1 : 0);
