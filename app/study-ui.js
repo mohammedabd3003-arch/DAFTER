@@ -28,6 +28,11 @@
   function lessonText(nx, uni) {
     var first = nx.list[0]; return dayName(nx.days, nx.dow) + (nx.rest ? " باقي " : " عندك ") + count(nx.list.length, uni) + (first.start_time ? "، أول" + (uni ? "ها " : "ه ") : ": ") + first.title + (first.start_time ? " الساعة " + D.career.clock(first.start_time) : "");
   }
+  /* next lesson and nearest exam for the big card */
+  D.studyFacts = function (d) {
+    var m = selfOf(d.fm), s = d.study || { schedule: [], events: [] }; if (!m) return { uni: stageOf(null) !== "school", next: null, exam: null };
+    return { uni: stageOf(m) !== "school", next: K.nextLessons(s.schedule, m.id, d.today, hm()), exam: K.upcoming({ members: [m], events: s.events, subjects: d.fs }, d.today, 60).filter(function (x) { return x.type === "exam"; })[0] || null };
+  };
   D.studyHomeCard = function (d) {
     if (!d.study) return null; var m = selfOf(d.fm), uni = stageOf(m) !== "school", out = [];
     if (m) {

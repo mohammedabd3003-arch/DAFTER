@@ -19,7 +19,9 @@
     { id: "goals", label: "الأهداف", icon: "target", href: "/goals" },
     { id: "more", label: "المزيد", icon: "grid", href: "/more" }
   ];
-  var UNDER_MORE = ["daily", "money", "account"];
+  var UNDER_MORE = ["daily", "money", "account", "study", "work"];
+  /* the wide-screen menu has room for the user's own section, right after the home page */
+  function menu() { return NAV.slice(0, 1).concat(D.isStudent() ? [{ id: "study", label: "دراستي", icon: "cap", href: "/study" }] : [], D.isEarner() ? [{ id: "work", label: "شغلي", icon: "store", href: "/work" }] : [], NAV.slice(1)); }
   var S = D.shell = { active: false, navBtns: [], side: [] };
 
   function theme(t) {
@@ -47,7 +49,7 @@
     var app = D.$("app"); app.textContent = ""; S.active = true;
     var side = el("nav", { class: "side", "aria-label": "التنقل الرئيسي" }, [
       el("a", { class: "side-brand", href: "#/" }, [el("img", { src: "public/brand/nr-mark-gold.svg", width: "34", height: "32", alt: "" }), el("span", { text: "نرتّبها" })])
-    ].concat(NAV.map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
+    ].concat(menu().map(function (n) { var a = el("a", { class: "nav-i", href: "#" + n.href }, [D.icon(n.icon, 22), el("span", { text: n.label })]); a.dataset.nav = n.id; return a; })));
     side.appendChild(el("button", { class: "btn primary side-add", type: "button", onclick: S.quick }, [D.icon("plus", 18), document.createTextNode(" إضافة سريعة")]));
     side.appendChild(el("button", { class: "btn secondary side-tasks", type: "button", id: "tasksSide", onclick: function (e) { D.taskPanel(e.currentTarget); } }, [D.icon("checklist", 18), document.createTextNode(" مهامك اليوم "), el("span", { class: "tfab-n num", hidden: "hidden" })]));
     side.appendChild(el("button", { class: "btn quiet sm", type: "button", id: "themeBtn", onclick: function () { theme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark"); } }));
@@ -75,7 +77,7 @@
     var items = [["nasi", "ناسي وأهلي", "الأهل والأقارب والأصدقاء، والديون", "#/nasi", "rose"], ["daily", "يومي", "مهامك وجدول اليوم", "#/daily", "sky"], ["money", "ماليتي", "الدخل والمصروف والالتزامات", "#/money", "sage"], ["moon", "ترتيب باچر", "شنو عندك باچر وشنو بقى من اليوم", "#/tomorrow", "butter"], ["sliders", "تخصيص الرئيسية", "رتّب بطاقات الصفحة الأولى", "#/customize", "butter"],
       ["bell", "التنبيهات", "تنبيهات الموبايل", "#/notifications", "orange"], ["lock", "الخصوصية وبياناتك", "تصدير البيانات وحذف الحساب", "#/privacy", "lavender"], ["user", "حسابي", "الاسم والإعدادات", "#/account", "rose"]];
     var ro = ((D.state.setup || {}).answers || {}).roles; if (D.career.hasDuty(ro)) items.splice(3, 0, ["calendar", "دوامي", "الدوام والخفارات والإجازات", "#/duty", "teal"]); if (D.career.hasCareer(ro)) items.splice(3, 0, ["briefcase", "مسيرتي الوظيفية", "الدرجة والعلاوة والترفيع والسجل", "#/career", "sage"]);
-    if (D.isEarner()) items.splice(3, 0, ["store", "شغلي", "دخلك اليومي وهدفك ومصاريف الشغل", "#/work", "orange"]); if (D.isStudent()) items.splice(3, 0, ["cap", "دراستي", "الجدول والواجبات والامتحانات والدرجات", "#/study", "sky"]);
+    if (D.isEarner()) items.unshift(["store", "شغلي", "دخلك اليومي وهدفك ومصاريف الشغل", "#/work", "orange"]); if (D.isStudent()) items.unshift(["cap", "دراستي", "الجدول والواجبات والامتحانات والدرجات", "#/study", "sky"]);
     if (!document.getElementById("fontsX")) { var l = document.createElement("link"); l.id = "fontsX"; l.rel = "stylesheet"; l.href = FONT_URL; document.head.appendChild(l); }
     var fc = el("div", { class: "chips font-chips", id: "fontChips" }); function paint() { fc.textContent = ""; Object.keys(FONTS).forEach(function (k) { fc.appendChild(el("button", { type: "button", class: "chip" + (D.fontKey() === k ? " on" : ""), "data-font": k, style: "font-family:'" + FONTS[k][0] + "',sans-serif", text: FONTS[k][1] === "IBM Plex" ? "IBM Plex (الحالي)" : FONTS[k][1], onclick: function () { D.setFont(k); paint(); } })); }); } paint();
     return el("div", { class: "page-in" }, [el("h1", { text: "المزيد" }), el("ul", { class: "more-list" }, items.map(function (x) {

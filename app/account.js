@@ -71,10 +71,11 @@
       var d = document.documentElement.getAttribute("data-theme") !== "dark"; D.setTheme(d ? "dark" : "light"); sw.classList.toggle("on", d); themeRow.setAttribute("aria-checked", String(d));
     } }, "moon", "slate", "الوضع الداكن", sw);
     var g1 = [lrow("button", { type: "button", id: "accSetup", onclick: edit }, "user", "sky", "هويتي وطبيعة حياتي"),
+      D.identity.groups(a).length > 1 ? lrow("button", { type: "button", id: "accMain", onclick: D.identity.mainSheet }, "home", "butter", "الأهم بالرئيسية", el("span", { class: "lr-end" }, [el("span", { class: "muted small", text: D.identity.groupName(D.identity.main(a)) }), D.icon("next", 16)])) : null,
       lrow("button", { type: "button", id: "accMore", onclick: function () { D.entry.details(st.setup); } }, "pencil", "sage", "تفاصيل إضافية (اختيارية)"),
       lrow("a", { href: "#/customize" }, "sliders", "butter", "تخصيص الصفحة الرئيسية"), themeRow,
       lrow("a", { href: "#/notifications", id: "accNotif" }, "bell", "orange", "التنبيهات"),
-      lrow("a", { href: "#/family", id: "accFam" }, "users", "lavender", "عائلتي")];
+      lrow("a", { href: "#/family", id: "accFam" }, "users", "lavender", "عائلتي")].filter(Boolean);
     var g2 = [lrow("a", { href: "#/privacy", id: "accPriv" }, "shield", "sage", "الخصوصية وبياناتك")], dangerSec = null, out = null;
     if (D.LIVE) {
       g2.unshift(lrow("button", { type: "button", id: "chgPw" }, "key", "sky", "كلمة المرور", el("span", { class: "lr-end" }, [el("span", { class: "muted small", text: "تغيير أو إضافة" }), D.icon("next", 16)])));

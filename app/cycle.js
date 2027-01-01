@@ -8,7 +8,6 @@
   function setup() { return (D.state && D.state.setup) || {}; }
   function answers() { return setup().answers || {}; }
   function salaried(src) { var k = answers().incomeKinds; return has(k, "gov_salary") || has(k, "private_salary") || (src || []).some(function (s) { return s.kind === "gov_salary" || s.kind === "private_salary"; }); }
-  function earner() { return ["daily_income", "business_owner", "freelancer"].some(function (r) { return has(answers().roles, r); }); }
   C.mode = function () { var m = (setup().cycle || {}).mode; return m === "pay" || m === "flow" ? m : "month"; };
   C.payDay = function (src) {
     var p = +answers().payDay; if (p >= 1 && p <= 31) return p;
@@ -53,7 +52,7 @@
     if (!p.pay) {
       var to = D.addDays(today, 30), due = F.commitmentsRange(d.commitments, d.commitmentPayments, p.from, to).filter(function (i) { return i.status === "due"; }), sum = F.sum(due, function (i) { return i.expected; });
       kids.push(el("div", { class: "cyc-g" }, [fig("المستلم", D.mnum(m.received, "big2"), "فعلاً، هالشهر"), fig("المصروف", D.mnum(m.totalOut, "big2"), "هالشهر"), fig("التزامات جاية", D.mnum(sum, "big2"), due.length ? "لحد " + D.shortDate(to) : "ماكو شي لحد " + D.shortDate(to)), fig("يبقى بعدها", D.mnum((F.c(m.actualRemaining) - F.c(sum)) / 100, "big2"), "من اللي استلمته")]));
-      kids.push(el("p", { class: "muted small", text: "ينحسب بس اللي استلمته فعلاً. ما نفترض يوم راتب ولا دخل جاي." }));
+      kids.push(el("p", { class: "muted small", text: "ينحسب بس اللي استلمته فعلاً. ما نفترض موعد ولا دخل جاي." }));
       return el("section", { class: "blk cyc", id: "cycCard" }, kids);
     }
     var c = p.c, s = C.safe(p, d.expenses.filter(function (x) { return !x.is_business; }), today);
@@ -72,8 +71,9 @@
   /* choosing the way */
   C.sheet = function () {
     var cur = C.mode(), opts = [["month", "الشهر التقويمي", "من يوم 1 لآخر الشهر. هاي الطريقة الأساسية."], ["pay", "من راتب إلى راتب", "من يوم ما تستلم راتبك لحد الراتب الجاي."], ["flow", "دخلي بلا يوم ثابت", "للكاسب والعمل الحر: اللي استلمته فعلاً، والالتزامات الجاية."]];
-    if (cur === "month" && earner() && !salaried()) opts = [opts[0], opts[2], opts[1]];
     D.db.all("income_sources").catch(function () { return []; }).then(function (src) {
+      /* «من راتب إلى راتب» needs a salary: it is offered as soon as there is one */
+      if (cur !== "pay" && !D.identity.salaried(answers(), src)) opts = [opts[0], opts[2]];
       var day = el("input", { id: "cycDay", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: "2", class: "num", value: C.payDay(src) ? String(C.payDay(src)) : "", placeholder: "مثلاً 25" });
       var dayBox = el("div", null, [el("label", { for: "cycDay", text: "راتبك ينزل يوم كم من الشهر؟" }), day, el("p", { class: "muted small", text: "إذا الشهر أقصر، ينحسب آخر يوم بيه. وإذا نزل قبل أو بعد موعده، الحساب يبدي من يوم استلامه الفعلي." })]);
       var list = el("div", { class: "cyc-o", role: "radiogroup", "aria-label": "طريقة الحساب" }), box = el("div", { class: "stack" });

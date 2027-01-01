@@ -47,6 +47,28 @@
     return { order: order, hidden: hidden, custom: false };
   };
 
+  /* ---------- what the big card on the home page is about ----------
+     Roles that need the same card are one group. With more than one group the user chooses (answers.main); until then the first one below is used. */
+  I.GROUPS = [["salary", ["gov_employee", "private_employee", "medical"], "الوظيفة والراتب"], ["pension", ["retired"], "راتب التقاعد"], ["earn", ["daily_income", "business_owner", "freelancer"], "شغلي ودخلي"],
+    ["study", ["school_student", "student"], "الدراسة"], ["home", ["homemaker"], "البيت"], ["job", ["job_seeker"], "التقديم على شغل"]];
+  I.groups = function (a) { var r = (a || {}).roles || []; return I.GROUPS.filter(function (g) { return g[1].some(function (x) { return has(r, x); }); }).map(function (g) { return g[0]; }); };
+  I.groupName = function (k) { var g = I.GROUPS.filter(function (x) { return x[0] === k; })[0]; return g ? g[2] : ""; };
+  I.main = function (a) { var g = I.groups(a); return has(g, (a || {}).main) ? a.main : g[0] || "none"; };
+  I.mustAsk = function (a) { var g = I.groups(a); return g.length > 1 && !has(g, (a || {}).main); };
+  /* «راتب» is said only to people who have one: by role, by their answers, or by a salary source they added */
+  I.salaried = function (a, src) {
+    a = a || {}; var g = I.groups(a); return has(g, "salary") || has(g, "pension") || has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary") || (src || []).some(function (s) { return s.kind === "gov_salary" || s.kind === "private_salary"; });
+  };
+  var WORDS = {
+    salary: { start: "ابدأ بإضافة دخلك", both: "راتبك ومصاريفك بمكان واحد", add: "سجّل استلام راتبك", short: "سجّل راتبك", none: "ما سجّلت راتبك لهذا الشهر، فما أكدر أحسب.", example: "مثال: راتب كانون الأول", source: "مثال: راتب الدائرة", kind: "gov_salary", money: "راتبي والمتبقي" },
+    study: { start: "ابدأ بمصروفك", both: "مصروفك وصرفياتك بمكان واحد", add: "سجّل مصروفك الواصل", short: "سجّل مصروفك الواصل", none: "ما سجّلت مصروفك الواصل لهذا الشهر، فما أكدر أحسب.", example: "مثال: مصروف من الأهل", source: "مثال: مصروف من الأهل", kind: "family_support", money: "مصروفي" },
+    earn: { start: "ابدأ بأول دخل", both: "دخلك ومصاريفك بمكان واحد", add: "سجّل دخل اليوم", short: "سجّل دخل اليوم", none: "ما سجّلت دخلك لهذا الشهر، فما أكدر أحسب.", example: "مثال: شغل اليوم", source: "مثال: دخل المحل", kind: "daily", money: "فلوسي هالشهر" },
+    plain: { start: "ابدأ بإضافة دخلك", both: "دخلك ومصاريفك بمكان واحد", add: "سجّل دخلك", short: "سجّل دخلك", none: "ما سجّلت دخلك لهذا الشهر، فما أكدر أحسب.", example: "مثال: دعم من الأهل", source: "مثال: دخل شهري", kind: "other", money: "مصروفي" }
+  };
+  I.words = function (a, src) { var m = I.main(a); return WORDS[I.salaried(a, src) ? "salary" : m === "study" || m === "earn" ? m : "plain"]; };
+  /* nothing was added yet: one first step is shown instead of a page of empty cards */
+  I.isNew = function (d) { return ["tasks", "inc", "src", "expAll", "cm", "pl", "dp", "sg", "ht", "fm", "contacts"].every(function (k) { return !(d[k] || []).length; }) && !(d.career && (d.career.patterns.length || d.career.overrides.length || d.career.jobs.length || (d.career.tracks || []).length)); };
+
   /* ---------- «على مقاسك»: one line per way of life, from data that already exists ----------
      d: { tasks, inc, src, today }. Expected income is never counted, only what was received.
      Someone with a salary AND their own work: the salary is what came from a salary source, the rest is work income. */
@@ -76,6 +98,19 @@
   if (typeof module !== "undefined" && module.exports) { module.exports = I; return; }
 
   var D = W.Dafter, el = D.el; D.identity = I;
+  function saved() { return ((D.state || {}).setup || {}).answers || {}; }
+  D.words = function (src) { return I.words(saved(), src); };
+  /* the choice «شنو الأهم بالرئيسية؟», used on the home page and in the account */
+  function setMain(k) { var old = D.state.setup, next = Object.assign({}, old, { answers: Object.assign({}, old.answers, { main: k }) }); return D.db.saveSetup(next, false).then(function () { D.state.setup = next; }); }
+  function mainPick(done) {
+    var a = saved(), cur = has(I.groups(a), a.main) ? a.main : "", host = el("div", { class: "chips", role: "radiogroup", "aria-label": "شنو الأهم بالرئيسية؟" });
+    I.groups(a).forEach(function (k) { host.appendChild(el("button", { class: "chip" + (cur === k ? " on" : ""), type: "button", role: "radio", "aria-checked": String(cur === k), "data-main": k, text: I.groupName(k), onclick: function () {
+      var bs = host.querySelectorAll("button"); bs.forEach(function (b) { b.disabled = true; });
+      setMain(k).then(function () { D.toast("تمام، صارت بالأعلى ✓"); done(); }).catch(function (x) { bs.forEach(function (b) { b.disabled = false; }); D.toast(D.friendly(x, "ما انحفظ"), true); });
+    } })); }); return host;
+  }
+  I.mainCard = function (a) { return I.mustAsk(a) ? el("section", { class: "card main-q", id: "mainAsk" }, [el("b", { text: "شنو الأهم بالرئيسية؟" }), el("p", { class: "muted small", text: "يطلع أول شي، والباقي يبقى تحته. تكدر تغيّره من حسابي." }), mainPick(D.render)]) : null; };
+  I.mainSheet = function () { var dlg = D.ui.sheet("شنو الأهم بالرئيسية؟", [el("p", { class: "muted small", text: "اللي تختاره يصير بالبطاقة الكبيرة، والباقي يطلع تحته." }), mainPick(function () { dlg.close(); D.render(); })]); };
   /* ---------- drawings: two tones + the theme's own colours, so they follow light and dark ---------- */
   var ART = {
     school_student: '<path class="s" d="M12 28a20 20 0 0 1 40 0v24a5 5 0 0 1-5 5H17a5 5 0 0 1-5-5z"/><path class="l" d="M25 11V9a7 7 0 0 1 14 0v2"/><path class="a" d="M16 30a16 16 0 0 1 32 0v4H16z"/><rect class="g" x="18" y="39" width="28" height="14" rx="3"/><path class="l" d="M18 44h28M32 44v4"/><circle class="p" cx="32" cy="25" r="3"/>',
@@ -104,7 +139,7 @@
     function toggle(list, v) { var i = list.indexOf(v); if (i >= 0) list.splice(i, 1); else list.push(v); return i < 0; }
     function save(done) {
       var next = Object.assign({}, setup, { answers: a }); if (done) { next.identity_at = new Date().toISOString(); delete next.invite_off; delete next.skipped; } else next.skipped = true;
-      if (!has(a.roles, "other")) delete a.roleOther;
+      if (!has(a.roles, "other")) delete a.roleOther; if (!has(I.groups(a), a.main)) delete a.main;
       return D.db.saveSetup(next, done && !st.done, (a.name || "").trim() || st.name || "", I.occupation(a.roles));
     }
     function leave() {                                  // skip: keep what was already chosen, never ask by force again
@@ -134,19 +169,23 @@
           el("p", { class: "muted small", text: "3 أسئلة قصيرة، وكلها اختيارية. إجاباتك إلك وحدك، وتكدر تغيّرها بأي وقت من حسابك." }));
       } else if (step === 1) {
         h = el("h1", { tabindex: "-1", text: "شنو طبيعة حياتك؟" });
+        var mainBox = el("div", { class: "main-q", id: "idMain" }), paintMain = function () {
+          var g = I.groups(a); mainBox.hidden = g.length < 2; if (!has(g, a.main)) delete a.main;
+          mainBox.replaceChildren(el("b", { text: "شنو الأهم بالرئيسية؟" }), el("div", { class: "chips", role: "radiogroup", "aria-label": "شنو الأهم بالرئيسية؟" }, g.map(function (k) { return el("button", { class: "chip" + (a.main === k ? " on" : ""), type: "button", role: "radio", "aria-checked": String(a.main === k), "data-main": k, text: I.groupName(k), onclick: function () { a.main = k; paintMain(); mainBox.querySelector(".on").focus(); } }); })));
+        }; paintMain();
         var other = el("div", { class: "idn-other", hidden: !has(a.roles, "other") }), oi = el("input", { id: "f_other", type: "text", maxlength: "60", placeholder: "مثال: مصوّر", value: a.roleOther || "" });
         oi.addEventListener("input", function () { a.roleOther = oi.value; }); other.append(el("label", { for: "f_other", text: "شنو تشتغل أو تسوي؟ (اختياري)" }), oi);
         body.append(h, el("p", { class: "muted idn-s", text: "اختار كل اللي ينطبق عليك، مو لازم وحدة بس." }),
           el("div", { class: "rgrid", role: "group", "aria-label": "طبيعة حياتك" }, I.ROLES.filter(function (r) { return r[0] !== "medical" || has(a.roles, "medical"); }).map(function (r) {
-            var b = el("button", { class: "rcard", type: "button", "data-r": r[0], "aria-pressed": String(has(a.roles, r[0])), onclick: function () { var on = toggle(a.roles, r[0]); b.setAttribute("aria-pressed", String(on)); if (r[0] === "other") { other.hidden = !on; if (on) oi.focus(); } label(); } },
+            var b = el("button", { class: "rcard", type: "button", "data-r": r[0], "aria-pressed": String(has(a.roles, r[0])), onclick: function () { var on = toggle(a.roles, r[0]); b.setAttribute("aria-pressed", String(on)); if (r[0] === "other") { other.hidden = !on; if (on) oi.focus(); } paintMain(); label(); } },
               [I.art(r[0]), el("span", { class: "rc-t", text: r[1] }), el("span", { class: "rc-ok", "aria-hidden": "true" }, [D.icon("check", 14)])]); return b;
-          })), other);
+          })), other, mainBox);
       } else {
         h = el("h1", { tabindex: "-1", text: "شنو أول شي نرتّبه وياك؟" });
         body.append(h, el("p", { class: "muted idn-s", text: "اللي تختاره أول يطلعلك أول بالرئيسية. والباقي موجود، ما يختفي شي." }),
           el("div", { class: "flist", role: "group", "aria-label": "الأهم عندك" }, I.FOCUS.map(function (f) {
             var n = el("b", { class: "fc-n num", "aria-hidden": "true" }), b = el("button", { class: "fcard", type: "button", "data-f": f[0], onclick: function () { toggle(a.focus, f[0]); body.querySelectorAll(".fcard").forEach(function (x) { x._p(); }); label(); } },
-              [el("span", { class: "fc-i", "aria-hidden": "true" }, [D.icon(f[2], 22)]), el("span", { class: "grow" }, [el("span", { class: "fc-t", text: f[1] }), el("span", { class: "fc-s", text: f[3] })]), n]);
+              [el("span", { class: "fc-i", "aria-hidden": "true" }, [D.icon(f[2], 22)]), el("span", { class: "grow" }, [el("span", { class: "fc-t", text: f[0] === "money" && !I.salaried(a) ? "المصاريف والدخل" : f[1] }), el("span", { class: "fc-s", text: f[3] })]), n]);
             b._p = function () { var i = a.focus.indexOf(f[0]); b.setAttribute("aria-pressed", String(i >= 0)); n.textContent = i >= 0 ? String(i + 1) : ""; }; b._p(); return b;
           })));
       }
@@ -166,8 +205,9 @@
       } }, [D.icon("close", 18)])]);
     return box;
   };
-  I.card = function (d, a) {
-    var rows = I.rows(a, d); if (!rows.length) return null;
+  /* skip: lines the big card, or the card under it, already says */
+  I.card = function (d, a, skip) {
+    var rows = I.rows(a, d).filter(function (r) { return !has(skip, r.k); }); if (!rows.length) return null;
     return el("section", { class: "blk mine", "aria-label": "على مقاسك" }, [el("div", { class: "blk-h" }, [el("div", { class: "blk-t" }, [el("h2", { class: "h2", text: "على مقاسك" })])]),
       el("ul", { class: "mine-l" }, rows.map(function (r) {
         var sub = r.k === "earn" ? D.mtext(function (f) { return (r.today ? "وصلك اليوم " + f(r.today) + " د.ع" : "بعدك ما مسجّل دخل اليوم") + (r.month ? " · هالشهر " + f(r.month) : ""); }, "span", { class: "mi-s" })

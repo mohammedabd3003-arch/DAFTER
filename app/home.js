@@ -3,7 +3,7 @@
   var D = W.Dafter, el = D.el;
   var DEFAULT_HIDDEN = ["glance", "myday", "recent", "upcoming", "insight", "finance", "overview", "family"];
   var TILE4 = [["goals", "أهدافي"], ["safe", "تكدر تصرف اليوم"], ["upcoming", "القادم هذا الأسبوع"]];
-  var SECTIONS = [["tiles", "مربعات الأعلى (مالية، مهام، عائلة، واختيارك)"], ["now", "شنو عندك اليوم؟ (وترتيب باچر بالمسا)"], ["mine", "على مقاسك (حسب طبيعة حياتك)"], ["duty", "دوامي ووظيفتي (الدوام والعلاوات)"], ["study", "دراستي (للطلاب)"], ["work", "شغلي (للكاسب والعمل الحر)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
+  var SECTIONS = [["tiles", "البطاقة الكبيرة والمربعات (حسب طبيعة حياتك)"], ["now", "شنو عندك اليوم؟ (وترتيب باچر بالمسا)"], ["mine", "على مقاسك (حسب طبيعة حياتك)"], ["duty", "دوامي ووظيفتي (الدوام والعلاوات)"], ["study", "دراستي (للطلاب)"], ["work", "شغلي (للكاسب والعمل الحر)"], ["plan", "جدولة المهام (عاجلة، العمل، البيت)"], ["nasi", "ناسي وأهلي (منو ينطر اتصالك)"], ["finance", "ملخص مالي"], ["safe", "تكدر تصرف اليوم"], ["overview", "اليوم"], ["weekly", "ملخص الأسبوع"], ["goals", "أهدافي"], ["family", "عائلتي"], ["glance", "حياتي بنظرة"], ["myday", "يومي"], ["recent", "آخر النشاط"], ["upcoming", "القادم"], ["insight", "ملاحظة من نرتّبها"]];
   D.SECTIONS = SECTIONS;
   /* one place decides order and visibility, for the page itself and for the customise page */
   D.homeLayout = function (setup) { return D.identity.layout(setup, SECTIONS.map(function (s) { return s[0]; }), DEFAULT_HIDDEN); };
@@ -69,11 +69,16 @@
       wrap.appendChild(smartBar());
       var inv = D.identity.invite(st); if (inv) wrap.appendChild(inv);
       var L = D.homeLayout(st.setup), order = L.order, hidden = L.hidden;
+      d.kind = D.identity.main(a); d.custom = L.custom; d.fresh = !L.custom && !st.setup.home_all && D.identity.isNew(d);
+      if (d.fresh) order = ["tiles"]; else if (!L.custom) order = order.filter(function (x) { return x !== "study" && x !== "work"; });      // the big card, or the card under it, shows them
       var n = 0, bento = el("div", { class: "bento" }); wrap.appendChild(bento);
       order.forEach(function (id) {
         if (hidden.indexOf(id) >= 0 || !B[id]) return;
         var node = B[id](d, a, st); if (node) { bento.appendChild(node); n++; }
       });
+      if (d.fresh) wrap.appendChild(el("div", { class: "card stack fresh", id: "homeFresh" }, [el("p", { class: "muted", text: "باقي البطاقات تطلع هنا أول ما تضيف شي." }), el("button", { class: "btn secondary sm", type: "button", id: "homeAll", text: "شوف كل الأقسام", onclick: function (e) {
+        var b = e.currentTarget, next = Object.assign({}, D.state.setup, { home_all: true }); b.disabled = true; D.db.saveSetup(next, false).then(function () { D.state.setup = next; D.render(); }).catch(function (x) { b.disabled = false; D.toast(D.friendly(x, "ما انحفظ"), true); });
+      } })]));
       wrap.appendChild(el("p", { class: "center" }, [el("a", { class: "btn quiet sm", href: "#/customize" }, [D.icon("sliders", 18), document.createTextNode(" خصّص الصفحة الرئيسية")])]));
       return wrap;
     });
@@ -87,22 +92,12 @@
   function bar(p, lbl) { return el("div", { class: "mt-bar", role: "progressbar", "aria-valuenow": String(p), "aria-valuemin": "0", "aria-valuemax": "100", "aria-label": lbl }, [el("i", { style: "width:" + Math.max(0, Math.min(100, p)) + "%" })]); }
   /* amounts: shown or hidden in one place (app/mask.js) */
   var mnum = D.mnum, money = D.mnum, eyeBtn = D.eyeBtn;
-  function tileFinance(d, a) {
-    var hasInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
-    var month = new Intl.DateTimeFormat("ar-IQ-u-nu-latn", { timeZone: D.tz(), month: "long" }).format(new Date());
-    if (!hasInfo) return mt("fin", "#/money", "المالية", "money", [el("div", { class: "mt-v small-v", text: "ابدأ بإضافة دخلك" }), el("div", { class: "mt-s", text: "راتبك ومصاريفك بمكان واحد" })]);
-    var m = d.per.m;
-    var pct = Math.round(m.spentRatio * 100), body = [el("div", { class: "mt-v" }, [money(m.actualRemaining), el("small", { text: " د.ع" })])];
-    if (m.received > 0 || m.totalOut > 0) { body.push(bar(pct, "نسبة الصرف")); body.push(el("div", { class: "mt-s", text: "صرفت " + pct + "% من المستلَم" })); }
-    else body.push(el("div", { class: "mt-s", text: "سجّل استلام راتبك" }));
-    return el("div", { class: "mtw" }, [mt("fin", "#/money", "المتبقي", "money", body), eyeBtn("tile-eye")]);
-  }
   /* the big card on top: this month's money over a Baghdad (day) / marshes (night) picture */
   function heroImg(d, a) {
-    var hasInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
+    var w = D.words(d.src), hasInfo = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
     var box = el("section", { class: "hhero", "aria-label": "المتبقي هذا الشهر" });
     if (!hasInfo) {
-      box.append(el("div", { class: "hh-top" }, [el("span", { class: "hh-l", text: "ماليتك" })]), el("a", { class: "hh-amt small-v", href: "#/money", text: "ابدأ بإضافة دخلك" }), el("div", { class: "hh-foot" }, [el("span", { text: "راتبك ومصاريفك بمكان واحد" })]));
+      box.append(el("div", { class: "hh-top" }, [el("span", { class: "hh-l", text: "ماليتك" })]), el("a", { class: "hh-amt small-v", href: "#/money", text: w.start }), el("div", { class: "hh-foot" }, [el("span", { text: w.both })]));
       return box;
     }
     var m = d.per.m, cyc = D.cycle.line(d.per); if (cyc) box.setAttribute("aria-label", "المتبقي من راتبك");
@@ -157,7 +152,7 @@
   function tileSafe(d, a) {
     var r = D.cycle.safe(d.per, d.exp, d.today);
     if (r.status === "late") return mt("safe", "#/money/income/receive", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v small-v", text: "سجّل راتبك" }), el("div", { class: "mt-s", text: "موعده وصل" })]);
-    if (r.status === "no_income") return mt("safe", "#/money/income/receive", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v small-v", text: "سجّل راتبك" }), el("div", { class: "mt-s", text: "حتى أحسبها لك" })]);
+    if (r.status === "no_income") return mt("safe", "#/money/income/receive", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v small-v", text: D.words(d.src).short }), el("div", { class: "mt-s", text: "حتى أحسبها لك" })]);
     return mt("safe " + r.status, "#/money", "تكدر تصرف اليوم", "sparkle", [el("div", { class: "mt-v" }, [money(Math.max(0, r.perDay)), el("small", { text: " د.ع" })]), el("div", { class: "mt-s", text: r.status === "ok" ? "ماشي زين" : r.status === "caution" ? "انتبه، صرفك اليوم عالي" : "التزاماتك أكبر من المتبقي" })]);
   }
   function tileGoals(d) {
@@ -175,10 +170,12 @@
   var B = {
     tiles: function (d, a, st) {
       var t4 = ((st.setup.dashboard || {}).tile4) || "goals", fn = { goals: tileGoals, safe: function (x) { return tileSafe(x, a); }, upcoming: tileUpcoming }[t4] || tileGoals;
-      return el("section", { class: "tiles span2 tiles2", "aria-label": "ملخص سريع" }, [heroImg(d, a), todayCard(d), (function (l) { return el("div", { class: "minis" + (l.length === 4 ? " four" : "") }, l); })([fn(d), tileNasi(d), tileFamily(d), D.dutyTile(d.career, mt)].filter(Boolean))]);
+      var hasMoney = d.src.length || d.inc.length || d.exp.length || (Array.isArray(a.incomeKinds) && a.incomeKinds.length && !has(a.incomeKinds, "none"));
+      if (d.fresh) return el("section", { class: "tiles span2 tiles2", "aria-label": "أول خطوة" }, [D.roleHome.first(d.kind)]);
+      return el("section", { class: "tiles span2 tiles2", "aria-label": "ملخص سريع" }, [D.roleHome.hero(d.kind, d, hasMoney) || heroImg(d, a)].concat(D.roleHome.under(d.kind, d, d.custom), [D.identity.mainCard(a), todayCard(d), (function (l) { return el("div", { class: "minis" + (l.length === 4 ? " four" : "") }, l); })([fn(d), tileNasi(d), tileFamily(d), D.dutyTile(d.career, mt)].filter(Boolean))].filter(Boolean)));
     },
     now: function (d) { var c = D.dayCard(d); return c && sec("شنو عندك اليوم؟", null, [c], "now"); },
-    mine: function (d, a) { return D.identity.card(d, a); },
+    mine: function (d, a) { return D.identity.card(d, a, d.custom ? [] : D.roleHome.said(d.kind)); },
     duty: function (d) { var c = D.dutyHome(d.career); return c && sec("دوامي ووظيفتي", ["/duty", "التقويم"], [c], "duty"); },
     study: function (d) { var c = D.studyHomeCard(d); return c && sec("دراستي", ["/study", "افتح"], [c], "study"); },
     work: function (d) { var c = D.workHome(d); return c && sec("شغلي", ["/work", "افتح"], [c], "work"); },
@@ -238,7 +235,7 @@
       var r = D.cycle.safe(d.per, d.exp, d.today), todaySpent = r.todaySpent;
       var card = el("section", { class: "safe " + r.status, "aria-label": "تكدر تصرف اليوم" });
       if (r.status === "late") { card.appendChild(el("span", { class: "label", text: "تكدر تصرف اليوم" })); card.appendChild(el("p", { class: "safe-m", text: D.cycle.lateText(d.per.c) + " من تسجّله أحسبلك حصة اليوم." })); card.appendChild(el("a", { class: "btn primary sm", href: "#/money/income/receive", text: "سجّل استلام راتبك" })); return card; }
-      if (r.status === "no_income") { card.appendChild(el("span", { class: "label", text: "تكدر تصرف اليوم" })); card.appendChild(el("p", { class: "safe-m", text: d.per.pay ? "ما سجّلت راتبك لهالفترة، فما أكدر أحسب." : "ما سجّلت راتبك لهذا الشهر، فما أكدر أحسب." })); card.appendChild(el("a", { class: "btn primary sm", href: "#/money/income/receive", text: "سجّل استلام راتبك" })); return card; }
+      if (r.status === "no_income") { card.appendChild(el("span", { class: "label", text: "تكدر تصرف اليوم" })); card.appendChild(el("p", { class: "safe-m", text: d.per.pay ? "ما سجّلت راتبك لهالفترة، فما أكدر أحسب." : D.words(d.src).none })); card.appendChild(el("a", { class: "btn primary sm", href: "#/money/income/receive", text: D.words(d.src).add })); return card; }
       var big = mnum(Math.max(0, r.perDay), "safe-n");
       var msg = r.status === "negative" ? "التزاماتك ومخططاتك أكبر من المتبقي. قلّل المتغير أو انتظر دخل جاي." : r.status === "caution" ? "انتبه، اليوم صرفت ضعف معدلك." : null;
       card.appendChild(el("div", { class: "safe-h" }, [el("span", { class: "label", text: "تكدر تصرف اليوم" }), el("span", { class: "tag " + (r.status === "ok" ? "ok" : r.status === "caution" ? "wait" : "late"), text: r.status === "ok" ? "ماشي زين" : r.status === "caution" ? "انتبه" : "عجز" })]));
@@ -286,7 +283,7 @@
       var pills = [el("div", { class: "pill in" }, [D.icon("down", 16), el("span", null, [el("small", { text: "مستلَم" }), mnum(c.received)])]), el("div", { class: "pill out" }, [D.icon("up", 16), el("span", null, [el("small", { text: "مصروف" }), mnum(c.spent)])])];
       if (c.pending > 0) pills.push(el("div", { class: "pill due" }, [D.icon("clock", 16), el("span", null, [el("small", { text: "متوقَّع (غير محتسب)" }), mnum(c.pending)])]));
       face.appendChild(el("div", { class: "pills" }, pills));
-      if (c.received === 0 && d.src.length) face.appendChild(el("a", { class: "f-hint", href: "#/money/income/receive", text: "سجّل استلام راتبك حتى يظهر المتبقي بدقة" }));
+      if (c.received === 0 && d.src.length) face.appendChild(el("a", { class: "f-hint", href: "#/money/income/receive", text: D.words(d.src).add + " حتى يظهر المتبقي بدقة" }));
       var pd = a.payDay; if (d.per.pay) { if (d.per.c.state === "ok") face.appendChild(el("div", { class: "f-foot", text: "باقي " + D.cycle.days(d.per.c.days) + " على الراتب" })); else face.appendChild(el("div", { class: "f-foot", text: d.per.c.state === "late" ? D.cycle.lateText(d.per.c) : "ما مسجّل راتب لهالفترة" })); }
       else if (pd >= 1 && pd <= 31 && (has(a.incomeKinds, "gov_salary") || has(a.incomeKinds, "private_salary"))) {
         var day = +d.today.slice(8), left = pd >= day ? pd - day : null;

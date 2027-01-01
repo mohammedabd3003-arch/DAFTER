@@ -90,7 +90,7 @@
     }
     function income(host, sources) {
       sources = sources || [];
-      var amt = amountBox(opts.amount), note = el("input", { type: "text", placeholder: "مثال: راتب كانون الأول" });
+      var amt = amountBox(opts.amount), note = el("input", { type: "text", placeholder: D.words(sources).example });
       var src = el("select", { "aria-label": "المصدر" }, [el("option", { value: "", text: "— بدون مصدر —" })].concat(sources.map(function (x) { return el("option", { value: x.id, text: x.name }); })));
       src.addEventListener("change", function () { var x = sources.filter(function (y) { return y.id === src.value; })[0]; if (x && x.expected_amount && !amt.get() && !amt.input.isUsd()) amt.set(+x.expected_amount); });
       var save = el("button", { class: "btn primary block", type: "button", text: "حفظ الدخل", onclick: function () {

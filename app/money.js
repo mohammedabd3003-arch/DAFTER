@@ -89,7 +89,7 @@
   };
 
   D.newSourceView = function () {
-    var name = el("input", { id: "sn", type: "text", placeholder: "مثال: راتب الدائرة" }), kind = sel("sk", KINDS, "gov_salary"), fr = sel("sf", FREQ, "monthly");
+    var name = el("input", { id: "sn", type: "text", placeholder: D.words().source }), kind = sel("sk", KINDS, D.words().kind), fr = sel("sf", FREQ, "monthly");
     var amt = D.amount.field(el("input", { id: "sa", type: "text", class: "num", inputmode: "numeric", autocomplete: "off" })), pd = el("input", { id: "sp", type: "number", min: "1", max: "31", class: "num" });
     var form = el("form", { class: "stack", onsubmit: function (e) {
       e.preventDefault(); if (!name.value.trim()) return D.msg(form, "اكتب اسم المصدر.", true); if (amt.bad()) return D.msg(form, amt.bad(), true);
