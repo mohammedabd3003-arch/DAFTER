@@ -68,7 +68,8 @@
     function navBtn(n) { var a = el("a", { class: "nav-b", href: "#" + n.href, "aria-label": n.label }, [D.icon(n.icon, 22), el("span", { class: "nb-t", text: n.label })]); a.dataset.nav = n.id; return a; }
     app.appendChild(el("div", { class: "shell" }, [side, el("div", { class: "col" }, [
       D.LIVE ? null : el("div", { class: "banner", role: "status", text: "وضع المعاينة: ما تكتبه يبقى بهذه الصفحة فقط ولا يُحفظ. أضف مفاتيح Supabase بـ app/config.js للتشغيل الفعلي." }),
-      head, view]), bottom]));
+      head, el("div", { id: "outbox" }), view]), bottom]));
+    if (D.outbox.paint) D.outbox.paint();
     theme(document.documentElement.getAttribute("data-theme"));
   };
 
@@ -158,9 +159,9 @@
           var n = amt.num(); if (!(n > 0)) return D.msg(body, amt.bad() || "اكتب مبلغاً صحيحاً أكبر من صفر.", true); if (!date.value) return D.msg(body, "اختر تاريخاً.", true);
           sv.disabled = true;
           var pr = kind.value === "expense"
-            ? once.insert("expenses", { amount: n, category_id: cat.value || null, description: desc.value.trim() || null, spent_on: date.value })
+            ? once.expense({ amount: n, category_id: cat.value || null, description: desc.value.trim() || null, spent_on: date.value })
             : once.insert("income_transactions", { amount: n, status: "received", received_date: date.value, note: desc.value.trim() || null });
-          pr.then(function () { D.toast("تم الحفظ ✓"); close(); D.render(); }).catch(function (x) { sv.disabled = false; D.msg(body, D.saveErr(x), true); });
+          pr.then(function (r) { D.toast(r.queued ? "بانتظار الإرسال" : "تم الحفظ ✓"); close(); D.render(); }).catch(function (x) { sv.disabled = false; D.msg(body, D.saveErr(x), true); });
         } });
         body.appendChild(el("div", { class: "row2" }, [sv, el("button", { class: "btn secondary", type: "button", text: "رجوع", onclick: entry })]));
       }).catch(function (x) { D.msg(body, x.message, true); });

@@ -229,7 +229,8 @@
       function save(amount, catId, desc, usd) {
         if (!(amount > 0)) { amt.focus(); return D.toast("اكتب المبلغ أولاً", true); }
         btn.disabled = true;
-        once.insert("expenses", Object.assign({ amount: amount, category_id: catId || null, description: desc || null, spent_on: y }, usd)).then(function (row) {
+        once.expense(Object.assign({ amount: amount, category_id: catId || null, description: desc || null, spent_on: y }, usd), (state.cats.filter(function (c) { return c.id === catId; })[0] || {}).name).then(function (row) {
+          if (row.queued) { D.toast("بانتظار الإرسال: " + D.fmt(amount) + " د.ع"); return reset(); }
           lastSaved = row.id; if (lastText && catId && D.rememberCat) D.rememberCat(lastText, catId); lastText = ""; D.toast("انحفظ " + D.fmt(amount) + " د.ع"); reset(); return refresh().then(drawParts);
         }).catch(function (e) { D.toast(D.saveErr(e), true); }).then(function () { btn.disabled = false; });
       }

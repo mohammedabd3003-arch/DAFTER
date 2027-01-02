@@ -1075,3 +1075,12 @@ textarea{width:100%;padding:12px 16px;border:1px solid var(--border-strong);bord
 .hr-m{display:flex;align-items:center;gap:8px;min-width:0;padding:10px 14px;border:1px solid var(--border);border-radius:20px;background:var(--surface-200)} .hr-ma{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;color:var(--ink);text-decoration:none} .hr-ma .grow{display:flex;flex-direction:column;min-width:0} .hr-ma .grow span{font-size:var(--t-sm);color:var(--ink-muted)} .hr-m .btn{white-space:normal}
 .main-q{display:flex;flex-direction:column;gap:8px} .main-q[hidden]{display:none} .main-q p{margin:0} .idn .main-q{margin-top:16px} .main-q .chip{min-height:44px}
 .fresh{margin-top:14px;text-align:center;align-items:center} .fresh p{margin:0}
+
+/* expenses waiting for the net (app/outbox-ui.js) */
+.ob-bar{display:flex;align-items:center;gap:12px;width:calc(100% - 32px);max-width:760px;min-height:48px;margin:4px auto 12px;padding:10px 14px;text-align:start;font:inherit;color:var(--ink);background:color-mix(in srgb,var(--gold,#C9A04E) 16%,var(--surface-200));border:1px solid color-mix(in srgb,var(--gold,#C9A04E) 55%,var(--border));border-radius:var(--radius-md);cursor:pointer}
+.ob-bar.bad,.ob-failed,.ob-ask{border-color:var(--expense)!important} .ob-bt{display:grid;gap:2px;flex:1;min-width:0} .ob-go{font-weight:600;text-decoration:underline}
+.ob-l{list-style:none;margin:0;padding:0;display:grid;gap:10px} .ob-i{display:grid;gap:8px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-200)}
+.ob-r{display:flex;justify-content:space-between;gap:12px;align-items:start} .ob-t{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere} .ob-a{font-weight:700;white-space:nowrap}
+.ob-s{display:inline-flex;align-items:center;gap:4px;font-size:var(--t-sm,13px);font-weight:600} .ob-e{margin:0;overflow-wrap:anywhere} .ob-b{display:flex;flex-wrap:wrap;gap:8px} .ob-b .btn{min-height:40px}
+.ob-failed .ob-s,.ob-ask .ob-s,.ob-failed .ob-e,.ob-del{color:var(--expense)} .ok-mark.ob-mark{background:color-mix(in srgb,var(--gold,#C9A04E) 24%,var(--surface-200));color:var(--ink)}
+.off{max-width:520px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px} .off-h{display:flex;gap:12px;align-items:start} .off-h>div{flex:1} .off-h h1{margin:0 0 4px} .off-add{min-height:56px} .off-on .offline-bar{display:none}

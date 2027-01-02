@@ -54,16 +54,21 @@
     var sp = D.el("div", { class: "splash", "aria-hidden": "true" }, [D.el("h1", null, [D.el("span", { class: "wd", text: "نرتّبها" }), D.el("span", { class: "wd", text: "سوا" })])]);
     document.body.appendChild(sp); setTimeout(function () { sp.remove(); }, 1700);
   }
+  /* no answer from the server while opening: the simple screen that can still record an expense */
+  function noNet(x) { var l = D.outbox.last(); if (!D.LIVE || !D.unsure(x) || !l || (D.user && D.user.id !== l.id)) return false; D.offline.open(); return true; }
   function enter() {
-    D.db.loadSetup().then(function (s) {
+    (D.LIVE ? D.outbox.limit(D.db.loadSetup(), 12000) : D.db.loadSetup()).then(function (s) {
+      if (D.LIVE) { D.outbox.remember(D.user.id, s.name); D.offline.ready(); }
       D.state = { setup: s.setup || {}, name: s.name, done: s.done };
       if (!s.done && !D.state.setup.skipped && !skipped()) return D.identity.start(D.state.setup);
       D.shell.mount(); D.render(); splash();
-    }).catch(function (x) { D.$("app").textContent = ""; D.$("app").appendChild(D.errBox(x, D.boot)); });
+    }).catch(function (x) { if (noNet(x)) return; D.$("app").textContent = ""; D.$("app").appendChild(D.errBox(x, D.boot)); });
   }
   D.boot = function () {
     if (!D.LIVE) { if (!welcomed()) return D.entry.welcome(); return enter(); }
-    D.sb.auth.getSession().then(function (r) {
+    D.outbox.limit(D.sb.auth.getSession(), 12000).then(function (r) {
+      /* an expired sign-in that could not be renewed without net is not a sign-out */
+      if (r.error && !(r.data && r.data.session) && D.outbox.last() && (D.unsure(r.error) || /retryable/i.test(r.error.name || ""))) return D.offline.open();
       D.user = r.data && r.data.session ? r.data.session.user : null;
       D.booted = true; cleanAuthUrl(); if (D.recovering) return D.entry.recovery();
       var note = D.authNotice; D.authNotice = null;
@@ -73,7 +78,7 @@
         return (welcomed() || note) ? D.entry.auth("in", note) : D.entry.welcome();
       }
       enter();
-    }).catch(function (x) { D.$("app").textContent = ""; D.$("app").appendChild(D.errBox(x, D.boot)); });
+    }).catch(function (x) { if (noNet(x)) return; D.$("app").textContent = ""; D.$("app").appendChild(D.errBox(x, D.boot)); });
   };
   /* tokens or errors that Supabase put in the address after an email link must never reach the router (that was the blank/404 page) */
   function cleanAuthUrl() {
@@ -87,20 +92,23 @@
     if (bad) { D.authNotice = bad; cleanAuthUrl(); }
     D.boot();
   }
-  if (D.LIVE) {
+  if (D.LIVE && W.NR_STORED) D.offline.open();      // sw.js gave the copy kept on this phone: it may be old, so it never talks to the server
+  else if (D.LIVE) {
     var s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+    var slow = setTimeout(function () { if (!D.sb && D.outbox.last()) D.offline.open(); }, 12000);      // neither loaded nor refused
     s.onload = function () {
+      clearTimeout(slow); if (D.offlineMode) return;
       /* the session is kept on the phone and refreshed by itself: no code every time the app opens */
       D.sb = W.supabase.createClient(D.cfg.SUPABASE_URL, D.cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
       D.sb.auth.onAuthStateChange(function (ev, session) {
         if (ev === "PASSWORD_RECOVERY") { D.recovering = true; if (D.booted) D.entry.recovery(); return; }
         if (ev === "TOKEN_REFRESHED" || ev === "USER_UPDATED") { if (session) D.user = session.user; return; }
         /* session ended by itself (expired / revoked on another device), not by the logout button */
-        if (ev === "SIGNED_OUT" && D.booted && D.user && !D.signingOut) { D.forgetMoneyChoice(); D.user = null; D.entry.auth("in", "انتهت جلسة الدخول. ادخل مرة ثانية."); }
+        if (ev === "SIGNED_OUT" && D.booted && D.user && !D.signingOut) { D.forgetMoneyChoice(); D.outbox.forget(); D.user = null; D.entry.auth("in", "انتهت جلسة الدخول. ادخل مرة ثانية."); }
       });
       start();
     };
-    s.onerror = function () { D.$("app").textContent = "تعذّر تحميل مكتبة Supabase. تأكد من الإنترنت."; };
+    s.onerror = function () { clearTimeout(slow); if (D.offlineMode) return; if (D.outbox.last()) return D.offline.open(); D.$("app").textContent = "تعذّر تحميل مكتبة Supabase. تأكد من الإنترنت."; };
     document.head.appendChild(s);
   } else start();
 })(window);

@@ -62,7 +62,9 @@
   /* ---------- the field ---------- */
   var D = root.Dafter, el = D.el, ready = false; D.usd = X;
   /* saving dollars needs migration 0020. Before it the switch does not appear, and a sentence with dollars is still turned into dinars correctly */
-  X.ready = function () { return ready ? Promise.resolve(true) : D.db.all("expenses", { has: "usd_amount", gte: ["spent_on", "9999-01-01"] }).then(function () { return (ready = true); }).catch(function () { return false; }); };
+  X.ready = function () { return ready || D.offlineMode ? Promise.resolve(ready) : D.db.all("expenses", { has: "usd_amount", gte: ["spent_on", "9999-01-01"] }).then(function () { return (ready = true); }).catch(function () { return false; }); };
+  X.known = function () { ready = true; };      // without net: this account already used the two columns
+  X.isReady = function () { return ready; };
   X.rate = function () { return D.fx.latest().then(function (r) { return r ? { rate: +r.per_100_usd, old: D.fx.stale(r), when: D.fx.whenRow(r) } : null; }); };
   X.tag = function (row) { var o = X.of(row); return o ? D.mtext(function (f) { return f === D.fmt ? X.fmt(o.usd) : "$"; }, "bdi", { class: "usd-t", dir: "ltr" }) : null; };
   X.cell = function (row, v, cls, opts) { var n = D.mnum(v, cls, opts), t = X.tag(row); return t ? el("span", { class: "usd-c" }, [n, t]) : n; };

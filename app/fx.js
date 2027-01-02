@@ -7,7 +7,7 @@
 
   FX.latest = function (force) {
     if (!force && cache !== null && Date.now() - cacheAt < TTL) return Promise.resolve(cache);
-    var p = !D.LIVE ? Promise.resolve(memRates[0] || null)
+    var p = !D.LIVE || !D.sb ? Promise.resolve(memRates[0] || null)
       : D.sb.from("fx_rates").select("per_100_usd,observed_at,source,provider,precision,stale_after_hours,attribution_text,attribution_url,license,license_url").eq("market", "kifah").eq("city", "baghdad").order("observed_at", { ascending: false }).limit(1)
           .then(function (r) { if (r.error) throw new Error(r.error.message); return (r.data && r.data[0]) || null; });
     return p.then(function (row) { cache = row; cacheAt = Date.now(); return row; }).catch(function () { return null; });

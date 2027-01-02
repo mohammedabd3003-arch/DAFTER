@@ -30,6 +30,9 @@
   /* the list behind a form may be missing a row that was saved without an answer: redraw it when the form closes */
   D.saveStale = function (x) { return !!x && (!!x.kept || unsure(x)); };
 
+  D.repeated = repeated; D.unsure = unsure;
+  D.sameRow = function (row, old) { return Object.keys(row).every(function (k) { return equal(row[k], old[k]); }); };
+
   function line(t, r) {
     var a = r.amount || r.actual_amount || r.principal || r.target_amount, on = r.spent_on || r.received_date || r.paid_on || r.opened_on || r.expected_date || r.scheduled_date, note = r.description || r.title || (t === "debts" ? "" : r.name) || r.note;
     return [r.status === "skipped" ? "تخطّي هذا الشهر" : KIND[t] || "سجل", a ? "\u2066" + D.fmt(a) + "\u2069 د.ع" : "", note, on ? D.shortDate(String(on).slice(0, 10)) : ""].filter(Boolean).join(" · ");
@@ -47,13 +50,15 @@
     });
   }
 
+  D.onceAsk = ask;
+
   D.once = function () {
     var p = null, busy = null, busyAs = "";      // p: a try that has not been confirmed { t, id, sent: [row] }
     function fresh(t) { return { t: t, id: D.uuid(), sent: [] }; }
-    function done(r) { p = null; return r; }
     /* fields sent by an earlier try and not by this one must be emptied, not left behind */
     function full(row) { var o = {}; p.sent.forEach(function (s) { Object.keys(s).forEach(function (k) { if (!(k in row)) o[k] = k === "is_business" ? false : null; }); }); return Object.assign(o, row); }
     function send(t, row) {
+      var at = p; function done(r) { if (p === at) p = null; return r; }      // a very late answer must not close a newer try
       p.sent.push(row);
       return D.db.insert(t, Object.assign({}, row, { client_id: p.id })).then(done, function (x) {
         if (!repeated(x)) throw x;
@@ -81,7 +86,18 @@
         return settle(t0, old, t, row, function () { return D.db.remove(t0, old.id).then(function () { p = fresh(t); return send(t, row); }); });
       });
     }
-    return { insert: function (t, row) {
+    /* a new expense: saved on the server as usual. Without an answer it waits on this phone under the same id (app/outbox.js) and the caller gets { queued: true }, never «saved» */
+    function expense(row, cat) {
+      var O = D.outbox, me = this, on = O && O.on();
+      function wait(id, tried, edited) { return O.add({ id: id, row: row, cat: cat, tried: tried, edited: edited }).then(function () { p = null; busy = null; return { queued: true }; }); }
+      if (on && !p && (D.offlineMode || W.navigator.onLine === false)) return wait(D.uuid(), false, false);
+      var run = me.insert("expenses", row), at = p; if (!on) return run;
+      return O.limit(run).catch(function (x) {
+        if (!unsure(x) || !at || at !== p || at.t !== "expenses") throw x;
+        return wait(at.id, true, at.sent.some(function (s) { return JSON.stringify(s) !== JSON.stringify(row); })).catch(function () { throw x; });      // the phone refused to keep it: say the truth, the form stays open
+      });
+    }
+    return { expense: expense, insert: function (t, row) {
       var as = t + JSON.stringify(row), me = this;
       if (busy) return as === busyAs ? busy : busy.then(function () { return me.insert(t, row); }, function () { return me.insert(t, row); });      // a double press is one save
       busyAs = as; var run = go(t, row); busy = run; function free() { if (busy === run) busy = null; } run.then(free, free); return run;

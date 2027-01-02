@@ -91,7 +91,7 @@
   /* offline notice (the app does not queue offline edits yet: say so) */
   (function () {
     var bar = null;
-    function show() { if (bar || typeof document === "undefined" || !document.body) return; bar = document.createElement("div"); bar.className = "offline-bar"; bar.setAttribute("role", "status"); bar.textContent = "ما كو إنترنت. تكدر تشوف اللي محمّل، بس التعديلات الجديدة ما راح تنحفظ لحد ما يرجع الاتصال."; document.body.appendChild(bar); }
+    function show() { if (bar || typeof document === "undefined" || !document.body) return; bar = document.createElement("div"); bar.className = "offline-bar"; bar.setAttribute("role", "status"); bar.textContent = D.outbox && D.outbox.on() ? "ما كو إنترنت. المصروف الجديد ينتظر على جهازك وينرسل من يرجع النت. باقي التعديلات ما تنحفظ." : "ما كو إنترنت. تكدر تشوف اللي محمّل، بس التعديلات الجديدة ما راح تنحفظ لحد ما يرجع الاتصال."; document.body.appendChild(bar); }
     function hide() { if (bar) { bar.remove(); bar = null; } }
     if (typeof window !== "undefined") { window.addEventListener("offline", show); window.addEventListener("online", function () { hide(); if (D.toast) D.toast("رجع الاتصال"); }); document.addEventListener("DOMContentLoaded", function () { if (navigator.onLine === false) show(); }); }
   })();
@@ -246,7 +246,7 @@
       D.sb.from("user_preferences").select("setup,setup_completed_at").eq("user_id", D.user.id).maybeSingle(),
       D.sb.from("profiles").select("display_name").eq("id", D.user.id).maybeSingle()
     ]).then(function (rs) {
-      if (rs[0].error) throw new Error(rs[0].error.message);
+      if (rs[0].error) ok(rs[0]);
       var p = rs[0].data || {}, n = rs[1].data || {};
       return { setup: p.setup || {}, done: p.setup_completed_at || null, name: n.display_name || "" };
     });

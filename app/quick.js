@@ -11,16 +11,22 @@
     dlg.appendChild(body); document.body.appendChild(dlg); dlg.addEventListener("close", function () { dlg.remove(); if (stale) D.render(); });
     function close() { dlg.close(); }
     var state = { cat: "", pay: "", date: opts.date || D.now().ymd, kid: opts.member || "", biz: !!opts.business }, SRC = [], KIDS = [], BIZ = false, stale = false, once = D.once();      // one id for the whole sheet, also after changing the tab
-    Promise.all([D.db.categories(), D.db.all("income_sources"), D.kidsList ? D.kidsList() : [], D.bizReady ? D.bizReady() : false]).then(function (r) { SRC = r[1]; KIDS = r[2]; BIZ = r[3]; if (!BIZ) state.biz = false; if (opts.catName) { var oc = r[0].filter(function (c) { return String(c.name).indexOf(opts.catName) >= 0; })[0]; if (oc) state.cat = oc.id; } draw(r[0], r[1]); }).catch(function (x) { body.appendChild(D.errBox(x)); });
+    var NET = true, OB = D.outbox, item = opts.waiting || null;      // item: a waiting expense being changed
+    if (item) { var ir = item.row; opts = Object.assign({}, opts, { amount: ir.usd_amount ? 0 : ir.amount, note: ir.description || "" }); state.cat = ir.category_id || ""; state.pay = ir.payment_method || ""; state.date = ir.spent_on; state.biz = !!ir.is_business; state.kid = ir.member_id || ""; }
+    /* without net the form opens with the categories kept on this phone, for an expense only */
+    function kept() { return OB.meta().then(function (m) { NET = false; tab = "expense"; if (m.usd) D.usd.known(); return [m.cats, [], [], m.biz]; }); }
+    function load() { return Promise.all([D.db.categories(), D.db.all("income_sources"), D.kidsList ? D.kidsList() : [], D.bizReady ? D.bizReady() : false]); }
+    var need = !(OB && OB.on()) ? load() : D.offlineMode || navigator.onLine === false ? kept() : OB.limit(load(), 6000).catch(function (x) { if (!D.unsure(x)) throw x; return kept(); });
+    need.then(function (r) { SRC = r[1]; KIDS = r[2]; BIZ = r[3] || !!(item && item.row.is_business); if (!BIZ) state.biz = false; if (opts.catName) { var oc = r[0].filter(function (c) { return String(c.name).indexOf(opts.catName) >= 0; })[0]; if (oc) state.cat = oc.id; } draw(r[0], r[1]); }).catch(function (x) { body.appendChild(D.errBox(x)); });
 
     var COMMIT = ["الإيجار", "المولد", "الإنترنت", "الهاتف", "الأقساط", "الديون", "التزامات العائلة", "الكهرباء", "الماء"];
     function draw(cats, sources) {
       cats = cats.filter(function (c) { return !COMMIT.some(function (k) { return String(c.name).indexOf(k) !== -1; }); });
       body.textContent = "";
-      body.appendChild(el("div", { class: "qs-h" }, [el("h2", { class: "h2", text: "إضافة سريعة" }), el("a", { class: "btn quiet sm", href: "#/scan", id: "qsScan", onclick: close }, [D.icon("camera", 16), " تصوير فاتورة"]), el("button", { class: "back", type: "button", "aria-label": "إغلاق", onclick: close }, [D.icon("close", 18)])]));
+      body.appendChild(el("div", { class: "qs-h" }, [el("h2", { class: "h2", text: item ? "تعديل مصروف ينتظر" : "إضافة سريعة" }), !NET || item ? null : el("a", { class: "btn quiet sm", href: "#/scan", id: "qsScan", onclick: close }, [D.icon("camera", 16), " تصوير فاتورة"]), el("button", { class: "back", type: "button", "aria-label": "إغلاق", onclick: close }, [D.icon("close", 18)])]));
       var tabs = el("div", { class: "tabs", role: "tablist" });
       [["expense", "مصروف"], ["income", "دخل"], ["task", "مهمة"]].forEach(function (x) { tabs.appendChild(el("button", { class: "btn quiet sm", type: "button", role: "tab", "aria-selected": String(tab === x[0]), text: x[1], onclick: function () { tab = x[0]; draw(cats, sources); } })); });
-      body.appendChild(tabs);
+      if (NET && !item) body.appendChild(tabs); else if (!NET && !item) body.appendChild(el("p", { class: "muted small ob-only", text: "ما كو نت. سجّل المصروف هسه وينرسل من يرجع النت. الدخل والمهام يحتاجن نت." }));
       var host = el("div", { class: "stack" }); body.appendChild(host);
       if (tab === "expense") expense(host, cats); else if (tab === "income") income(host, sources); else task(host);
     }
@@ -46,10 +52,16 @@
       setTimeout(function () { try { dlg.close(); } catch (e) {} if (go) D.go(go); else D.render(); }, D.reduceMotion() ? 200 : 1000);
     }
 
+    /* kept on this phone only: never the words «saved» */
+    function waits(amt) {
+      body.textContent = "";
+      body.appendChild(el("div", { class: "ok", id: "qsWait" }, [el("div", { class: "ok-mark ob-mark" }, [D.icon("clock", 34)]), el("h2", { class: "h2", text: "بانتظار الإرسال" }), el("bdi", { dir: "ltr", class: "amt num", text: D.fmt(amt) + " د.ع" }), el("p", { class: "muted small", text: "محفوظ على هالجهاز بس. ينرسل من يرجع النت والتطبيق مفتوح." })]));
+      setTimeout(function () { try { dlg.close(); } catch (e) {} }, 2200);      // the page behind stays as it was: without net it could not be loaded again
+    }
     /* the sheet is longer than the screen: bring the message into view */
     function failed(host, x) { stale = stale || D.saveStale(x); D.msg(host, D.saveErr(x), true); var m = host.querySelector(".msg.err"); if (m) m.scrollIntoView({ block: "nearest" }); }
     function expense(host, cats) {
-      var amt = amountBox(opts.amount), note = el("input", { type: "text", placeholder: "مثال: أجرة سيارة", "aria-label": "ملاحظة", value: opts.note || "" }), time = el("input", { type: "time", class: "num", "aria-label": "الوقت" });
+      var amt = amountBox(opts.amount), note = el("input", { type: "text", placeholder: "مثال: أجرة سيارة", "aria-label": "ملاحظة", value: opts.note || "" }), time = el("input", { type: "time", class: "num", "aria-label": "الوقت", value: item && item.row.spent_time || null });
       var smart = el("input", { type: "text", placeholder: "أو اكتب بلهجتك: صرفت 15 ألف غداء", autocomplete: "off", "aria-label": "إدخال سريع بالنص" });
       var more = false, grid = el("div", { class: "catgrid", role: "radiogroup", "aria-label": "التصنيف" });
       var byName = {}; cats.forEach(function (c) { byName[c.name] = c; });
@@ -68,6 +80,7 @@
       var sf = el("form", { class: "smart", onsubmit: function (e) {
         e.preventDefault(); if (!smart.value.trim()) return;
         var p = D.usd.parseEntry(smart.value.trim(), D.now().ymd); hint.textContent = "";
+        if (p.intent === "income" && (!NET || item)) return D.msg(hint, item ? "هذا مصروف. الدخل يتسجّل وحده." : "الدخل يحتاج نت. سجّله من يرجع.", true);
         if (p.intent === "income") { tab = "income"; if (p.date) state.date = p.date; opts.usd = p.isUsd ? { v: p.usd, msg: p.usdMsg } : null; opts.amount = p.amount ? D.amount.compound(W.DafterParse.normalize(smart.value), p.amount) : p.amount; return draw(cats, SRC); }
         if (p.intent === "saving_goal" || p.intent === "appointment") return D.msg(hint, "هذا النوع يُدعم بمرحلة لاحقة.", true);
         if (p.amount) p.amount = D.amount.compound(W.DafterParse.normalize(smart.value), p.amount);
@@ -78,14 +91,17 @@
         draw2();
       } }, [smart, el("button", { class: "btn secondary sm", type: "submit", text: "فهِّم" })]);
       var dr = dateRow(); function draw2() { var n = dateRow(); dr.replaceWith(n); dr = n; }
-      var save = el("button", { class: "btn primary block", type: "button", text: "حفظ المصروف", onclick: function () {
+      var save = el("button", { class: "btn primary block", type: "button", text: item ? "حفظ التعديل" : "حفظ المصروف", onclick: function () {
         var n = amt.get(); if (!(n > 0)) { amt.input.focus(); return D.msg(host, amt.bad() || "اكتب المبلغ أولاً.", true); } if (!state.date) return D.msg(host, "اختر التاريخ.", true);
         save.disabled = true;
-        once.insert("expenses", Object.assign(D.withBiz(D.withKid({ amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null }, state.biz ? "" : state.kid), state.biz), amt.input.usdRow()))
-          .then(function () { success(state.biz ? "تم حفظ مصروف الشغل" : "تم حفظ المصروف", n); }).catch(function (x) { save.disabled = false; failed(host, x); });
+        var row = Object.assign(D.withBiz(D.withKid({ amount: n, category_id: state.cat || null, description: note.value.trim() || null, spent_on: state.date, spent_time: time.value || null, payment_method: state.pay || null }, state.biz ? "" : state.kid), state.biz), amt.input.usdRow()), cn = (cats.filter(function (c) { return c.id === state.cat; })[0] || {}).name || "";
+        if (item) return OB.edit(item.id, row, cn || (state.cat === item.row.category_id ? item.cat : "")).then(function () { dlg.close(); }).catch(function (x) { save.disabled = false; D.msg(host, x.message, true); });
+        once.expense(row, cn)
+          .then(function (r) { if (r.queued) return waits(n); success(state.biz ? "تم حفظ مصروف الشغل" : "تم حفظ المصروف", n); }).catch(function (x) { save.disabled = false; failed(host, x); });
       } });
       var kidBox = KIDS.length ? D.kidPicker(KIDS, state.kid, function (v) { state.kid = v; }) : null; if (kidBox) kidBox.hidden = state.biz;      // a work cost is never a child's cost
-      [sf, hint, el("div", { class: "amt-wrap" }, [el("label", { text: "المبلغ" }), amt, amt.usdBox]), BIZ && !opts.member ? D.bizPicker(state.biz, function (v) { state.biz = v; if (kidBox) kidBox.hidden = v; }) : null, el("div", null, [el("label", { text: "التصنيف" }), grid, el("a", { class: "small hint-l", href: "#/money/commitments", onclick: function () { dlg.close(); }, text: "الإيجار والمولدة والأقساط تسجّلها من «الالتزامات»" })]), dr, el("div", { class: "row2" }, [el("div", null, [el("label", { text: "الوقت (اختياري)" }), time]), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note])]), el("div", null, [el("label", { text: "طريقة الدفع (اختياري)" }), pays]), kidBox, save].filter(Boolean).forEach(function (n) { host.appendChild(n); });
+      [sf, hint, el("div", { class: "amt-wrap" }, [el("label", { text: "المبلغ" }), amt, amt.usdBox]), BIZ && !opts.member ? D.bizPicker(state.biz, function (v) { state.biz = v; if (kidBox) kidBox.hidden = v; }) : null, el("div", null, [el("label", { text: "التصنيف" }), grid, D.offlineMode ? null : el("a", { class: "small hint-l", href: "#/money/commitments", onclick: function () { dlg.close(); }, text: "الإيجار والمولدة والأقساط تسجّلها من «الالتزامات»" })]), dr, el("div", { class: "row2" }, [el("div", null, [el("label", { text: "الوقت (اختياري)" }), time]), el("div", null, [el("label", { text: "ملاحظة (اختياري)" }), note])]), el("div", null, [el("label", { text: "طريقة الدفع (اختياري)" }), pays]), kidBox, save].filter(Boolean).forEach(function (n) { host.appendChild(n); });
+      if (item && item.row.usd_amount) amt.input.setUsd(item.row.usd_amount, item.row.usd_rate);
       setTimeout(function () { amt.input.focus(); }, 40);
     }
     function income(host, sources) {

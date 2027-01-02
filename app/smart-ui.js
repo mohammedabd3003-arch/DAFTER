@@ -48,6 +48,7 @@
     else if (dr.kind === "planned") ins = ["planned_expenses", { name: f.name, kind: f.planKind, target_amount: f.amount, expected_date: f.date || null }];
     else if (dr.kind === "task") ins = ["tasks", { title: f.title, scheduled_date: f.date, scheduled_time: f.time || null }];
     else return Promise.reject(new Error("هذا النوع ما ينحفظ من هنا."));
+    if (ins[0] === "expenses") return (once || D.once()).expense(ins[1], f.category || "").then(function (row) { return { table: ins[0], row: row, queued: !!row.queued }; });
     return (once || D.once()).insert(ins[0], ins[1]).then(function (row) { return { table: ins[0], row: row }; });
   };
   var DONE = { expense: "انحفظ المصروف", income: "انحفظ الدخل", commitment_payment: "انسجلت الدفعة", planned: "انضاف للمخطط", task: "انضافت المهمة" };
@@ -89,7 +90,7 @@
         save.disabled = true;
         D.smartSave(dr, once).then(function (r) {
           if (dr.kind === "expense" && askedCat && f.categoryId) D.rememberCat(dr.raw, f.categoryId);
-          D.toastUndo(DONE[dr.kind] + (f.amount ? " · " + D.fmt(f.amount) + " د.ع" : ""), function () { return D.db.remove(r.table, r.row.id); });
+          if (r.queued) D.toast("بانتظار الإرسال: " + D.fmt(f.amount) + " د.ع"); else D.toastUndo(DONE[dr.kind] + (f.amount ? " · " + D.fmt(f.amount) + " د.ع" : ""), function () { return D.db.remove(r.table, r.row.id); });
           onDone && onDone(r);
         }).catch(function (e) { save.disabled = false; D.msg(host, D.saveErr(e), true); });
       }
